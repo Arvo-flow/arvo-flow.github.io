@@ -5,12 +5,13 @@
 // produktionens funktioner (refineFinding, byggUppdelning, buildBranchAnchors, berikaRader, byggRum).
 //
 // KONTROLLER I DOM:EN:
-//   fakturavyn, avbetalning typad hardware (månad och kvartal) och typad engångsavgift (H-3) → «Inkl. … kr hårdvara»
-//                och fyndet «… kr · på fakturan»; aldrig «engångsbelopp» eller «engångskostnader», och aldrig ett tal för
-//                fallet att skulden tas över («uppgår nettobesparing till», «Om ja är besparingen»): talet är strukket
-//                (H-1, H-2). Motprov i samma vy: frågan om skulden står kvar, så sonden läser stycket.
-//   rummet, fynd utan årstal → «Vi fångade en kostnad», räknaren «1 347 kr på en faktura», uppdelningens rad
-//                «hårdvara»; aldrig «–» före «kr/år», «engångsbelopp» eller «engångs eller rörlig» om avbetalningen
+//   fakturavyn, avbetalning typad hardware (månad och kvartal) och typad engångsavgift (H-3) → «Inkl. … kr som inte
+//                ingår i årsberäkningen ovan» och fyndet «… kr · på fakturan»; aldrig «engångsbelopp» eller
+//                «engångskostnader», och aldrig ett tal för fallet att skulden tas över («uppgår nettobesparing till»,
+//                «Om ja är besparingen»): talet är strukket (H-1, H-2). Motprov i samma vy: frågan om skulden står kvar.
+//   rummet, fynd utan årstal → «Vi fångade en kostnad», räknaren «1 347 kr på en faktura», uppdelningens not «Bara
+//                löpande rader räknas in i årskostnaden»; aldrig «–» före «kr/år», «engångsbelopp», «engångs eller rörlig»
+//                eller «Poster som inte återkommer»
 //   rummet, fynd med årstal (motprov) → «Vi fångade 5 388 kr/år»: sonden kan se talet
 // Justeringens tal (X-1, «Ni betalar idag») står som på main och prövas inte här.
 // BLIND: nätverket är stubbat och modellens svar är författade. Rummets läsning av den lagrade raden
@@ -122,9 +123,9 @@ async function rummet(bredd, rum) {
 }
 
 const VY = {
-  'rest·bb+mob+hw·ja': { inkl: 'Inkl. 449 kr hårdvara', fynd: '449 kr · på fakturan' },
-  'hw·kvartal·ja': { inkl: 'Inkl. 1 347 kr hårdvara', fynd: '1 347 kr · på fakturan' },
-  'hw·kvartal·otf·ja': { inkl: 'Inkl. 1 347 kr hårdvara', fynd: '1 347 kr · på fakturan' },
+  'rest·bb+mob+hw·ja': { inkl: 'Inkl. 449 kr som inte ingår i årsberäkningen ovan', fynd: '449 kr · på fakturan' },
+  'hw·kvartal·ja': { inkl: 'Inkl. 1 347 kr som inte ingår i årsberäkningen ovan', fynd: '1 347 kr · på fakturan' },
+  'hw·kvartal·otf·ja': { inkl: 'Inkl. 1 347 kr som inte ingår i årsberäkningen ovan', fynd: '1 347 kr · på fakturan' },
 };
 for (const bredd of [390, 1600]) {
   for (const [id, v] of Object.entries(VY)) {
@@ -149,8 +150,10 @@ for (const bredd of [390, 1600]) {
     if (!t.includes('Vi fångade en kostnad värd att åtgärda')) fel(`${ctx}: «Vi fångade en kostnad» saknas`);
     if (!/1 347 kr ?på en faktura/i.test(t)) fel(`${ctx}: räknaren «1 347 kr på en faktura» saknas: ${(t.match(/.{0,60}1 347 kr.{0,40}/g) ?? []).join(' | ')}`);
     if (/[–—-] ?kr ?(\/ ?år|per år)/i.test(t)) fel(`${ctx}: ett streck i stället för ett årstal`);
-    for (const f of ['engångsbelopp', 'engångs eller rörlig']) if (t.includes(f)) fel(`${ctx}: «${f}» står i rummet`);
-    if (!/Delbetalning iPhone 15 Pro, månad 12 av 36 hårdvara/.test(t)) fel(`${ctx}: uppdelningens rad «hårdvara» saknas`);
+    for (const f of ['engångsbelopp', 'engångs eller rörlig', 'Poster som inte återkommer']) {
+      if (t.includes(f)) fel(`${ctx}: «${f}» står i rummet`);
+    }
+    if (!t.includes('Bara löpande rader räknas in i årskostnaden')) fel(`${ctx}: uppdelningens not saknas`);
     if (!t.includes('1 347 kr · på fakturan')) fel(`${ctx}: fyndkortets «1 347 kr · på fakturan» saknas`);
     await p.close();
   }

@@ -44,7 +44,8 @@ describe('Forensik · leverantörens egen dokumenterade höjning (smyghöjning p
     assert.equal(f.length, 1, 'fyndet ska stå kvar — fail-closed på PÅSTÅENDET, inte på pipelinen');
     assert.equal(f[0].annualImpact, null);
     assert.equal(f[0].engangsbelopp, true);
-    assert.match(f[0].metricText, /engångsbelopp/);
+    // Enheten är den minsta sanna: «på fakturan» (andra blicken på hårdvaru-PR:en, FO-13..15).
+    assert.match(f[0].metricText, /· på fakturan$/);
   });
 
   test('OBESTÄMD period → inget årstal hävdas', () => {
@@ -189,7 +190,7 @@ describe('Forensik · lagrade fynd räknas om vid läsning (Fable 5:s granskning
     });
     assert.equal(nytt.annualImpact, null, '4 500 kr engångs får aldrig stå som 54 000 kr/år i rummet');
     assert.equal(nytt.engangsbelopp, true);
-    assert.match(nytt.metricText, /engångsbelopp/);
+    assert.match(nytt.metricText, /· på fakturan$/);
   });
 
   test('lagrad kvartalsrad ×12 räknas om till ×4', () => {
@@ -394,57 +395,42 @@ describe('FO · Prosan lovar inget vi inte gör', () => {
   });
 });
 
-// ── FO-13/FO-14 · BARA EN ENGÅNGSAVGIFT ÄR ETT ENGÅNGSBELOPP (Å-1, femtonde blicken på S1) ──────────
-// Kortet sa «1 347 kr · engångsbelopp» om en delbetalning som löper i 36 månader, eftersom varje rad
-// som inte var löpande fick ordet. Raden typas `hardware` av extraktionen.
-describe('FO · beloppets enhet följer radens typ', () => {
+// ── FO-13..15 · ETT BELOPP SOM INTE ÄR LÖPANDE STÅR «PÅ FAKTURAN» (Å-1, H-3, andra blicken på hårdvaru-PR:en) ──
+// Kortet sa «1 347 kr · engångsbelopp» om en delbetalning som löper i 36 månader. Två lagningar som läste radtypen och
+// sedan en ordlista föll var för sig (en delbetalning typad one_time_fee; «Avbetalningsavgift» kallad hårdvara). Efter
+// tre varv på samma form står den minsta sanna enheten, som inte beror på radtyp eller ordlista.
+describe('FO · enheten för ett belopp som inte är löpande', () => {
   const HW = { type: 'hardware', description: 'Delbetalning iPhone 15 Pro, månad 12 av 36', amount: 1347 };
+  const OTF = { ...HW, type: 'one_time_fee' };
 
-  test('FO-13 · en avbetalning typad hardware kallas inte engångsbelopp, vid analysen', () => {
-    const f = detectForensicFindings([HW], { billingPeriod: 'quarterly' })[0];
-    assert.equal(f.type, 'hardware_financing');
-    assert.equal(f.annualImpact, null);
-    assert.equal(f.metricText, '1 347 kr · på fakturan');
-    assert.equal(f.engangsbelopp, false);
-    // Motprov: en engångsavgift bär fortfarande ordet.
-    const e = detectForensicFindings([{ type: 'one_time_fee', description: 'Ny avgift — startavgift', amount: 4500 }],
-      { billingPeriod: 'monthly' })[0];
-    assert.match(e.metricText, /engångsbelopp$/);
-    assert.equal(e.engangsbelopp, true);
+  test('FO-13 · vid analysen: hårdvara, engångsavgift och rörlig avgift står alla «på fakturan»', () => {
+    for (const rad of [HW, OTF, { type: 'variable_usage', description: 'Avbetalningsavgift', amount: 39 },
+      { type: 'one_time_fee', description: 'Ny avgift — startavgift', amount: 4500 }]) {
+      const f = detectForensicFindings([rad], { billingPeriod: 'quarterly' })[0];
+      assert.ok(f, rad.description);
+      assert.equal(f.annualImpact, null, rad.description);
+      assert.match(f.metricText, /· på fakturan$/, rad.description);
+      assert.doesNotMatch(f.metricText, /engång|hårdvara/, rad.description);
+    }
+    // Motprov: en löpande rad utan bestämd period bär en annan enhet, så kontrollen kan se skillnad.
+    const lop = detectForensicFindings([{ ...HW, type: 'recurring_subscription' }], { billingPeriod: 'unknown' })[0];
+    assert.match(lop.metricText, /· per faktura$/);
   });
 
-  test('FO-14 · samma sak vid läsning i rummet', () => {
+  test('FO-14 · vid läsning med sparade rader: samma enhet', () => {
     const lagrat = { type: 'hardware_financing', severity: 'medium', title: 'Hårdvaruavbetalning på en löpande rad',
-      lineDescription: HW.description, monthly: 1347, annualImpact: null, metricText: '1 347 kr · engångsbelopp' };
-    const nytt = refineFinding(lagrat, { billingPeriod: 'quarterly', lineItems: [HW] });
-    assert.equal(nytt.metricText, '1 347 kr · på fakturan');
-    assert.equal(nytt.engangsbelopp, false);
-    const rorlig = refineFinding({ ...lagrat, type: 'junk_fee', lineDescription: 'Pappersfakturaavgift' },
-      { billingPeriod: 'monthly', lineItems: [{ type: 'variable_usage', description: 'Pappersfakturaavgift', amount: 49 }] });
-    assert.match(rorlig.metricText, /· på fakturan$/, 'en rörlig avgift är inte heller ett engångsbelopp');
+      lineDescription: HW.description, monthly: 1347, annualImpact: null, metricText: '1\u00a0347 kr · engångsbelopp' };
+    for (const rad of [HW, OTF]) {
+      assert.equal(refineFinding(lagrat, { billingPeriod: 'quarterly', lineItems: [rad] }).metricText, '1\u00a0347 kr · på fakturan', rad.type);
+    }
   });
-});
 
-// ── FO-15 · AVBETALNINGEN KÄNNS IGEN PÅ BESKRIVNINGEN, INTE BARA PÅ TYPEN (H-3, första blicken på hårdvaru-PR:en) ──
-// En delbetalning som extraktionen typat `one_time_fee` hette fortfarande engångsbelopp, fast detektorn själv läste
-// raden som en avbetalning. Ett lagrat «engångsbelopp» utan sparade rader stod också kvar.
-describe('FO · en avbetalning är aldrig ett engångsbelopp, vilken typ den än fått', () => {
-  const OTF = { type: 'one_time_fee', description: 'Delbetalning iPhone 15 Pro, månad 12 av 36', amount: 1347 };
-
-  test('FO-15 · typad one_time_fee, vid analysen och vid läsning, med och utan sparade rader', () => {
-    const f = detectForensicFindings([OTF], { billingPeriod: 'quarterly' })[0];
-    assert.equal(f.type, 'hardware_financing');
-    assert.equal(f.metricText, '1 347 kr · på fakturan');
-    assert.equal(f.engangsbelopp, false);
+  test('FO-15 · ett lagrat «engångsbelopp» utan sparade rader står inte kvar', () => {
     const lagrat = { type: 'hardware_financing', severity: 'medium', title: 'Hårdvaruavbetalning på en löpande rad',
-      lineDescription: OTF.description, monthly: 1347, annualImpact: null, metricText: '1 347 kr · engångsbelopp' };
-    assert.equal(refineFinding(lagrat, { billingPeriod: 'quarterly', lineItems: [OTF] }).metricText, '1 347 kr · på fakturan');
-    const utanRader = refineFinding(lagrat, { billingPeriod: 'quarterly' });
-    assert.equal(utanRader.metricText, '1 347 kr · på fakturan', 'ett lagrat engångsbelopp om en avbetalning får inte stå kvar');
-    assert.equal(utanRader.engangsbelopp, false);
-    // Motprov: en lagrad engångsavgift som inte är en avbetalning behåller sitt ord utan sparade rader.
-    const avgift = { type: 'junk_fee', severity: 'medium', title: 'x', lineDescription: 'Pappersfakturaavgift',
-      monthly: 49, annualImpact: null, metricText: '49 kr · engångsbelopp' };
-    assert.equal(refineFinding(avgift, { billingPeriod: 'monthly' }).metricText, '49 kr · engångsbelopp');
+      lineDescription: HW.description, monthly: 1347, annualImpact: null, metricText: '1\u00a0347 kr · engångsbelopp' };
+    assert.equal(refineFinding(lagrat, { billingPeriod: 'quarterly' }).metricText, '1\u00a0347 kr · på fakturan');
+    // Motprov: ett lagrat fynd med en annan enhet rörs inte utan sparade rader.
+    assert.equal(refineFinding({ ...lagrat, metricText: '1\u00a0347 kr · per faktura' }, { billingPeriod: 'quarterly' }).metricText,
+      '1\u00a0347 kr · per faktura');
   });
 });

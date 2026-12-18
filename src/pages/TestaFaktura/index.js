@@ -2119,12 +2119,9 @@ const TestaFaktura = () => {
                 <dd>
                   {formatKr(result.extracted.amount)}
                   {result.extracted.oneTimeFees > 0 && (
-                    // Hårdvaran räknas i samma summa men är inte alltid ett engångsbelopp: en avbetalning
-                    // kan löpa i 36 månader (Å-1). Summan bär därför sina delars namn, och vyn räknar inget.
-                    <small>Inkl. {formatKr(result.extracted.oneTimeFees)} {result.extracted.elSkatterKr > 0 ? 'lagstadgade avgifter'
-                      : !(result.extracted.hardwareCharges > 0) ? 'engångskostnader'
-                      : result.extracted.hardwareCharges === result.extracted.oneTimeFees ? 'hårdvara'
-                      : 'engångskostnader och hårdvara'} — ingår ej i årsberäkningen ovan.</small>
+                    // Här stod «engångskostnader», också om en avbetalning som löper i 36 månader (Å-1, H-3). Summan bär
+                    // engångsavgifter och hårdvara; meningen säger bara vad koden gör med den.
+                    <small>Inkl. {formatKr(result.extracted.oneTimeFees)} {result.extracted.elSkatterKr > 0 ? 'lagstadgade avgifter — ingår ej i årsberäkningen ovan.' : 'som inte ingår i årsberäkningen ovan.'}</small>
                   )}
                 </dd>
               </div>

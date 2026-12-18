@@ -211,7 +211,6 @@ async function korFall(fall) {
     restAnnual: body?.restAnnual ?? null,
     visadArskostnad: body?.hardwareAdjustment?.adjAnnualCost ?? body?.extracted?.annualCost ?? null,
     arskostnad: body?.extracted?.annualCost ?? null,
-    hardwareCharges: body?.extracted?.hardwareCharges ?? null,
     hardvara: body?.hardwareAdjustment ? { adjAnnualCost: body.hardwareAdjustment.adjAnnualCost,
       hwAnnualCost: body.hardwareAdjustment.hwAnnualCost, skuldenIArskostnaden: body.hardwareAdjustment.skuldenIArskostnaden,
       hwTotalRemaining: body.hardwareAdjustment.hwTotalRemaining } : null,

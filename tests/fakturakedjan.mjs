@@ -534,26 +534,24 @@ describe('FV · fakturakedjan, hela handlern med stubbat nätverk (S1)', () => {
   });
 
   // ── FV-A21 · HÅRDVARAN GENOM HELA HANDLERN (Å-1, H-3) ────────────────────────────────────────────────────
-  // Svaret bär hårdvarudelen av engångsavgifterna (vyn säger «hårdvara», aldrig «engångskostnader» om den), och
-  // fyndkortet kallar avbetalningen «på fakturan», aldrig engångsbelopp, också när extraktionen typat den som
-  // engångsavgift. Motprovet: typad som abonnemang är raden löpande och fyndet bär ett årstal.
-  // Justeringens tal (X-1) prövas inte här: de står som på main (byggregeln, första blicken på hårdvaru-PR:en).
-  test('FV-A21 · en avbetalning kallas aldrig engångsbelopp, och svaret bär dess del av engångsavgifterna', () => {
+  // Fyndkortet säger «… kr · på fakturan» om en avbetalning som inte är löpande, vilken radtyp extraktionen än gett
+  // den. Motprovet: typad som abonnemang är raden löpande och fyndet bär ett årstal. Justeringens tal (X-1) prövas
+  // inte här: de står som på main (byggregeln, första blicken på hårdvaru-PR:en).
+  test('FV-A21 · fyndkortet kallar aldrig en avbetalning engångsbelopp, genom hela handlern', () => {
     const VANTAT = {
-      'rest·bb+mob+hw·ja': { hw: 449, enhet: '449 kr · på fakturan' },
-      'rest·bb+mob+hw·nej': { hw: 449, enhet: '449 kr · på fakturan' },
-      'hw·kvartal·ja': { hw: 1347, enhet: '1\u00a0347 kr · på fakturan' },
-      'hw·kvartal·nej': { hw: 1347, enhet: '1\u00a0347 kr · på fakturan' },
-      'hw·kvartal·otf·ja': { hw: 1347, enhet: '1\u00a0347 kr · på fakturan' },
-      'hw·abonnemang·ja': { hw: 0, enhet: null },
+      'rest·bb+mob+hw·ja': '449 kr · på fakturan',
+      'rest·bb+mob+hw·nej': '449 kr · på fakturan',
+      'hw·kvartal·ja': '1\u00a0347 kr · på fakturan',
+      'hw·kvartal·nej': '1\u00a0347 kr · på fakturan',
+      'hw·kvartal·otf·ja': '1\u00a0347 kr · på fakturan',
+      'hw·abonnemang·ja': null,
     };
     const fel = brott(Object.keys(VANTAT), (u) => {
-      const v = VANTAT[u.id];
+      const enhet = VANTAT[u.id];
       if (u.route !== 'auto') return `route ${u.route}`;
-      if (u.hardwareCharges !== v.hw) return `hardwareCharges ${u.hardwareCharges}, väntat ${v.hw}`;
       if (u.fynd?.typ !== 'hardware_financing') return `fyndet är ${u.fynd?.typ}`;
-      if (v.enhet === null) return u.fynd.metricText == null && u.fynd.belopp > 0 ? null : `motprovet: ${u.fynd.metricText}, ${u.fynd.belopp}`;
-      return u.fynd.metricText === v.enhet ? null : `fyndets belopp: ${u.fynd.metricText}`;
+      if (enhet === null) return u.fynd.metricText == null && u.fynd.belopp > 0 ? null : `motprovet: ${u.fynd.metricText}, ${u.fynd.belopp}`;
+      return u.fynd.metricText === enhet ? null : `fyndets belopp: ${u.fynd.metricText}`;
     });
     assert.deepEqual(fel, []);
   });

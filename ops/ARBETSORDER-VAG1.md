@@ -401,11 +401,16 @@ Var och en byggs i en egen PR, med egen granskning.
     «Ni betalar idag» 17 004 där main visade 11 616. Lagat enligt byggregeln (strykning): justeringens tal står som på
     main, och frågan om hur de ska räknas väntar på sömdesignen (Fable-underlaget överst i `Nu`, A-2). X-1 och H-1 är
     alltså kvar, förexisterande och synliga för kund på main.
-  · Orden, kvar i PR:en: en rad som beskriver en avbetalning (samma igenkänning som detektorerna, `AMORT_RE`) eller är
-    typad `hardware` kallas aldrig «engångsbelopp» (fyndkortet, också ett lagrat fynd utan sparade rader), aldrig
-    «engångskostnader» (fakturavyns summa, `hardwareCharges`) och aldrig «engångs eller rörlig» (rummets uppdelning),
-    vilken typ extraktionen än gett raden (H-3, inom PR:ens syfte). `lib/forensics.js arAvbetalningsrad` är den enda
-    igenkänningen. FO-13..15, FR-10, FV-A21.
+  · Orden, kvar i PR:en, efter tre varv på samma form (bibeln, regel 13: den minsta sanna meningen): fyndkortet säger
+    «… kr · på fakturan» om varje belopp som inte är löpande, också ett lagrat fynd utan sparade rader; fakturavyns
+    summa säger «Inkl. N kr som inte ingår i årsberäkningen ovan»; rummets uppdelning har ingen etikett per rad, och
+    noten säger «Bara löpande rader räknas in i årskostnaden». Varven: «engångsbelopp» om en avbetalning typad
+    `hardware` (Å-1); samma avbetalning typad `one_time_fee` (H-3, första blicken); och lagningen av H-3 med
+    ordlistan `AMORT_RE`, som kallade «Avbetalningsavgift», «Amortering lån» och «Restvärde leasing» för hårdvara
+    (andra blickens skörd, omätt i domen, återskapat 18 dec). FO-13..15, FV-A21.
+  · Andra blicken (på c1ffb2f4) dog på kontots femtimmarsgräns utan dom (regel 1: ogranskad). Dess skörd användes
+    som prövlista: ordlistans träffar ovan, och fem sabotage mot etiketterna som fällde noll tester. Etiketterna
+    finns inte längre.
   · Rummet skrev «Vi fångade – kr/år» när fyndet saknar årstal; nu «Vi fångade en kostnad», och räknaren visar radens
     belopp «på en faktura».
   · Fakturavyns «Om X absorberar er hårdvaruskuld uppgår nettobesparing till N» och «Om ja är besparingen N netto från
@@ -413,9 +418,11 @@ Var och en byggs i en egen PR, med egen granskning.
     och projektion). Talet är strukket; frågan om skulden står kvar.
   · Renderingssond `scripts/screenshot-hardvara.mjs` (390 och 1600 px): grön; mot mains bygge och handler röd på varje
     lagad kontroll, motprovet med årstal grönt i båda.
-  · Kvar från första blicken, [VAKT], lagas framåt: H-4 (nio sabotage mot ytorna fällde noll tester i sviten; sonden
-    fångar fem av dem men ingår inte i sviten, bl.a. rummets streck, «Inkl.»-etiketten och räknaren), H-5
-    (påståendevakten läser inte test-ID med «Å»; referensen i Portfolio är rättad till sonden).
+  · Kvar från första blicken, [VAKT], lagas framåt: H-4 (sabotage mot ytornas text, rummets streck och räknaren
+    fäller inga tester i sviten; renderingssonden fångar dem men ingår inte i sviten), H-5 (påståendevakten läser
+    inte test-ID med «Å»; referensen i Portfolio är rättad till sonden).
+  · [INFRA] 18 dec: den nya containerns klon var grund, så MV-01/MV-02 föll på en commit som saknades
+    («unknown revision»). `git fetch --unshallow` lagade det; inget i koden.
   · Förexisterande, utanför PR:en (första blicken, [KUND]): fynd på en EUR- eller USD-faktura visar originalbeloppet
     som «kr» (forensiken körs före valutaomräkningen, api/test-invoice.mjs ~787 mot ~887; `adv·eur`: «39 kr» för en
     rad på 410 kr); en «Avbetalning …, månad X av Y» typad som abonnemang känns inte igen av justeringen

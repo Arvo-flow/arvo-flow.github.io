@@ -44,13 +44,16 @@ startar om läser blocket först.
 - **Steg:** hårdvaruavbetalningen, en egen PR efter S1 (Å-1, förexisterande och synligt för kund på main). Efter
   första blicken (25 nov) bär PR:en orden: en rad som beskriver en avbetalning, eller är typad `hardware`, kallas aldrig
   engångsbelopp, engångskostnad eller «engångs eller rörlig»; rummets dom och räknare skriver inget streck när fyndet
-  saknar årstal; meningarna om en övertagen skuld bär inget tal. Justeringens tal (X-1) står som på main och väntar på
-  sömdesignen (Fable-underlaget ovan, A-2).
+  saknar årstal; meningarna om en övertagen skuld bär inget tal. Orden är den minsta sanna meningen («på fakturan»,
+  «som inte ingår i årsberäkningen ovan», ingen etikett per rad i rummets uppdelning). Justeringens tal (X-1) står som
+  på main och väntar på sömdesignen (Fable-underlaget ovan, A-2).
 - **Senaste mekanikcommit på grenen:** «Hårdvaruavbetalningen: dra bara av det årskostnaden bar, och kalla den inte
   engångsbelopp (X-1, Å-1)».
 - **Lins igång:** nej. Första blicken blockerade 7fdbd012 (`ops/GRANSKNING-hardvara-forsta.md`: H-1 [KUND] vanligare,
   H-2 [KUND] infört). Lagningen enligt byggregeln: justeringens tal står som på main, PR:en bär orden. Andra blicken
-  startas på lagningen.
+  (på c1ffb2f4) dog på kontots femtimmarsgräns utan dom; dess skörd visade att ordlistan `AMORT_RE` kallade en avgift
+  för hårdvara (återskapat 18 dec). Tredje varvet på samma form: orden är nu den minsta sanna meningen. En ny andra
+  blick startas på den commiten.
 - **Fable:** tre analyser av gränssnittet, frontend och kontoret står i `ops/ANALYS-GRANSSNITT-FABLE.md`, med Opus
   avläsning av fynden. De förs in i stegen efter S1.
 - **Byggare igång:** nej.
