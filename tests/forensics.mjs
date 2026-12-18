@@ -44,7 +44,8 @@ describe('Forensik · leverantörens egen dokumenterade höjning (smyghöjning p
     assert.equal(f.length, 1, 'fyndet ska stå kvar — fail-closed på PÅSTÅENDET, inte på pipelinen');
     assert.equal(f[0].annualImpact, null);
     assert.equal(f[0].engangsbelopp, true);
-    assert.match(f[0].metricText, /engångsbelopp/);
+    // Enheten är den minsta sanna: «på fakturan» (andra blicken på hårdvaru-PR:en, FO-13..15).
+    assert.match(f[0].metricText, /· på fakturan$/);
   });
 
   test('OBESTÄMD period → inget årstal hävdas', () => {
@@ -189,7 +190,7 @@ describe('Forensik · lagrade fynd räknas om vid läsning (Fable 5:s granskning
     });
     assert.equal(nytt.annualImpact, null, '4 500 kr engångs får aldrig stå som 54 000 kr/år i rummet');
     assert.equal(nytt.engangsbelopp, true);
-    assert.match(nytt.metricText, /engångsbelopp/);
+    assert.match(nytt.metricText, /· på fakturan$/);
   });
 
   test('lagrad kvartalsrad ×12 räknas om till ×4', () => {
@@ -391,5 +392,45 @@ describe('FO · Prosan lovar inget vi inte gör', () => {
     const kalla = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'lib/forensics.js'), 'utf8');
     assert.match(kalla, /VI BEVAKAR ATT DEN FÖRSVINNER» STOD HÄR/,
       'skälet ska stå kvar i koden — annars återinför nästa läsare löftet i god tro');
+  });
+});
+
+// ── FO-13..15 · ETT BELOPP SOM INTE ÄR LÖPANDE STÅR «PÅ FAKTURAN» (Å-1, H-3, andra blicken på hårdvaru-PR:en) ──
+// Kortet sa «1 347 kr · engångsbelopp» om en delbetalning som löper i 36 månader. Två lagningar som läste radtypen och
+// sedan en ordlista föll var för sig (en delbetalning typad one_time_fee; «Avbetalningsavgift» kallad hårdvara). Efter
+// tre varv på samma form står den minsta sanna enheten, som inte beror på radtyp eller ordlista.
+describe('FO · enheten för ett belopp som inte är löpande', () => {
+  const HW = { type: 'hardware', description: 'Delbetalning iPhone 15 Pro, månad 12 av 36', amount: 1347 };
+  const OTF = { ...HW, type: 'one_time_fee' };
+
+  test('FO-13 · vid analysen: hårdvara, engångsavgift och rörlig avgift står alla «på fakturan»', () => {
+    for (const rad of [HW, OTF, { type: 'variable_usage', description: 'Avbetalningsavgift', amount: 39 },
+      { type: 'one_time_fee', description: 'Ny avgift — startavgift', amount: 4500 }]) {
+      const f = detectForensicFindings([rad], { billingPeriod: 'quarterly' })[0];
+      assert.ok(f, rad.description);
+      assert.equal(f.annualImpact, null, rad.description);
+      assert.match(f.metricText, /· på fakturan$/, rad.description);
+      assert.doesNotMatch(f.metricText, /engång|hårdvara/, rad.description);
+    }
+    // Motprov: en löpande rad utan bestämd period bär en annan enhet, så kontrollen kan se skillnad.
+    const lop = detectForensicFindings([{ ...HW, type: 'recurring_subscription' }], { billingPeriod: 'unknown' })[0];
+    assert.match(lop.metricText, /· per faktura$/);
+  });
+
+  test('FO-14 · vid läsning med sparade rader: samma enhet', () => {
+    const lagrat = { type: 'hardware_financing', severity: 'medium', title: 'Hårdvaruavbetalning på en löpande rad',
+      lineDescription: HW.description, monthly: 1347, annualImpact: null, metricText: '1\u00a0347 kr · engångsbelopp' };
+    for (const rad of [HW, OTF]) {
+      assert.equal(refineFinding(lagrat, { billingPeriod: 'quarterly', lineItems: [rad] }).metricText, '1\u00a0347 kr · på fakturan', rad.type);
+    }
+  });
+
+  test('FO-15 · ett lagrat «engångsbelopp» utan sparade rader står inte kvar', () => {
+    const lagrat = { type: 'hardware_financing', severity: 'medium', title: 'Hårdvaruavbetalning på en löpande rad',
+      lineDescription: HW.description, monthly: 1347, annualImpact: null, metricText: '1\u00a0347 kr · engångsbelopp' };
+    assert.equal(refineFinding(lagrat, { billingPeriod: 'quarterly' }).metricText, '1\u00a0347 kr · på fakturan');
+    // Motprov: ett lagrat fynd med en annan enhet rörs inte utan sparade rader.
+    assert.equal(refineFinding({ ...lagrat, metricText: '1\u00a0347 kr · per faktura' }, { billingPeriod: 'quarterly' }).metricText,
+      '1\u00a0347 kr · per faktura');
   });
 });

@@ -1584,13 +1584,14 @@ export default function Portfolio() {
                                   {u.engangs.map((r, i) => (
                                     <div className="u-rad" key={`e${i}`}>
                                       <span className="u-txt">{r.beskrivning}</span>
-                                      <span className="u-spec">engångs eller rörlig</span>
                                       <span className="u-bel">{fmtNum(r.belopp)} kr</span>
                                     </div>
                                   ))}
+                                  {/* Här stod «engångs eller rörlig» per rad och «Poster som inte återkommer varje …». Båda är
+                                      falska om en avbetalning, som löper i 36 månader och återkommer (Å-1, H-3). Noten säger nu
+                                      bara regeln koden följer: årskostnaden byggs av de löpande raderna ovan. */}
                                   <p className="u-not">
-                                    Poster som inte återkommer varje {per} räknas aldrig in i årskostnaden —
-                                    att annualisera dem hade blåst upp både er kostnad och vår besparing.
+                                    Bara löpande rader räknas in i årskostnaden.
                                   </p>
                                 </div>
                               )}

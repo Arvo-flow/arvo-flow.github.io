@@ -393,6 +393,85 @@ Var och en byggs i en egen PR, med egen granskning.
     identisk på main (`git show origin/main:src/pages/TestaFaktura/index.js`), och efter lagningen av Å-1 når den samma
     fakturor som på main. Syns för kund i dag; egen PR, efter hårdvaruavbetalningen.
 
+- **Hårdvaruavbetalningen, byggd 18 nov efter S1, lagad 25 nov efter första blicken (`ops/GRANSKNING-hardvara-forsta.md`):**
+  · Första versionen ändrade också justeringens tal (X-1): «Ni betalar idag» drog bara av en avbetalning typad som
+    abonnemang, i fakturans period. Första blicken blockerade: H-1 [KUND], vanligare — på en kombinerad faktura räknar
+    justeringen mobildelen som besparing, eftersom målpriset bara gäller primärdelen (`rest·bb+mob+hw·ja`: vyn +6 230
+    mot mains +1 920 och svarets egna 3 648); H-2 [KUND], infört — när modellens projektion bär avbetalningen blev
+    «Ni betalar idag» 17 004 där main visade 11 616. Lagat enligt byggregeln (strykning): justeringens tal står som på
+    main, och frågan om hur de ska räknas väntar på sömdesignen (Fable-underlaget överst i `Nu`, A-2). X-1 och H-1 är
+    alltså kvar, förexisterande och synliga för kund på main.
+  · Orden, kvar i PR:en, efter tre varv på samma form (bibeln, regel 13: den minsta sanna meningen): fyndkortet säger
+    «… kr · på fakturan» om varje belopp som inte är löpande, också ett lagrat fynd utan sparade rader; fakturavyns
+    summa säger «Inkl. N kr som inte ingår i årsberäkningen ovan»; rummets uppdelning har ingen etikett per rad, och
+    noten säger «Bara löpande rader räknas in i årskostnaden». Varven: «engångsbelopp» om en avbetalning typad
+    `hardware` (Å-1); samma avbetalning typad `one_time_fee` (H-3, första blicken); och lagningen av H-3 med
+    ordlistan `AMORT_RE`, som kallade «Avbetalningsavgift», «Amortering lån» och «Restvärde leasing» för hårdvara
+    (andra blickens skörd, omätt i domen, återskapat 18 dec). FO-13..15, FV-A21.
+  · Andra blicken (på c1ffb2f4) dog på kontots femtimmarsgräns utan dom (regel 1: ogranskad). Dess skörd användes
+    som prövlista: ordlistans träffar ovan, och fem sabotage mot etiketterna som fällde noll tester. Etiketterna
+    finns inte längre.
+  · Rummet skriver «Vi fångade – kr/år» när fyndet saknar årstal. Två lagningar av räknaren och domen (754d8112,
+    44bf5e3f) blockerades av andra och tredje blicken och är backade enligt Fables beslut A2; punkten står som egen,
+    förexisterande punkt nedan.
+  · Fakturavyns «Om X absorberar er hårdvaruskuld uppgår nettobesparing till N» och «Om ja är besparingen N netto från
+    dag ett» bar ett tal som inte går att räkna hem (svarets netto räknas med eller utan avbetalningen beroende på radtyp
+    och projektion). Talet är strukket; frågan om skulden står kvar.
+  · Renderingssond `scripts/screenshot-hardvara.mjs` (390 och 1600 px): grön; mot mains bygge och handler röd på varje
+    lagad kontroll, motprovet med årstal grönt i båda.
+  · Kvar från första blicken, [VAKT], lagas framåt: H-4 (sabotage mot ytornas text, rummets streck och räknaren
+    fäller inga tester i sviten; renderingssonden fångar dem men ingår inte i sviten), H-5 (påståendevakten läser
+    inte test-ID med «Å»; referensen i Portfolio är rättad till sonden).
+  · Andra blicken på 754d8112 (`ops/GRANSKNING-hardvara-andra.md`): BLOCKERAR. J-1 [KUND], infört: rummets räknare
+    visade fyndets radbelopp som «N kr på en faktura», och på en utländsk faktura står det i fakturans valuta («12 kr»
+    för 126 kr). Lagat enligt Fables beslut 18 dec (körplanen): utan årstal visar räknaren antalet fakturor och domen
+    inget tal (RR-19, sonden med ett USD-rum). J-2 [VAKT]: sabotage mot «som inte ingår i årsberäkningen ovan» fäller
+    inget test i sviten, bara sonden; lagas framåt. J-3 [VAKT]: körplanens «Senaste mekanikcommit» var inaktuell; rättad.
+  · Tredje blicken på 44bf5e3f (`ops/GRANSKNING-hardvara-tredje.md`): BLOCKERAR på K-1 [KUND], infört (räknarens
+    underrad blev ett omdöme under «Fakturor i rummet»). Fables beslut A2: räknaren och domen åter mains, RR-19
+    borttaget (körplanen). K-3 och K-4 [VAKT] (RR-19 låste stavningar; sonden sökte i hela sidan) faller bort med
+    ändringen och är krav på nästa räknar-PR.
+  · **Egen punkt, förexisterande [KUND], före annat arbete (läsningen 22 okt; synligheten inte avläst, räknas som
+    synlig): rummets räknare och dom när fyndet saknar årstal.** Main visar «Fångad kostnad – kr per år» och «Vi fångade
+    – kr/år». Lagas vid källan: ett läge i `lib/lagesregister.js` som etikett, tal och underrad slår upp tillsammans,
+    så att de inte kan byta gren var för sig. Egen lins; tredje domens sabotage S2, S3, S4 och S5b ska fälla.
+  · Fjärde blicken på f833d8d6 (`ops/GRANSKNING-hardvara-fjarde.md`): MERGAS. L-1 [KUND], förexisterande, utanför
+    PR:en, egen punkt: el-varianten av fakturavyns summa kallar hela `oneTimeFees` «lagstadgade avgifter», också en
+    påminnelseavgift («Inkl. 1 573 kr lagstadgade avgifter») och en laddboxavbetalning (250 kr); main säger samma.
+    L-4 [VAKT]: kommentaren i lib/forensics.js säger att «på fakturan» är sant för varje rad, men på en utländsk faktura
+    står beloppet i fakturans valuta; rättas i PR:en om forensiken före valutan (en mekanikfil ändras inte efter den
+    granskade commiten). Körplanens och arbetsorderns rader om räknaren är rättade. L-5 [VAKT] (sabotage mot ytornas
+    meningar fäller bara sonden) är H-4/J-2, kvar.
+  · [INFRA] 18 dec: den nya containerns klon var grund, så MV-01/MV-02 föll på en commit som saknades
+    («unknown revision»). `git fetch --unshallow` lagade det; inget i koden.
+  · **Egen punkt, förexisterande [KUND] (Fables beslut 18 dec): forensiken före valutan.** Fyndbeloppen står i fakturans
+    valuta, i fyndkortet och i lagrade fynd («39 kr · på fakturan» för en rad på 410 kr; «12 kr» för 126 kr), och via
+    `annualImpact` också i rummets räknare och dom (K-2, tredje blicken: en USD-avgift på 12 per månad visas som
+    «Fångad kostnad 144 kr per år», rätt är 1 512; samma på main). Den PR:en ska bära läsvägen för redan lagrade fynd
+    och ett svep över SEK, EUR och USD.
+  · Förexisterande, utanför PR:en (första blicken, [KUND]): fynd på en EUR- eller USD-faktura visar originalbeloppet
+    som «kr» (forensiken körs före valutaomräkningen, api/test-invoice.mjs ~787 mot ~887; `adv·eur`: «39 kr» för en
+    rad på 410 kr); en «Avbetalning …, månad X av Y» typad som abonnemang känns inte igen av justeringen
+    (`detectHardwareInstallments` kräver `hardware` eller «delbetalning»), så skulden räknas som besparing (+7 958).
+
+- **Läget på main 25 nov (fabrikssvepets steg 2, avläst i Actions och Vercel):**
+  · **Analysmotorn är nere i produktionen: Anthropic-kontots saldo är slut.** Live-sonden (diag-live, körning
+    45680544791, färsk analys) föll i extraktionen med `kod: saldo`, HTTP 400. Ingen kund har mött det de senaste sju
+    dagarna: Vercels loggar har inget fakturaanrop och inga fel utom sondens eget (motprovet att loggen ser felet). Den
+    nattliga hälsokontrollen har varit röd varje natt sedan minst 16 nov (äldre körningar är inte avlästa).
+    Grundaråtgärd: fyll på saldot (platform.claude.com → Organization settings → Billing).
+  · [VAKT] diag-live blev grön och skrev «✓ Färsk analys» när analysen föll; den ska fälla ett svar med `kod`/`error`.
+    `api/health.mjs` prövar bara att nyckeln finns, inte att kontot kan analysera; timkontrollen ser alltså inte ett
+    slut saldo.
+  · E2E-testet (23 nov) föll på samma saldo; dess elva fällda påståenden följer av det.
+  · Verifieringen av priskällorna (23 nov), fem röda: tele2-bredband DRIFT på 16 poster (live lägre på 12 månaders
+    bindning än på 24, alltså troligen en kampanj; steg 10 i sekvensen prövar det, boken rörs inte före); tele2-mobil
+    DRIFT median 299 → 289 (Obegränsad, inte prövad som kampanj); zoom och adobe OLÄSBAR (sidorna visar ett rabatterat
+    förstaårspris bredvid listpriset, vakten hittar inte listpriset); villkorsbok DRIFT (Bahnhofs allmänna villkor
+    omskrivna sedan 10 aug; klausulen ska läsas om).
+  · [VAKT] Grinden blev röd vid pushen av S1:s merge till main (körning 44383862670, «Andra blicken»): merge-commiten
+    räknas som en mekanikändring efter den granskade commiten. Ett falsklarm på en granskad merge.
+
 - **Ur den sextonde blickens dom på S1 (`ops/GRANSKNING-s1-sextonde.md`):**
   · Ö-1 [KUND], infört av a3a6e83f (blockerade): valutagrindens spridning kopierade det ogrindade bytet, så en
     mobilfaktura i EUR eller USD med en kurs som inte är färsk gick till granskning där main analyserar den. Lagat 18 nov:

@@ -14,6 +14,18 @@
 Byggaren skriver om det här blocket vid varje kontrollpunkt (rutinen, avsnitt 5). En session som
 startar om läser blocket först.
 
+- **Underlag för ett kort Fable-pass, hårdvarujusteringen (Fable kunde inte anropas 25 nov, kontots kvot slut; eskaleringsregeln,
+  utlösare 2: sömmen i api/test-invoice.mjs):** *Problemet:* `computeHardwareAdjustment` (lib/hardware-installments.js)
+  räknar en egen, tredje besparing, `(annualCost − avbetalning) − responseSuggested`, som i fakturavyn ersätter svarets
+  egna tal. Målpriset gäller på en kombinerad faktura bara primär(+sekundär)delen (api/test-invoice.mjs:2051-2055 och
+  ~2149), och årskostnaden kan bära en `hardware`-rad när modellens projektion gör det (agents/test-invoice/extract.js
+  ~985). *Mätt (`ops/GRANSKNING-hardvara-forsta.md`):* H-1 `rest·bb+mob+hw·ja` vyn +6 230 på grenen, +1 920 på main,
+  svarets netto 3 648; H-2 projektionen 1 417 med avbetalningen ger «Ni betalar idag 17 004» på grenen, 11 616 på main.
+  *Alternativen:* A stryk X-1-delen (mains tal, PR:en bär orden); B justeringen räknar aldrig en egen besparing
+  (svarets brutto minus den avbetalning basen bar, «bar» mätt ur projektionen mot radsumman, annars inga justerade tal);
+  C stryk de justerade talen helt (vyn visar svarets tal, justeringen bara upplysningen om skulden). *Verkställt i
+  väntan på svaret:* A, enligt byggregeln (en blockerande granskning lagas genom strykning). *Frågan till Fable:* B
+  eller C för X-1, och hur avgörs «årskostnaden bar avbetalningen»?
 - **Underlag för ett kort Fable-pass (Fable kunde inte anropas 17 och 18 nov, kontots kvot slut; eskaleringsregeln):**
   *Problemet:* S1:s planvalsgrind (agents/recommender/recommend.js, höljet `planvalsgrind`) nollade det mobilbyte som
   sanitetsvakten i api/test-invoice.mjs prövade på main, så kombinerade mobilfakturor som main höll i granskning gick
@@ -25,19 +37,47 @@ startar om läser blocket först.
   så C2 återger inte mains mängd. *Verkställt:* C1 (se «Regel 13 tillämpad 18 nov» under S1): 266 av 266 fall har
   mains route, och de 238 `auto`-fallen är oförändrade mot f1f17f60. *Frågan till Fable:* håller C1 som sömdesign i
   api/test-invoice.mjs, eller ska mains prövning bo någon annanstans?
-- **Steg:** S1 (c1), som är steg 4 i sekvensen i `ops/ARBETSORDER-LANSERING.md`. S3 (Q-7) är byggd i samma PR.
-- **Senaste mekanikcommit på grenen:** «S1: mains andra grind räknar med bredbandsdelen (Ä-1)». Den sjuttonde linsen
-  blockerade 37997d49 (`ops/GRANSKNING-s1-sjuttonde.md`), S1:s tionde blockering i rad, på ett tredje steg i mains väg
-  som återgivningen saknade.
-- **Lins igång:** nej. Den artonde linsen gav MERGAS på b13d10d8 (`ops/GRANSKNING-s1-artonde.md`), med tre [VAKT]
-  (V-A, V-B, V-C) som lagas framåt och står i `ops/ARBETSORDER-VAG1.md`. PR:en mot main öppnas med auto-merge.
+- **S1 är mergad:** PR #89, merge-commit c355e042 (18 nov). Grinden: fyra gröna kontroller på 9f168c51 efter att
+  Sviten först var röd i CI på FV-A20 (instrumentet gick ut på nätet för valutakursen; lagat i PR:en, [VAKT]).
+  `npm run deploy` publicerade frontenden (gh-pages 768c3ec9), och Vercels produktionsdriftsättning av c355e042 är
+  READY. Live-verifieringen av mobilbeskedet hör till S8.
+- **Steg:** hårdvaruavbetalningen, en egen PR efter S1 (Å-1, förexisterande och synligt för kund på main). Efter
+  fyra granskningsvarv (fjärde blicken MERGAS 18 dec, `ops/GRANSKNING-hardvara-fjarde.md`) bär PR:en orden: fyndkortet
+  «… kr · på fakturan», fakturavyns «Inkl. N kr som inte ingår i årsberäkningen ovan», rummets uppdelning utan etikett
+  per rad med noten «Bara löpande rader räknas in i årskostnaden», och skuldmeningar utan tal. Rummets räknare och dom
+  är mains (Fables beslut A2) och skriver fortfarande «– kr per år» utan årstal; den punkten är loggad. Justeringens
+  tal (X-1) står som på main och väntar på sömdesignen (Fable-underlaget ovan, A-2).
+- **Senaste mekanikcommit på grenen:** «Hårdvaru-PR:en: räknaren och domen åter mains, PR:en bär orden (Fables beslut
+  A2)». Före den: 44bf5e3f (räknaren utan belopp, backad), 754d8112 (orden som den minsta sanna meningen) och c1ffb2f4
+  (justeringens tal åter mains).
+- **Fables beslut 18 dec (utlösare 4: två fällda granskningsvarv i rad, `ops/GRANSKNING-hardvara-forsta.md` och
+  `-andra.md`):** A, stryk talet. När rummets fynd saknar årstal visar räknaren antalet fakturor (samma gren som utan
+  fynd), och domen säger «Vi fångade en kostnad på en faktura» utan tal. Fyndkortet rörs inte. *Skäl (Fable):* B
+  (forensiken efter valutaomräkningen) är ny mekanik som ändrar varje fyndbelopp och lämnar lagrade fynd i fakturans
+  valuta, och roten är förexisterande och loggad; C (talet bara i SEK) är en tvåvägsgren på ett fält som inte är
+  avläst i rummet, och `monthly` är ett radbelopp även i SEK; A är en mening som inte nämner talet och kan därför inte
+  bära fel valuta. *Stoppvillkor:* fäller tredje blicken på samma form (ett belopp i rummets rubrik) backas hela
+  räknar- och domändringen till mains rendering, och bara orden mergas; ingen fjärde lagning av räknaren i den här
+  PR:en. Verkställt: RR-19 (sabotaget som återinför radbeloppet fällde 1 test), sonden med ett USD-rum.
+- **Fables beslut 18 dec, andra passet (utlösare 4, tredje fällda varvet, `ops/GRANSKNING-hardvara-tredje.md`):** A2,
+  stoppvillkoret gäller i andan. K-1 [KUND], infört av 44bf5e3f: räknarens underrad «Inget leverantörsbyte krävs …»
+  stod kvar under «Fakturor i rummet 1 faktura» och lästes som ett omdöme om rummet. *Skäl (Fable):* beslutets
+  ovillkorliga mening var «ingen fjärde lagning av räknaren i den här PR:en»; etikett, tal och underrad har gett tre
+  varv med tre former, så en fjärde mening vore ett nytt varv; roten (forensiken före valutan) är inte PR:ens; mains
+  streck «– kr per år» är fult men inte falskt och inte ett omdöme. *Verkställt:* räknaren och domen i
+  src/pages/Portfolio/index.js är mains (bd714beb), RR-19 är borttaget, och sonden prövar bara orden. PR:en bär orden
+  och de strukna skuldtalen. *Nästa räknar-PR* lagar källan: räknarens gren kommer ur ett läge i `lib/lagesregister.js`
+  som etikett, tal och underrad slår upp tillsammans; den byggs från main efter merge, med egen lins, och sabotagen
+  S2, S3, S4 och S5b ur tredje domen ska fälla. Fäller fjärde blicken orden: ett nytt Fable-pass, ingen egen lagning.
+- **Lins igång:** nej. Fjärde blicken gav MERGAS på f833d8d6. PR:en mot main öppnas och mergas av byggaren när
+  Grindens fyra kontroller är gröna.
 - **Fable:** tre analyser av gränssnittet, frontend och kontoret står i `ops/ANALYS-GRANSSNITT-FABLE.md`, med Opus
   avläsning av fynden. De förs in i stegen efter S1.
 - **Byggare igång:** nej.
-- **Nästa handling:** när domen kommit: MERGAS → PR:en mot main med auto-merge. Efter mergen, i den här ordningen:
-  hårdvaruavbetalningen i en PR: justeringen av «Ni betalar idag» (X-1:s förexisterande rot) och fyndkortets
-  «engångsbelopp» med rummets «Vi fångade – kr/år» (Å-1), båda förexisterande och synliga för kund i dag; den
-  artonde linsens tre [VAKT] (V-A, V-B, V-C) i en PR; S6 med N-5 och ett läge per fakturadel (Fables
+- **Nästa handling:** när domen kommit: MERGAS → PR mot main; mergas av byggaren när Grindens fyra kontroller är
+  gröna (auto-merge är avstängt i repots inställningar, avläst 18 nov). Därefter, i den här ordningen: den artonde
+  linsens tre [VAKT] (V-A, V-B, V-C) i en PR; fakturavyns granskningsläge för `sanity_check_failed` (femtonde
+  blicken, förexisterande, synligt för kund); S6 med N-5 och ett läge per fakturadel (Fables
   beslut 13 nov, punkt 3 och 5); N-4 som enradig PR; S4; F1.2
   (avtalsvarslet som bokförs utan att Resends fel läses); rummet och dörren enligt Fables plan, punkt 1–4.
 
@@ -52,7 +92,7 @@ En PR i taget, i den här ordningen. Varje PR bär ett enda påstående.
 
 | Steg | PR:ens påstående | Rör | Läge |
 |---|---|---|---|
-| S1 | c1: en mobilfaktura får inget byte, inget avstånd och ingen poäng i någon yta förrän abonnemanget är bekräftat | lib, api, agents, src | byggs om enligt ordern nedan |
+| S1 | c1: en mobilfaktura får inget byte, inget avstånd och ingen poäng i någon yta förrän abonnemanget är bekräftat | lib, api, agents, src | mergad 18 nov (PR #89) |
 | S2 | Kundsynlighetssvepet: varje loggat förexisterande [KUND] läses av mot dagens ytor. Ingen PR | inga filer utom planen | medan S1:s lins rullar |
 | S3 | Fakturavyns rubrik följer resultatets läge (Q-7) | src | byggd i S1: S1 gjorde resultat utan byte vanligare (stoppregeln) |
 | S4 | Rummets bytesrad: «X % mer» räknas mot jämförelsepriset (C1-4), och golvet bär sitt analysdatum (K-5) | lib, src | efter S6 |
@@ -608,12 +648,18 @@ När grinden är grön skriver byggaren en rapport och ändrar `Nu` till «Våg 
 
 Det här kan inte göras härifrån. Inget av det stoppar bygget. G5 och G7 kan kräva det.
 
+0. **Anthropic-saldot är slut (avläst 25 nov): analysmotorn är nere i produktionen.** Fyll på saldot och slå gärna på
+   automatisk påfyllning: platform.claude.com → Organization settings → Billing. Säg till efteråt; byggaren kör
+   live-sonden igen och bekräftar att motorn svarar.
 1. **`ARVO_ALERT_EMAIL` i Vercel** ska peka på en inkorg som finns. Mätt 29 sep: `arvoflow.se` har ingen
    MX-post, så varje notis till `team@arvoflow.se` studsade. Dagens läge läses av i S8.
 2. **En kontaktadress som tar emot mejl**, för integritetstexten och villkoren (samma rot som punkt 1).
 3. **`CRON_SECRET` som GitHub-hemlighet**, om den fortfarande saknas. Läses av i S8.
 4. **gh-pages-kopian**, om S8 visar att den är nåbar och inaktuell.
 5. **Bjuda in de fem kunderna** och bevilja premium (`bevilja-premium`) när grinden är grön.
+6. **«Allow auto-merge» i repots inställningar** (Settings → General → Pull Requests), om PR:erna ska mergas av GitHub
+   när Grinden är grön. Avläst 18 nov: GitHub nekade auto-merge på PR #89 med «Auto-merge is not enabled for this
+   repository». Stoppar inget: byggaren mergar själv när Grindens fyra kontroller är gröna (CTO-mandatet, punkt 3).
 
 ## Till arkitekten
 

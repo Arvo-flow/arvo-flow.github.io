@@ -27,7 +27,7 @@ import { writeFileSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MOBILFALL, MOTPROV, FYNDFALL, FYNDRADER, KOMBIFALL, RESTFALL, it8821, BREDBANDSRAD } from './fakturakedjan/fall.mjs';
+import { MOBILFALL, MOTPROV, FYNDFALL, FYNDRADER, KOMBIFALL, RESTFALL, HARDVARUFALL, it8821, BREDBANDSRAD } from './fakturakedjan/fall.mjs';
 import { computeInvoiceMetrics } from '../lib/invoice-metrics.js';
 import { PLANVAL_BESKED } from '../lib/lagesregister.js';
 import { PLANVALS_MENING, BREDBAND_EJ_PRISSATT } from '../agents/recommender/recommend.js';
@@ -61,7 +61,7 @@ function korDel(fall, dir, nr) {
 async function korAlla() {
   if (UT) return UT;
   const dir = mkdtempSync(join(tmpdir(), 'fakturakedjan-'));
-  const alla = [...MOBILFALL, ...MOTPROV, ...FYNDFALL, ...KOMBIFALL, ...RESTFALL];
+  const alla = [...MOBILFALL, ...MOTPROV, ...FYNDFALL, ...KOMBIFALL, ...RESTFALL, ...HARDVARUFALL];
   const delar = Array.from({ length: DELAR }, (_, i) => alla.filter((_, j) => j % DELAR === i));
   const svar = await Promise.all(delar.map((d, i) => korDel(d, dir, i)));
   UT = new Map(svar.flat().map((u) => [u.id, u]));
@@ -531,6 +531,29 @@ describe('FV · fakturakedjan, hela handlern med stubbat nätverk (S1)', () => {
       assert.equal(u.rek.shouldSwitch, false, `${id}: byte`);
       assert.equal(u.rad?.should_switch, false, `${id}: lagrat byte`);
     }
+  });
+
+  // ── FV-A21 · HÅRDVARAN GENOM HELA HANDLERN (Å-1, H-3) ────────────────────────────────────────────────────
+  // Fyndkortet säger «… kr · på fakturan» om en avbetalning som inte är löpande, vilken radtyp extraktionen än gett
+  // den. Motprovet: typad som abonnemang är raden löpande och fyndet bär ett årstal. Justeringens tal (X-1) prövas
+  // inte här: de står som på main (byggregeln, första blicken på hårdvaru-PR:en).
+  test('FV-A21 · fyndkortet kallar aldrig en avbetalning engångsbelopp, genom hela handlern', () => {
+    const VANTAT = {
+      'rest·bb+mob+hw·ja': '449 kr · på fakturan',
+      'rest·bb+mob+hw·nej': '449 kr · på fakturan',
+      'hw·kvartal·ja': '1\u00a0347 kr · på fakturan',
+      'hw·kvartal·nej': '1\u00a0347 kr · på fakturan',
+      'hw·kvartal·otf·ja': '1\u00a0347 kr · på fakturan',
+      'hw·abonnemang·ja': null,
+    };
+    const fel = brott(Object.keys(VANTAT), (u) => {
+      const enhet = VANTAT[u.id];
+      if (u.route !== 'auto') return `route ${u.route}`;
+      if (u.fynd?.typ !== 'hardware_financing') return `fyndet är ${u.fynd?.typ}`;
+      if (enhet === null) return u.fynd.metricText == null && u.fynd.belopp > 0 ? null : `motprovet: ${u.fynd.metricText}, ${u.fynd.belopp}`;
+      return u.fynd.metricText === enhet ? null : `fyndets belopp: ${u.fynd.metricText}`;
+    });
+    assert.deepEqual(fel, []);
   });
 
   test('FV-M1 · MOTPROV: bredbandsfakturan och IT-8821 behåller sina byten med samma tal', () => {

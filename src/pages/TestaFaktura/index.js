@@ -1921,7 +1921,10 @@ const TestaFaktura = () => {
                                 <>
                                   {formatNum(adjAnnualCost)} → {formatNum(result.recommendation.suggestedAnnualCost)} kr/år hos <strong>{result.recommendation.suggestedSupplier}</strong>
                                   {' '}· Arvos besparingsarvode {formatKr(adjArvoFee)} (20 %)
-                                  {hasHwAdj && <><br /><small style={{ opacity: 0.85 }}>Avser abonnemang och licenser. Om {result.recommendation.suggestedSupplier} absorberar er hårdvaruskuld ({formatNum(_hwTotalRemain)} kr) uppgår nettobesparing till {krPerAr(result.recommendation.netSaving)}.</small></>}
+                                  {/* Här stod «uppgår nettobesparing till {netSaving}» för fallet att skulden tas över. Det talet
+                                      går inte att räkna hem: svarets nettobesparing kan räknas med eller utan avbetalningen,
+                                      beroende på radtyp och projektion (H-1, H-2, första blicken på hårdvaru-PR:en). Strukket. */}
+                                  {hasHwAdj && <><br /><small style={{ opacity: 0.85 }}>Avser abonnemang och licenser. Fråga {result.recommendation.suggestedSupplier} om de kan ta över er hårdvaruskuld ({formatNum(_hwTotalRemain)} kr).</small></>}
                                 </>
                               )
                               : (
@@ -2116,7 +2119,9 @@ const TestaFaktura = () => {
                 <dd>
                   {formatKr(result.extracted.amount)}
                   {result.extracted.oneTimeFees > 0 && (
-                    <small>Inkl. {formatKr(result.extracted.oneTimeFees)} {result.extracted.elSkatterKr > 0 ? 'lagstadgade avgifter' : 'engångskostnader'} — ingår ej i årsberäkningen ovan.</small>
+                    // Här stod «engångskostnader», också om en avbetalning som löper i 36 månader (Å-1, H-3). Summan bär
+                    // engångsavgifter och hårdvara; meningen säger bara vad koden gör med den.
+                    <small>Inkl. {formatKr(result.extracted.oneTimeFees)} {result.extracted.elSkatterKr > 0 ? 'lagstadgade avgifter — ingår ej i årsberäkningen ovan.' : 'som inte ingår i årsberäkningen ovan.'}</small>
                   )}
                 </dd>
               </div>
@@ -2159,7 +2164,7 @@ const TestaFaktura = () => {
                       <p style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid rgba(0,0,0,0.08)' }}>
                         <strong>Break-even om skulden löses kontant:</strong>{' '}
                         {formatNum(_hwTotalRemain)} kr ÷ {formatNum(adjGrossSaving)} kr/år = <strong>{String(_hwAdj.breakEvenYears).replace('.', ',')} år</strong>{' '}—{' '}
-                        fråga {result.recommendation?.suggestedSupplier ?? 'den nya leverantören'} om de kan absorbera skulden vid avtalssignering. Om ja är besparingen {krPerAr(result.recommendation.netSaving)} netto från dag ett.
+                        fråga {result.recommendation?.suggestedSupplier ?? 'den nya leverantören'} om de kan absorbera skulden vid avtalssignering.
                       </p>
                     )}
                   </CreditAlert>
