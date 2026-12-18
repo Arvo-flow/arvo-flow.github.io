@@ -9,11 +9,10 @@
 //                ingår i årsberäkningen ovan» och fyndet «… kr · på fakturan»; aldrig «engångsbelopp» eller
 //                «engångskostnader», och aldrig ett tal för fallet att skulden tas över («uppgår nettobesparing till»,
 //                «Om ja är besparingen»): talet är strukket (H-1, H-2). Motprov i samma vy: frågan om skulden står kvar.
-//   rummet, fynd utan årstal → «Vi fångade en kostnad på en faktura», räknaren «Fakturor i rummet» utan fyndets belopp
-//                (J-1: beloppet kan stå i fakturans valuta), också för ett USD-fynd, uppdelningens not «Bara
-//                löpande rader räknas in i årskostnaden»; aldrig «–» före «kr/år», «engångsbelopp», «engångs eller rörlig»
-//                eller «Poster som inte återkommer»
-//   rummet, fynd med årstal (motprov) → «Vi fångade 5 388 kr/år»: sonden kan se talet
+//   rummet, fynd utan årstal → uppdelningens not «Bara löpande rader räknas in i årskostnaden» och fyndkortet
+//                «1 347 kr · på fakturan»; aldrig «engångsbelopp», «engångs eller rörlig» eller «Poster som inte återkommer».
+//                Räknaren och domen är mains rendering (Fables beslut A2) och prövas inte här.
+//   rummet, fynd med årstal (motprov) → «Vi fångade 5 388 kr/år»: sonden läser rummet
 // Justeringens tal (X-1, «Ni betalar idag») står som på main och prövas inte här.
 // BLIND: nätverket är stubbat och modellens svar är författade. Rummets läsning av den lagrade raden
 //   (refineFinding och byggUppdelning i api/invoice-history.mjs) är speglad här, inte anropad genom handlern.
@@ -71,10 +70,6 @@ const RUM = {
   utanArstal: await rumSvar([lagrad(1, [BB, HW], fyndLagrat)]),
   medArstal: await rumSvar([lagrad(2, [BB, { ...HW, type: 'recurring_subscription' }],
     { ...fyndLagrat, annualImpact: 1347 * 4, metricText: undefined })]),
-  // J-1: ett valutapåslag på 12 USD (126 kr), rörlig avgift, lagrat i fakturans valuta som forensiken räknade det.
-  utlandskt: await rumSvar([lagrad(3, [BB, { type: 'variable_usage', description: 'Valutapåslag', amount: 12 }],
-    { type: 'fx_surcharge', severity: 'high', title: 'Valutapåslag på fakturan', lineDescription: 'Valutapåslag',
-      monthly: 12, annualImpact: null, metricText: '12 kr · på fakturan', text: '' })]),
 };
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
@@ -152,26 +147,12 @@ for (const bredd of [390, 1600]) {
     const t = await text(p);
     await p.screenshot({ path: join(UT, `rum-utan-arstal-${bredd}.png`), fullPage: true });
     const ctx = `rummet utan årstal @${bredd}`;
-    if (!t.includes('Vi fångade en kostnad på en faktura')) fel(`${ctx}: «Vi fångade en kostnad på en faktura» saknas`);
-    // Räknaren visar antalet fakturor, aldrig radens belopp (J-1, Fables beslut 18 dec).
-    if (!/Fakturor i rummet ?1 ?faktura/i.test(t)) fel(`${ctx}: räknaren «Fakturor i rummet 1 faktura» saknas`);
-    if (/Fångad kostnad/i.test(t) || /1 347 kr ?på en faktura/i.test(t)) fel(`${ctx}: räknaren bär fyndets belopp`);
-    if (/[–—-] ?kr ?(\/ ?år|per år)/i.test(t)) fel(`${ctx}: ett streck i stället för ett årstal`);
+    // Räknaren och domen är mains rendering (Fables beslut A2, 18 dec) och prövas inte här; bara orden.
     for (const f of ['engångsbelopp', 'engångs eller rörlig', 'Poster som inte återkommer']) {
       if (t.includes(f)) fel(`${ctx}: «${f}» står i rummet`);
     }
     if (!t.includes('Bara löpande rader räknas in i årskostnaden')) fel(`${ctx}: uppdelningens not saknas`);
     if (!t.includes('1 347 kr · på fakturan')) fel(`${ctx}: fyndkortets «1 347 kr · på fakturan» saknas`);
-    await p.close();
-  }
-  {
-    const p = await rummet(bredd, RUM.utlandskt);
-    const t = await text(p);
-    await p.screenshot({ path: join(UT, `rum-utlandskt-${bredd}.png`), fullPage: true });
-    const ctx = `rummet med ett USD-fynd @${bredd}`;
-    if (!t.includes('Vi fångade en kostnad på en faktura')) fel(`${ctx}: domen utan tal saknas`);
-    if (!/Fakturor i rummet ?1 ?faktura/i.test(t)) fel(`${ctx}: räknaren «Fakturor i rummet 1 faktura» saknas`);
-    if (/Fångad kostnad/i.test(t) || /12 kr ?(på en faktura|per år|\/ ?år)/i.test(t)) fel(`${ctx}: räknaren eller domen bär 12 kr`);
     await p.close();
   }
   {

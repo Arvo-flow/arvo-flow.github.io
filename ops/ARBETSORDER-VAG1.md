@@ -426,11 +426,21 @@ Var och en byggs i en egen PR, med egen granskning.
     för 126 kr). Lagat enligt Fables beslut 18 dec (körplanen): utan årstal visar räknaren antalet fakturor och domen
     inget tal (RR-19, sonden med ett USD-rum). J-2 [VAKT]: sabotage mot «som inte ingår i årsberäkningen ovan» fäller
     inget test i sviten, bara sonden; lagas framåt. J-3 [VAKT]: körplanens «Senaste mekanikcommit» var inaktuell; rättad.
+  · Tredje blicken på 44bf5e3f (`ops/GRANSKNING-hardvara-tredje.md`): BLOCKERAR på K-1 [KUND], infört (räknarens
+    underrad blev ett omdöme under «Fakturor i rummet»). Fables beslut A2: räknaren och domen åter mains, RR-19
+    borttaget (körplanen). K-3 och K-4 [VAKT] (RR-19 låste stavningar; sonden sökte i hela sidan) faller bort med
+    ändringen och är krav på nästa räknar-PR.
+  · **Egen punkt, förexisterande [KUND], före annat arbete (läsningen 22 okt; synligheten inte avläst, räknas som
+    synlig): rummets räknare och dom när fyndet saknar årstal.** Main visar «Fångad kostnad – kr per år» och «Vi fångade
+    – kr/år». Lagas vid källan: ett läge i `lib/lagesregister.js` som etikett, tal och underrad slår upp tillsammans,
+    så att de inte kan byta gren var för sig. Egen lins; tredje domens sabotage S2, S3, S4 och S5b ska fälla.
   · [INFRA] 18 dec: den nya containerns klon var grund, så MV-01/MV-02 föll på en commit som saknades
     («unknown revision»). `git fetch --unshallow` lagade det; inget i koden.
   · **Egen punkt, förexisterande [KUND] (Fables beslut 18 dec): forensiken före valutan.** Fyndbeloppen står i fakturans
-    valuta, i fyndkortet och i lagrade fynd («39 kr · på fakturan» för en rad på 410 kr; «12 kr» för 126 kr). Den PR:en
-    ska bära läsvägen för redan lagrade fynd och ett svep över SEK, EUR och USD.
+    valuta, i fyndkortet och i lagrade fynd («39 kr · på fakturan» för en rad på 410 kr; «12 kr» för 126 kr), och via
+    `annualImpact` också i rummets räknare och dom (K-2, tredje blicken: en USD-avgift på 12 per månad visas som
+    «Fångad kostnad 144 kr per år», rätt är 1 512; samma på main). Den PR:en ska bära läsvägen för redan lagrade fynd
+    och ett svep över SEK, EUR och USD.
   · Förexisterande, utanför PR:en (första blicken, [KUND]): fynd på en EUR- eller USD-faktura visar originalbeloppet
     som «kr» (forensiken körs före valutaomräkningen, api/test-invoice.mjs ~787 mot ~887; `adv·eur`: «39 kr» för en
     rad på 410 kr); en «Avbetalning …, månad X av Y» typad som abonnemang känns inte igen av justeringen

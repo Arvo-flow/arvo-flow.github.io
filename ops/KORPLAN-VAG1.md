@@ -47,9 +47,9 @@ startar om läser blocket först.
   saknar årstal; meningarna om en övertagen skuld bär inget tal. Orden är den minsta sanna meningen («på fakturan»,
   «som inte ingår i årsberäkningen ovan», ingen etikett per rad i rummets uppdelning). Justeringens tal (X-1) står som
   på main och väntar på sömdesignen (Fable-underlaget ovan, A-2).
-- **Senaste mekanikcommit på grenen:** «Hårdvaru-PR:en: rummets räknare och dom bär inget belopp utan årstal (J-1,
-  Fables beslut)». Före den: 754d8112 (orden som den minsta sanna meningen) och c1ffb2f4 (justeringens tal åter mains).
-  (J-3, andra blicken: raden angav 97cb9d27.)
+- **Senaste mekanikcommit på grenen:** «Hårdvaru-PR:en: räknaren och domen åter mains, PR:en bär orden (Fables beslut
+  A2)». Före den: 44bf5e3f (räknaren utan belopp, backad), 754d8112 (orden som den minsta sanna meningen) och c1ffb2f4
+  (justeringens tal åter mains).
 - **Fables beslut 18 dec (utlösare 4: två fällda granskningsvarv i rad, `ops/GRANSKNING-hardvara-forsta.md` och
   `-andra.md`):** A, stryk talet. När rummets fynd saknar årstal visar räknaren antalet fakturor (samma gren som utan
   fynd), och domen säger «Vi fångade en kostnad på en faktura» utan tal. Fyndkortet rörs inte. *Skäl (Fable):* B
@@ -59,8 +59,18 @@ startar om läser blocket först.
   bära fel valuta. *Stoppvillkor:* fäller tredje blicken på samma form (ett belopp i rummets rubrik) backas hela
   räknar- och domändringen till mains rendering, och bara orden mergas; ingen fjärde lagning av räknaren i den här
   PR:en. Verkställt: RR-19 (sabotaget som återinför radbeloppet fällde 1 test), sonden med ett USD-rum.
-- **Lins igång:** ja, tredje blicken, snävt på räknaren, domen och RR-19; domen skrivs till
-  `ops/GRANSKNING-hardvara-tredje.md`.
+- **Fables beslut 18 dec, andra passet (utlösare 4, tredje fällda varvet, `ops/GRANSKNING-hardvara-tredje.md`):** A2,
+  stoppvillkoret gäller i andan. K-1 [KUND], infört av 44bf5e3f: räknarens underrad «Inget leverantörsbyte krävs …»
+  stod kvar under «Fakturor i rummet 1 faktura» och lästes som ett omdöme om rummet. *Skäl (Fable):* beslutets
+  ovillkorliga mening var «ingen fjärde lagning av räknaren i den här PR:en»; etikett, tal och underrad har gett tre
+  varv med tre former, så en fjärde mening vore ett nytt varv; roten (forensiken före valutan) är inte PR:ens; mains
+  streck «– kr per år» är fult men inte falskt och inte ett omdöme. *Verkställt:* räknaren och domen i
+  src/pages/Portfolio/index.js är mains (bd714beb), RR-19 är borttaget, och sonden prövar bara orden. PR:en bär orden
+  och de strukna skuldtalen. *Nästa räknar-PR* lagar källan: räknarens gren kommer ur ett läge i `lib/lagesregister.js`
+  som etikett, tal och underrad slår upp tillsammans; den byggs från main efter merge, med egen lins, och sabotagen
+  S2, S3, S4 och S5b ur tredje domen ska fälla. Fäller fjärde blicken orden: ett nytt Fable-pass, ingen egen lagning.
+- **Lins igång:** ja, fjärde blicken, snävt: räknaren och domen är mains, och orden är sanna i varje läge de visas i;
+  domen skrivs till `ops/GRANSKNING-hardvara-fjarde.md`.
 - **Fable:** tre analyser av gränssnittet, frontend och kontoret står i `ops/ANALYS-GRANSSNITT-FABLE.md`, med Opus
   avläsning av fynden. De förs in i stegen efter S1.
 - **Byggare igång:** nej.
