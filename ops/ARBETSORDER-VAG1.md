@@ -411,8 +411,9 @@ Var och en byggs i en egen PR, med egen granskning.
   · Andra blicken (på c1ffb2f4) dog på kontots femtimmarsgräns utan dom (regel 1: ogranskad). Dess skörd användes
     som prövlista: ordlistans träffar ovan, och fem sabotage mot etiketterna som fällde noll tester. Etiketterna
     finns inte längre.
-  · Rummet skrev «Vi fångade – kr/år» när fyndet saknar årstal; nu «Vi fångade en kostnad», och räknaren visar radens
-    belopp «på en faktura».
+  · Rummet skriver «Vi fångade – kr/år» när fyndet saknar årstal. Två lagningar av räknaren och domen (754d8112,
+    44bf5e3f) blockerades av andra och tredje blicken och är backade enligt Fables beslut A2; punkten står som egen,
+    förexisterande punkt nedan.
   · Fakturavyns «Om X absorberar er hårdvaruskuld uppgår nettobesparing till N» och «Om ja är besparingen N netto från
     dag ett» bar ett tal som inte går att räkna hem (svarets netto räknas med eller utan avbetalningen beroende på radtyp
     och projektion). Talet är strukket; frågan om skulden står kvar.
@@ -434,6 +435,13 @@ Var och en byggs i en egen PR, med egen granskning.
     synlig): rummets räknare och dom när fyndet saknar årstal.** Main visar «Fångad kostnad – kr per år» och «Vi fångade
     – kr/år». Lagas vid källan: ett läge i `lib/lagesregister.js` som etikett, tal och underrad slår upp tillsammans,
     så att de inte kan byta gren var för sig. Egen lins; tredje domens sabotage S2, S3, S4 och S5b ska fälla.
+  · Fjärde blicken på f833d8d6 (`ops/GRANSKNING-hardvara-fjarde.md`): MERGAS. L-1 [KUND], förexisterande, utanför
+    PR:en, egen punkt: el-varianten av fakturavyns summa kallar hela `oneTimeFees` «lagstadgade avgifter», också en
+    påminnelseavgift («Inkl. 1 573 kr lagstadgade avgifter») och en laddboxavbetalning (250 kr); main säger samma.
+    L-4 [VAKT]: kommentaren i lib/forensics.js säger att «på fakturan» är sant för varje rad, men på en utländsk faktura
+    står beloppet i fakturans valuta; rättas i PR:en om forensiken före valutan (en mekanikfil ändras inte efter den
+    granskade commiten). Körplanens och arbetsorderns rader om räknaren är rättade. L-5 [VAKT] (sabotage mot ytornas
+    meningar fäller bara sonden) är H-4/J-2, kvar.
   · [INFRA] 18 dec: den nya containerns klon var grund, så MV-01/MV-02 föll på en commit som saknades
     («unknown revision»). `git fetch --unshallow` lagade det; inget i koden.
   · **Egen punkt, förexisterande [KUND] (Fables beslut 18 dec): forensiken före valutan.** Fyndbeloppen står i fakturans

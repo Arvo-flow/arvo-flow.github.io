@@ -42,11 +42,11 @@ startar om läser blocket först.
   `npm run deploy` publicerade frontenden (gh-pages 768c3ec9), och Vercels produktionsdriftsättning av c355e042 är
   READY. Live-verifieringen av mobilbeskedet hör till S8.
 - **Steg:** hårdvaruavbetalningen, en egen PR efter S1 (Å-1, förexisterande och synligt för kund på main). Efter
-  första blicken (25 nov) bär PR:en orden: en rad som beskriver en avbetalning, eller är typad `hardware`, kallas aldrig
-  engångsbelopp, engångskostnad eller «engångs eller rörlig»; rummets dom och räknare skriver inget streck när fyndet
-  saknar årstal; meningarna om en övertagen skuld bär inget tal. Orden är den minsta sanna meningen («på fakturan»,
-  «som inte ingår i årsberäkningen ovan», ingen etikett per rad i rummets uppdelning). Justeringens tal (X-1) står som
-  på main och väntar på sömdesignen (Fable-underlaget ovan, A-2).
+  fyra granskningsvarv (fjärde blicken MERGAS 18 dec, `ops/GRANSKNING-hardvara-fjarde.md`) bär PR:en orden: fyndkortet
+  «… kr · på fakturan», fakturavyns «Inkl. N kr som inte ingår i årsberäkningen ovan», rummets uppdelning utan etikett
+  per rad med noten «Bara löpande rader räknas in i årskostnaden», och skuldmeningar utan tal. Rummets räknare och dom
+  är mains (Fables beslut A2) och skriver fortfarande «– kr per år» utan årstal; den punkten är loggad. Justeringens
+  tal (X-1) står som på main och väntar på sömdesignen (Fable-underlaget ovan, A-2).
 - **Senaste mekanikcommit på grenen:** «Hårdvaru-PR:en: räknaren och domen åter mains, PR:en bär orden (Fables beslut
   A2)». Före den: 44bf5e3f (räknaren utan belopp, backad), 754d8112 (orden som den minsta sanna meningen) och c1ffb2f4
   (justeringens tal åter mains).
@@ -69,8 +69,8 @@ startar om läser blocket först.
   och de strukna skuldtalen. *Nästa räknar-PR* lagar källan: räknarens gren kommer ur ett läge i `lib/lagesregister.js`
   som etikett, tal och underrad slår upp tillsammans; den byggs från main efter merge, med egen lins, och sabotagen
   S2, S3, S4 och S5b ur tredje domen ska fälla. Fäller fjärde blicken orden: ett nytt Fable-pass, ingen egen lagning.
-- **Lins igång:** ja, fjärde blicken, snävt: räknaren och domen är mains, och orden är sanna i varje läge de visas i;
-  domen skrivs till `ops/GRANSKNING-hardvara-fjarde.md`.
+- **Lins igång:** nej. Fjärde blicken gav MERGAS på f833d8d6. PR:en mot main öppnas och mergas av byggaren när
+  Grindens fyra kontroller är gröna.
 - **Fable:** tre analyser av gränssnittet, frontend och kontoret står i `ops/ANALYS-GRANSSNITT-FABLE.md`, med Opus
   avläsning av fynden. De förs in i stegen efter S1.
 - **Byggare igång:** nej.
