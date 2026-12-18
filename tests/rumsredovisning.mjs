@@ -425,3 +425,22 @@ describe('FORENSIKEN · det retroaktiva kravet och citatet', () => {
   });
 
 });
+
+// ── RR-19 · ETT FYND UTAN ÅRSTAL GER INGET BELOPP I RUMMETS RÄKNARE ELLER DOM (J-1, Fables beslut 18 dec) ─────
+// Räknaren visade fyndets radbelopp som «N kr på en faktura». På en utländsk faktura står beloppet i fakturans
+// valuta, eftersom forensiken räknas före valutaomräkningen: «12 kr» för en rad på 126 kr. Beslutet: utan årstal
+// visar räknaren antalet fakturor, och domen nämner inget tal. Beteendet prövas i DOM:en av
+// scripts/screenshot-hardvara.mjs (ett rum med ett USD-fynd); här låses att källan inte kan rendera beloppet.
+describe('RR-19 · rummets räknare och dom utan årstal', () => {
+  const kod = RUM.split('\n').filter((l) => !/^\s*(\/\/|\*|\{\/\*)/.test(l));
+  test('RR-19 · radbeloppet renderas aldrig i rummet, och «Fångad kostnad» kräver ett årstal', () => {
+    const belopp = kod.filter((l) => /roomFinding\??\.monthly/.test(l));
+    assert.deepEqual(belopp, [], 'rummet får inte rendera fyndets radbelopp: det kan stå i fakturans valuta (J-1)');
+    const etikett = kod.filter((l) => l.includes("'Fångad kostnad'"));
+    assert.ok(etikett.length >= 1, 'premissen: räknarens etikett finns i källan');
+    for (const l of etikett) assert.match(l, /fyndArstal/, `«Fångad kostnad» utan årstalsvillkor: ${l.trim()}`);
+    const dom = kod.filter((l) => l.includes('Vi fångade <em>en kostnad</em>'));
+    assert.equal(dom.length, 1, 'premissen: domen utan årstal finns i källan');
+    assert.doesNotMatch(dom[0], /fmtNum|kr\b/, 'domen utan årstal får inte bära ett tal');
+  });
+});

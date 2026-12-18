@@ -837,7 +837,7 @@ export default function Portfolio() {
       h1: 'Ett par drag väntar på er.',
       head: fyndArstal
         ? <>Vi fångade <em>{fmtNum(roomFinding?.annualImpact)} kr/år</em> värt att åtgärda på era fakturor.</>
-        : <>Vi fångade <em>en kostnad</em> värd att åtgärda på era fakturor.</>,
+        : <>Vi fångade <em>en kostnad</em> på en faktura.</>,
       work: fyndArstal
         ? <>I underlaget vi kunde läsa fångade vi en kostnad värd {fyndKr} — se vad domen bygger på i
             fyndet ovan. Den säger ingenting om era övriga priser.</>
@@ -1095,14 +1095,16 @@ export default function Portfolio() {
                     en BOKSTAV direkt efter `{suppliers.length}`, och här stod `<small>`. Vakten
                     skrevs 21 augusti mot exakt det här kortet och hade ett hål i sig hela tiden;
                     mönstret är vidgat i samma commit. */}
-                <div className="tally-k">{hasSwitchAction ? 'Möjlig nettobesparing' : acting ? 'Fångad kostnad' : 'Fakturor i rummet'}</div>
+                {/* Ett fynd utan årstal ger inget belopp i räknaren: radens belopp kan stå i fakturans valuta, eftersom
+                    forensiken räknas före valutaomräkningen («12 kr» för en rad på 126 kr, J-1, andra blicken på
+                    hårdvaru-PR:en). Fables beslut 18 dec: räknaren visar då antalet fakturor, och domen nämner inget tal.
+                    RR-19 i tests/rumsredovisning.mjs. */}
+                <div className="tally-k">{hasSwitchAction ? 'Möjlig nettobesparing' : acting && fyndArstal ? 'Fångad kostnad' : 'Fakturor i rummet'}</div>
                 <div className="tally-num">
                   {hasSwitchAction
                     ? <>{fmtNum(totalSaving)} kr<small>per år</small></>
-                    : acting
-                      ? fyndArstal
-                        ? <>{fmtNum(roomFinding.annualImpact)} kr<small>per år</small></>
-                        : <>{fmtNum(roomFinding.monthly)} kr<small>på en faktura</small></>
+                    : acting && fyndArstal
+                      ? <>{fmtNum(roomFinding.annualImpact)} kr<small>per år</small></>
                       : <>{counts.fakturor}<small>{plural(counts.fakturor, 'faktura', 'fakturor')}</small></>}
                 </div>
                 <div className="tally-sub">

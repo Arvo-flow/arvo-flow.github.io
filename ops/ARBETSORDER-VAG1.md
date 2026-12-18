@@ -421,8 +421,16 @@ Var och en byggs i en egen PR, med egen granskning.
   · Kvar från första blicken, [VAKT], lagas framåt: H-4 (sabotage mot ytornas text, rummets streck och räknaren
     fäller inga tester i sviten; renderingssonden fångar dem men ingår inte i sviten), H-5 (påståendevakten läser
     inte test-ID med «Å»; referensen i Portfolio är rättad till sonden).
+  · Andra blicken på 754d8112 (`ops/GRANSKNING-hardvara-andra.md`): BLOCKERAR. J-1 [KUND], infört: rummets räknare
+    visade fyndets radbelopp som «N kr på en faktura», och på en utländsk faktura står det i fakturans valuta («12 kr»
+    för 126 kr). Lagat enligt Fables beslut 18 dec (körplanen): utan årstal visar räknaren antalet fakturor och domen
+    inget tal (RR-19, sonden med ett USD-rum). J-2 [VAKT]: sabotage mot «som inte ingår i årsberäkningen ovan» fäller
+    inget test i sviten, bara sonden; lagas framåt. J-3 [VAKT]: körplanens «Senaste mekanikcommit» var inaktuell; rättad.
   · [INFRA] 18 dec: den nya containerns klon var grund, så MV-01/MV-02 föll på en commit som saknades
     («unknown revision»). `git fetch --unshallow` lagade det; inget i koden.
+  · **Egen punkt, förexisterande [KUND] (Fables beslut 18 dec): forensiken före valutan.** Fyndbeloppen står i fakturans
+    valuta, i fyndkortet och i lagrade fynd («39 kr · på fakturan» för en rad på 410 kr; «12 kr» för 126 kr). Den PR:en
+    ska bära läsvägen för redan lagrade fynd och ett svep över SEK, EUR och USD.
   · Förexisterande, utanför PR:en (första blicken, [KUND]): fynd på en EUR- eller USD-faktura visar originalbeloppet
     som «kr» (forensiken körs före valutaomräkningen, api/test-invoice.mjs ~787 mot ~887; `adv·eur`: «39 kr» för en
     rad på 410 kr); en «Avbetalning …, månad X av Y» typad som abonnemang känns inte igen av justeringen
