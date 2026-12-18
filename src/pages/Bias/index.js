@@ -17,13 +17,13 @@ import {
 const CATEGORY_MODEL = [
   // Här stod «Arvo genomför bytet (BankID)» för Nivå 1. Bytesrälsen är mode:stub och ingen
   // BankID-signering finns hos oss — bytet FÖRBEREDS, kunden signerar (kundmeningsregistret).
-  { cat: 'Elavtal',             detail: 'Arvo tar fram underlaget, ni byter själva', pay: '20 % av besparingen (fakturerat 3 mån efter genomfört byte)' },
-  { cat: 'Mobilabonnemang',     detail: 'Arvo tar fram underlaget, ni byter själva', pay: '20 % av besparingen (fakturerat 3 mån efter genomfört byte)' },
-  { cat: 'Företagsbredband',    detail: 'Arvo tar fram underlaget, ni byter själva', pay: '20 % av besparingen (fakturerat 3 mån efter genomfört byte)' },
-  { cat: 'Programvara / SaaS',  detail: 'Arvo förbereder, ni formaliserar',  pay: '20 % av besparingen (fakturerat 3 mån efter genomfört byte)' },
-  { cat: 'Kortterminal',        detail: 'Arvo förbereder, ni formaliserar',  pay: '20 % av besparingen (fakturerat 3 mån efter genomfört byte)' },
-  { cat: 'Fakturatjänst',       detail: 'Arvo förbereder, ni formaliserar',  pay: '20 % av besparingen (fakturerat 3 mån efter genomfört byte)' },
-  { cat: 'Löneadministration',  detail: 'Arvo förbereder, ni formaliserar',  pay: '20 % av besparingen (fakturerat 3 mån efter genomfört byte)' },
+  { cat: 'Elavtal',             detail: 'Arvo tar fram underlaget, ni byter själva', pay: '20 % av första årets besparing, tre månader efter att det nya avtalet aktiverats' },
+  { cat: 'Mobilabonnemang',     detail: 'Arvo tar fram underlaget, ni byter själva', pay: '20 % av första årets besparing, tre månader efter att det nya avtalet aktiverats' },
+  { cat: 'Företagsbredband',    detail: 'Arvo tar fram underlaget, ni byter själva', pay: '20 % av första årets besparing, tre månader efter att det nya avtalet aktiverats' },
+  { cat: 'Programvara / SaaS',  detail: 'Arvo förbereder, ni formaliserar',  pay: '20 % av första årets besparing, tre månader efter att det nya avtalet aktiverats' },
+  { cat: 'Kortterminal',        detail: 'Arvo förbereder, ni formaliserar',  pay: '20 % av första årets besparing, tre månader efter att det nya avtalet aktiverats' },
+  { cat: 'Fakturatjänst',       detail: 'Arvo förbereder, ni formaliserar',  pay: '20 % av första årets besparing, tre månader efter att det nya avtalet aktiverats' },
+  { cat: 'Löneadministration',  detail: 'Arvo förbereder, ni formaliserar',  pay: '20 % av första årets besparing, tre månader efter att det nya avtalet aktiverats' },
   { cat: 'Företagsförsäkring',  detail: 'Arvo beväpnar er med exakt motbud',  pay: 'Ingår i prenumerationen' },
   { cat: 'Företagsleasing',     detail: 'Arvo beväpnar er med exakt motbud',  pay: 'Ingår i prenumerationen' },
 ];
@@ -77,7 +77,7 @@ const Bias = () => (
           <h3>Noll kronor från leverantörer. Inget tak — för det finns inget att kapa.</h3>
           <p>
             Arvo tar aldrig en kickback, provision eller partner-avgift från en leverantör {/* claims-ok: neutralitets-deklaration — förklarar att vi INTE tar kickback/provision */}
-            — inte nu, inte kapat, aldrig. Vår enda intäkt är success fee från dig. Vi kan inte köpas,
+            — inte nu, inte kapat, aldrig. Vi tar bara betalt av dig. Vi kan inte köpas,
             för det finns ingen dörr in. I samma sekund vi tjänade en krona på att styra dig mot
             en leverantör vore vår oberoende röst död — och med den hela vårt existensberättigande.
           </p>
@@ -89,10 +89,9 @@ const Bias = () => (
         <div>
           <h3>Ett erbjudande. Inga val, inga krångel.</h3>
           <p>
-            Vi tar <strong>20 % av besparingen (fakturerat 3 mån efter genomfört byte)</strong> — och fakturerar först när
-            besparingen faktiskt syns i dina egna böcker (den gamla leverantörsraden försvinner,
-            den nya dyker upp). Aldrig på en siffra vi bara gissat. Landar ingen besparing kostar
-            Switch ingenting. Det är det enda du behöver godkänna.
+            Vi tar <strong>20 % av första årets besparing</strong>, som en engångsavgift tre månader efter att det
+            nya avtalet aktiverats. Aldrig på en siffra vi bara gissat. Genomför du inget byte kostar underlaget
+            ingenting.
           </p>
         </div>
       </RuleCard>
@@ -114,8 +113,8 @@ const Bias = () => (
       <Kicker>Vad vi gör — och hur vi betalas — per kategori</Kicker>
       <KickerH2>Olika kategorier, olika mekanik. Samma intäkt: bara från dig.</KickerH2>
       <SubLede>
-        I vissa kategorier genomför vi bytet, i andra förbereder vi det, i några beväpnar vi dig att
-        agera själv. Vi lovar bara den mekanik vi äger — och tar betalt bara på besparing som landat.
+        I vissa kategorier tar vi fram ett färdigt underlag för bytet, i andra beväpnar vi dig att
+        agera själv. Bytet gör du alltid själv, och vi lovar bara den mekanik vi äger.
       </SubLede>
 
       <PolicyTable>

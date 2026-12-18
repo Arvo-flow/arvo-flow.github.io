@@ -7,7 +7,7 @@
 // Rörelse som telemetri (IntersectionObserver → inview; prefers-reduced-motion respekteras).
 // Kalender-artefakten är ett MÄRKT EXEMPEL (fällornas verkliga klockutfall, aldrig besökarens data).
 // Föregående sida: src/pages/LandingJuli26 (arkiv) + git-tagg landing-juli-26.
-import { ANSVARSGRANS_TEXT } from '../../lib/loften';
+import { ANSVARSGRANS_TEXT, PRISBESKED_TEXT } from '../../lib/loften';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Nav from '../../components/Nav';
@@ -70,15 +70,15 @@ const EXEMPEL_RADER = [
 const FAQ = [
   {
     q: 'Vad kostar det?',
-    a: 'Arvo erbjuds i två lager. Arvo Intelligence kostar 1 995 kr/mån — löpande bevakning, smyghöjningslarm och avtalsbevakning, ingen bindningstid. Arvo Switch är ett tillägg: Arvo tar fram ett besparingsunderlag — jämförelsen, tajmingen och färdiga utkast till uppsägning och nyteckning — som ni själva skickar till leverantörerna. Arvodet är 20 % av första årets kontrakterade besparing: skillnaden mellan ert gamla fakturapris och det nya avtalets pris, båda dokumenterade svart på vitt. Det faktureras först när det nya avtalet börjat gälla — och visar era fakturor senare att besparingen inte landat, justerar vi arvodet. Blir det ingen besparing kostar Switch ingenting.',
+    a: 'Arvo erbjuds i två lager. Arvo Intelligence kostar 1 995 kr/mån — löpande bevakning, smyghöjningslarm och avtalsbevakning, ingen bindningstid. Arvo Switch är ett tillägg: Arvo tar fram ett besparingsunderlag — jämförelsen, tajmingen och färdiga utkast till uppsägning och nyteckning — som ni själva skickar till leverantörerna. ' + ANSVARSGRANS_TEXT.arvode,
   },
   {
     q: 'Hur kan ni vara säkra på att rekommendationerna är opartiska?',
-    a: <>Vi tjänar pengar bara när ni sparar — det är beviset på opartiskhet. Leverantörer kan inte köpa sig en högre placering, för vi tar aldrig en krona från dem: noll provision, noll partner-avgift, ingen dörr in. Vår enda intäkt är er besparing. Policyn är öppet publicerad under <Link to="/bias">vår rankningspolicy</Link>.</>,
+    a: <>{PRISBESKED_TEXT.neutralitet} Därför kan ingen leverantör köpa sig en högre placering. Policyn är öppet publicerad under <Link to="/bias">vår rankningspolicy</Link>.</>,
   },
   {
     q: 'Varför ska jag lita på era besparingskalkyler?',
-    a: 'Vi bygger på verifierade marknadsdata — offentliga listpriser, ramavtalsdata och faktiska operatörspriser. Och eftersom vårt arvode är 20 % av den kontrakterade besparingen — skillnaden mellan ert gamla fakturapris och det nya avtalets, båda dokumenterade — har vi inget att vinna på att överdriva: en projektion som inte håller kostar oss förtroendet och arvodet. Vi tjänar mer på att lova lite och leverera fullt ut.',
+    a: 'Vi jämför mot verifierade publika listpriser, med källa och datum, och skriver ut när vi inte har något pris att jämföra mot. Arvodet är 20 % av första årets besparing, och vi räknar aldrig en besparing vi inte kan belägga.',
   },
   {
     q: 'Vad händer om den nya leverantören höjer priset efter bytet?',
@@ -488,7 +488,7 @@ export default function Landing() {
             <div className="pc-pris">20 % <small>av kontrakterad besparing</small></div>
             <div className="pc-lede">Ett färdigt besparingsunderlag, tajmat mot avtalsklockan. {ANSVARSGRANS_TEXT.niAgerar}</div>
             {[
-              'Arvodet faktureras först när det nya avtalet börjat gälla',
+              `Arvodet: ${PRISBESKED_TEXT.arvodeKort}`,
               'Ni godkänner och signerar varje byte själva',
               'Från år två tillfaller hela besparingen er',
               'Hittar vi inget — kostar det inget',

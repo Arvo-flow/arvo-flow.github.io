@@ -17,8 +17,8 @@ const Villkor = () => (
       <Eyebrow><span className="dot" /> Allmänna villkor · Version 1.2 · Senast uppdaterad 2026-05-13</Eyebrow>
       <Headline>Klart, kort och <em>på din sida</em>.</Headline>
       <Lede>
-        Det här är hela avtalet mellan dig och Arvo Flow (verksamhet under bildande; juridisk person uppdateras här vid registrering). Inga fasta avgifter, inga uppstartsavgifter,
-        ingen inlåsning. Vi tjänar pengar bara när du faktiskt sparar.
+        Det här är hela avtalet mellan dig och Arvo Flow (verksamhet under bildande; juridisk person uppdateras här vid registrering). Inga uppstartsavgifter,
+        ingen inlåsning. Besparingsarvodet utgår bara på en besparing som faktiskt uppstår, och vi tar aldrig betalt av leverantörer.
       </Lede>
     </Hero>
 
@@ -71,7 +71,7 @@ const Villkor = () => (
           motsvarande skillnaden i avtalskostnad exkl. moms över en 12-månadersperiod mellan Kundens
           tidigare avtal och det nya avtalet.</p>
         <p><strong>1.3 Besparingsarvode.</strong> Det rörliga arvode om 20 % av Besparingsunderlaget
-          som tillfaller Arvo Flow, fakturerat efter Kundens första faktura från den nya leverantören.</p>
+          som tillfaller Arvo Flow, fakturerat enligt punkt 3.2.</p>
       </Clause>
 
       <Clause>
@@ -87,9 +87,9 @@ const Villkor = () => (
 
       <Clause>
         <h3>3. Arvode och Betalning</h3>
-        <p><strong>3.1</strong> Tjänsten baseras på realiserad besparing — den skillnad som faktiskt
-          uppstår mellan tidigare och nytt avtal. Inga fasta avgifter, uppstartsavgifter eller
-          licensavgifter utgår.</p>
+        <p><strong>3.1</strong> Besparingsarvodet baseras på realiserad besparing — den skillnad som faktiskt
+          uppstår mellan tidigare och nytt avtal. Arvo Intelligence, den löpande bevakningen, kostar
+          1 995 kr/mån och avtalas separat. Inga uppstartsavgifter utgår.</p>
         <p><strong>3.2</strong> Besparingsavgiften faktureras som en engångsavgift, 3 månader
           efter att det nya avtalet aktiverats. Fr.o.m. år 2 tillfaller hela besparingen Kunden.</p>
         <p><strong>3.3 Förtida avslut av leverantörsavtal.</strong> Om Kunden väljer att avsluta

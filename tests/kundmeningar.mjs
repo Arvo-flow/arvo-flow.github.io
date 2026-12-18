@@ -12,8 +12,8 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { kundensMotivering, kundensSteg, LOFTEN, LOFTEN_UTAN_MEKANISM, ANSVARSGRANS, UNDERLAGET, PROVENIENS_OCH_ENHET, KOHORT_ENHET, PROSPEKT, granskaLagradText } from '../lib/kundmeningar.js';
-import { LOFTEN_TEXT, ANSVARSGRANS_TEXT, UNDERLAGET_TEXT, PROSPEKT_TEXT, KOHORT_ENHET as KOHORT_ENHET_TEXT } from '../src/lib/loften.js';
+import { kundensMotivering, kundensSteg, LOFTEN, LOFTEN_UTAN_MEKANISM, ANSVARSGRANS, UNDERLAGET, PROVENIENS_OCH_ENHET, KOHORT_ENHET, PROSPEKT, PRISBESKED, granskaLagradText } from '../lib/kundmeningar.js';
+import { LOFTEN_TEXT, ANSVARSGRANS_TEXT, UNDERLAGET_TEXT, PROSPEKT_TEXT, PRISBESKED_TEXT, KOHORT_ENHET as KOHORT_ENHET_TEXT } from '../src/lib/loften.js';
 
 const ROT = new URL('..', import.meta.url).pathname;
 const las = (p) => readFileSync(join(ROT, p), 'utf8');
@@ -361,3 +361,26 @@ describe('KM · kundmeningsregistret', () => {
     assert.match(buildHtml(result), /&lt;a href=/, 'motprov: namnet står kvar, escapat');
   });
 });
+
+// ── KM-19 · ETT PRISBESKED (löftessaneringen 18 dec, Fables gränssnittsanalys F2.1) ──────────────────────────
+// Arvodet beskrevs på elva sätt och flera ytor sa «inga fasta avgifter» bredvid 1 995 kr/mån. Formerna fälls nu av
+// KM-05 i varje kundyta; här prövas att spärren känner igen dem, att registrets egna meningar får stå, att spegeln
+// följer registret och att villkoren (som KM-05 undantar) inte säger något annat om pengarna.
+describe('KM-19 · prisbeskedet', () => {
+  const falls = (t) => LOFTEN_UTAN_MEKANISM.some(({ monster }) => monster.test(t));
+  test('KM-19 · de gamla arvodesbeskeden fälls, registrets egna står, spegeln följer, villkoren säger samma sak', () => {
+    for (const t of ['faktureras när den syns i era böcker', 'vi tar betalt först när pengarna landat',
+      'efter din första faktura från den nya leverantören', 'först när det nya avtalet börjat gälla',
+      'fakturerat 3 mån efter genomfört byte', '20 % av den kontrakterade besparingen', 'Inga fasta avgifter.',
+      'Vår enda intäkt är er besparing.', 'Vi tjänar pengar bara när ni sparar']) assert.ok(falls(t), t);
+    for (const t of [ANSVARSGRANS.arvode, PRISBESKED.arvodeKort, PRISBESKED.neutralitet]) assert.ok(!falls(t), `registret: ${t}`);
+    assert.deepEqual(PRISBESKED_TEXT, PRISBESKED, 'prisbeskedets spegel har glidit isär');
+    const villkor = utanKommentarer(las('src/pages/Villkor/index.js'));
+    const pris = LOFTEN_UTAN_MEKANISM.filter(({ skal }) => /PRISBESKED/.test(skal));
+    assert.equal(pris.length, 2, 'premissen: prisbeskedets två former finns i spärren');
+    const fel = villkor.split('\n').filter((l) => pris.some(({ monster }) => monster.test(l)));
+    assert.deepEqual(fel, [], 'villkoren säger något annat om arvodet eller avgifterna än registret');
+    assert.match(villkor, /3 månader\s+efter att det nya avtalet aktiverats/, 'villkorens 3.2 bär registrets tidpunkt');
+  });
+});
+

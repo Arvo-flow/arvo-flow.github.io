@@ -1669,7 +1669,7 @@ export default function Portfolio() {
                                     <div className="sv-lbl">Vad bytet ger er</div>
                                     <div className="sv-row"><span>Ni betalar idag<small>er faktura</small></span><span className="sv-v">{fmtNum(a.annual_cost)} kr/år</span></div>
                                     <div className="sv-row"><span>Samma nivå kostar idag<small>verifierat öppet pris{tgt?.lastVerified ? ` · ${tgt.lastVerified}` : ''}</small></span><span className="sv-v">{fmtNum(a.suggested_annual_cost)} kr/år</span></div>
-                                    <div className="sv-row sv-keep"><span>Ni behåller<small>efter Arvos arvode · vi tar betalt först när pengarna landat</small></span><span className="sv-v">+{fmtNum(a.net_saving)} kr/år</span></div>
+                                    <div className="sv-row sv-keep"><span>Ni behåller<small>efter Arvos arvode · 20 % av första årets besparing</small></span><span className="sv-v">+{fmtNum(a.net_saving)} kr/år</span></div>
                                     <div className="sv-fine">
                                       {a.category === 'bredband'
                                         ? <>Exakt pris sätts per adress i offert — </>

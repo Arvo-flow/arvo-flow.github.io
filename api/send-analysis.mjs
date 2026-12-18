@@ -7,7 +7,7 @@
 
 // Resultatet kommer från webbläsaren — ett äldre cachat svar eller ett handbyggt. Modelltexten
 // passerar därför registret även här (KM-08), inte bara vid modellens utgång.
-import { kundensMotivering, UNDERLAGET } from '../lib/kundmeningar.js';
+import { kundensMotivering, UNDERLAGET, PRISBESKED } from '../lib/kundmeningar.js';
 import { Resend } from 'resend';
 import { createRequire } from 'module';
 import { fakturaLage, PLANVAL_BESKED } from '../lib/lagesregister.js';
@@ -304,7 +304,7 @@ export function generatePdf(result) {
       .text('Arvo', FTX + FMARK + 5, FTY + 1, { continued: true });
     doc.font('Times-Italic').fillColor(T.mutedSoft).text(' Flow');
     doc.fontSize(8).font('Helvetica').fillColor(T.mutedSoft)
-      .text('arvoflow.se  ·  20 % av realiserad besparing. Inga fasta avgifter.', PAD, FY + 24, { width: W, align: 'center' });
+      .text(`arvoflow.se  ·  Besparingsarvode: ${PRISBESKED.arvodeKort}.`, PAD, FY + 24, { width: W, align: 'center' });
 
     doc.end();
   });
@@ -422,7 +422,7 @@ export function htmlEmail(result) {
           <td style="padding:22px 16px;color:${T.brand};font-size:22px;white-space:nowrap;font-weight:700;border-top:1px solid #B8D9D1;font-family:'Playfair Display',Georgia,serif">+${formatKr(r.netSaving)}</td>
         </tr>` : ''}
       </table>
-      ${harByte ? `<p style="margin:16px 0 0;font-size:12px;color:#9DAAA5;line-height:1.6;font-family:'Inter',Arial,sans-serif">Arvos besparingsarvode faktureras (20 %) efter din första faktura från den nya leverantören.</p>` : ''}
+      ${harByte ? `<p style="margin:16px 0 0;font-size:12px;color:#9DAAA5;line-height:1.6;font-family:'Inter',Arial,sans-serif">Arvos besparingsarvode: ${PRISBESKED.arvodeKort}.</p>` : ''}
     </td>
   </tr>
 
@@ -471,7 +471,7 @@ export function htmlEmail(result) {
         &nbsp;&middot;&nbsp;
         <a href="mailto:hej@arvoflow.se" style="color:${T.brand};text-decoration:none">hej@arvoflow.se</a>
       </p>
-      <p style="margin:0;font-size:10px;color:#B0C4BE;line-height:1.6;font-family:'Inter',Arial,sans-serif">Besparingsarvode 20 % av realiserad besparing, faktureras när den syns i era böcker. Inga fasta avgifter.</p>
+      <p style="margin:0;font-size:10px;color:#B0C4BE;line-height:1.6;font-family:'Inter',Arial,sans-serif">Besparingsarvode: ${PRISBESKED.arvodeKort}.</p>
     </td>
   </tr>
 

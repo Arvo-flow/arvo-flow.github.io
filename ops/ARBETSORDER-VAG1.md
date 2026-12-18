@@ -502,6 +502,21 @@ Var och en byggs i en egen PR, med egen granskning.
   för `fetch` (tests/fakturakedjan/kor.mjs). Kundbeteendet är oförändrat: med en färsk kurs går fallet till
   granskning också på main.
 
+- **Löftessaneringen, del 1: prisbeskedet (CTO-beslutet 18 dec, punkt 1).** Inventeringen 18 dec (Fables 29 löftesfynd
+  mot 514619f9): alla 29 står kvar, 27 fullt och 2 delvis. Arvodets tidpunkt beskrevs på elva sätt, två av dem i samma
+  villkorsfil (§1.3 «efter Kundens första faktura från den nya leverantören» mot §3.2 «3 månader efter att det nya
+  avtalet aktiverats»), och fem ytor sa «inga fasta avgifter» eller «vår enda intäkt är er besparing» bredvid Arvo
+  Intelligence för 1 995 kr/mån. Nu ett besked: `ANSVARSGRANS.arvode` och de korta formerna i `PRISBESKED`
+  (lib/kundmeningar.js, speglad i src/lib/loften.js); KM-05 fäller de gamla formerna i varje kundyta och KM-19 i
+  villkoren. Renderingssond `scripts/screenshot-prisbesked.mjs` (startsidan, /bias, /villkor). Kvar till del 2–4:
+  bevakningslöftena, villkorens ombud/BankID/ångerfrist, integritetens radering, Connect, kontaktadresserna
+  (grundaråtgärd: en inkorg på arvoflow.se) och avtalsvarslet som bokförs utan att Resends fel läses (F1.2).
+- **Skrivbordsstudien 18 dec (källor i sessionen):** det som svider för småbolag är villkor, bindning och överraskningar
+  (PTS 27 aug 2026 om fulsälj; Tele2:s smyghöjning av företagspriser, Realtid 30 sep 2026; Fortnox-höjningar som
+  väcker ilska), och kostnaden är ofta okänd (Riksbanken 2025: var tredje kan inte uppskatta sina betalkostnader).
+  Byrån är kanalen som finns (58 % lägger ut bokföringen, Wolters Kluwer/Ipsos mars 2026). Betalningsvilja för ett
+  arvode på besparing: okänd. Underlag för kundsamtalen när de blir av.
+
 ## Steg b, avläst underlag (22 okt)
 
 `probe-undersokning` (39760703487, main 25682b28): 46 rader i `supplier_prices` står som aktuella,

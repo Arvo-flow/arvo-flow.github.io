@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { LOFTEN_TEXT, ANSVARSGRANS_TEXT, UNDERLAGET_TEXT } from '../../lib/loften';
+import { LOFTEN_TEXT, ANSVARSGRANS_TEXT, UNDERLAGET_TEXT, PRISBESKED_TEXT } from '../../lib/loften';
 import { hamtaRumsnyckel } from '../../utils/rumsnyckel';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
@@ -1839,7 +1839,7 @@ const TestaFaktura = () => {
                           {quoteState === 'submitting' ? 'Startar...' : 'Starta offertprocessen →'}
                         </Button>
                         <p className="qlf-zero-risk">
-                          Ni betalar ingenting om vi inte hittar besparingar — 20&nbsp;% av besparingen, fakturerat tre månader efter genomfört byte.
+                          {ANSVARSGRANS_TEXT.arvode}
                         </p>
                       </>
                     )}
@@ -2947,8 +2947,8 @@ const TestaFaktura = () => {
               </Button>
               <p className="fine-print">
                 {gateReason === 'saving'
-                  ? 'Ingen spam. Inga bindningstider. Ni betalar 20 % av den kontrakterade besparingen — dokumenterad i gammalt och nytt avtal, fakturerad först när det nya avtalet börjat gälla.'
-                  : 'Ingen spam. Inga fasta avgifter. Vi kontaktar dig bara om det finns besparingar att hämta.'}
+                  ? `Ingen spam. Inga bindningstider. Besparingsarvodet är ${PRISBESKED_TEXT.arvodeKort}.`
+                  : 'Ingen spam. Registreringen kostar ingenting.'}
               </p>
               {gateReason === 'saving_limit' && (
                 <p className="fine-print" style={{ marginTop: '8px', fontStyle: 'italic' }}>
