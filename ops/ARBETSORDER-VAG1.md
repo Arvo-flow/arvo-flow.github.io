@@ -511,6 +511,20 @@ Var och en byggs i en egen PR, med egen granskning.
   villkoren. Renderingssond `scripts/screenshot-prisbesked.mjs` (startsidan, /bias, /villkor). Kvar till del 2–4:
   bevakningslöftena, villkorens ombud/BankID/ångerfrist, integritetens radering, Connect, kontaktadresserna
   (grundaråtgärd: en inkorg på arvoflow.se) och avtalsvarslet som bokförs utan att Resends fel läses (F1.2).
+  · Första blicken (`ops/GRANSKNING-prisbesked-forsta.md`): BLOCKERAR. Lagat enligt byggregeln (strykning) 19 dec:
+    P-1 [KUND, infört] villkorens sammanfattning «Vi tar ingen fast avgift» struken; P-2 «kontrakterad besparing» och
+    «kontrakterade priser» på startsidan bytta mot «första årets besparing» och villkorens §1.2-definition, och min
+    nya ingress «utgår bara på en besparing som faktiskt uppstår» struken (koden räknar på beräknad besparing, P-5);
+    P-3 offertformulärets arvodesrad struken (kategorierna där har inget bytesarvode); P-4 «utan kostnad tills ni
+    sparar» struken; P-6 [KUND, infört] FAQ:ns «vi jämför mot verifierade publika listpriser» (osant för el) ersatt med
+    hänvisningen till «Hur vi räknar». Spärren och sondens lista känner nu igen formerna (P-9). P-7 (en form bruten
+    över en radbrytning) och P-8 (ytornas egna kopior av tidpunkten följer inte registret) är [VAKT], kvar.
+  · **Egen punkt, förexisterande [KUND] (P-5):** arvodeskörningen köar arvodet 90 dygn efter att ansökan lämnats in
+    (`APPLIED_NEW`), inte tre månader efter att det nya avtalet aktiverats som villkorens §3.2 och registret säger, och
+    räknar på den beräknade besparingen. Ett byte som aldrig aktiveras köas också (avläst av granskaren). Bytesrälsen
+    är mode:stub, så ingen kund kan nå den i dag; lagas innan rälsen blir skarp.
+  · Kvar till del 2 (bevakningslöftena): fakturavyns e-postgrind lovar att Arvo «sköter varje byte — från uppsägning
+    till nytt avtal» och «hela er leverantörsreskontra».
 - **Skrivbordsstudien 18 dec (källor i sessionen):** det som svider för småbolag är villkor, bindning och överraskningar
   (PTS 27 aug 2026 om fulsälj; Tele2:s smyghöjning av företagspriser, Realtid 30 sep 2026; Fortnox-höjningar som
   väcker ilska), och kostnaden är ofta okänd (Riksbanken 2025: var tredje kan inte uppskatta sina betalkostnader).

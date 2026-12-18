@@ -18,7 +18,7 @@ const Villkor = () => (
       <Headline>Klart, kort och <em>på din sida</em>.</Headline>
       <Lede>
         Det här är hela avtalet mellan dig och Arvo Flow (verksamhet under bildande; juridisk person uppdateras här vid registrering). Inga uppstartsavgifter,
-        ingen inlåsning. Besparingsarvodet utgår bara på en besparing som faktiskt uppstår, och vi tar aldrig betalt av leverantörer.
+        ingen inlåsning. Vi tar aldrig betalt av leverantörer.
       </Lede>
     </Hero>
 
@@ -36,7 +36,7 @@ const Villkor = () => (
           </li>
           <li>
             <Icon name="check" size={16} stroke={2.4} />
-            <div><strong>Besparingsarvode.</strong> Vi tar ingen fast avgift. Vårt arvode är
+            <div><strong>Besparingsarvode.</strong> Vårt arvode är
               20 % av besparingsunderlaget (skillnaden mellan ditt nya och ditt gamla avtal)
               under de första 12 månaderna efter ett byte.</div>
           </li>

@@ -78,11 +78,11 @@ const FAQ = [
   },
   {
     q: 'Varför ska jag lita på era besparingskalkyler?',
-    a: 'Vi jämför mot verifierade publika listpriser, med källa och datum, och skriver ut när vi inte har något pris att jämföra mot. Arvodet är 20 % av första årets besparing, och vi räknar aldrig en besparing vi inte kan belägga.',
+    a: 'Öppna «Hur vi räknar» i analysen: där står vad vi har räknat och varifrån talen kommer, så att ni kan räkna efter själva.',
   },
   {
     q: 'Vad händer om den nya leverantören höjer priset efter bytet?',
-    a: 'Vår fee baseras på kontrakterade priser vid avtalssignering. Förändras marknadsläget efter bytet hjälper vi er med en ny analys — utan extra kostnad.',
+    a: 'Arvodet räknas på skillnaden mellan ert tidigare och ert nya avtal under det första året. Förändras marknadsläget efter bytet kan ni skicka en ny faktura för en ny analys.',
   },
   {
     q: 'Säger ni upp avtal autonomt utan mitt godkännande?',
@@ -485,7 +485,7 @@ export default function Landing() {
           </div>
           <div className={`pc lightc ${cardsIn}`}>
             <div className="pc-k">Arvo Switch</div>
-            <div className="pc-pris">20 % <small>av kontrakterad besparing</small></div>
+            <div className="pc-pris">20 % <small>av första årets besparing</small></div>
             <div className="pc-lede">Ett färdigt besparingsunderlag, tajmat mot avtalsklockan. {ANSVARSGRANS_TEXT.niAgerar}</div>
             {[
               `Arvodet: ${PRISBESKED_TEXT.arvodeKort}`,

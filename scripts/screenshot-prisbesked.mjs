@@ -39,7 +39,8 @@ const browser = await chromium.launch({ headless: true, executablePath: process.
 const fel = (m) => { console.error(`✗ ${m}`); process.exitCode = 1; };
 
 const GAMLA = [/syns i (era|dina)\s+(egna\s+)?böcker/i, /\blandat\b/i, /börjat gälla/i, /efter genomfört byte/i,
-  /kontrakterade besparing/i, /inga fasta avgifter/i, /enda intäkt/i, /tjänar pengar bara när/i];
+  /kontrakterad\w* (besparing|priser)/i, /inga fasta avgifter/i, /ingen fast avgift/i, /enda intäkt/i,
+  /tjänar pengar bara när/i, /utan kostnad tills/i];
 const SIDOR = [
   { namn: 'startsidan', bana: '/', krav: ['20 % av första årets besparing', 'tre månader efter att det nya avtalet aktiverats'] },
   { namn: 'bias', bana: '/bias', krav: ['20 % av första årets besparing', 'tre månader efter att det nya avtalet aktiverats'] },

@@ -1838,9 +1838,6 @@ const TestaFaktura = () => {
                         >
                           {quoteState === 'submitting' ? 'Startar...' : 'Starta offertprocessen →'}
                         </Button>
-                        <p className="qlf-zero-risk">
-                          {ANSVARSGRANS_TEXT.arvode}
-                        </p>
                       </>
                     )}
                   </QuoteLeadForm>
@@ -2952,7 +2949,7 @@ const TestaFaktura = () => {
               </p>
               {gateReason === 'saving_limit' && (
                 <p className="fine-print" style={{ marginTop: '8px', fontStyle: 'italic' }}>
-                  Ni har provat Arvo. Nu låter vi siffrorna tala — utan kostnad tills ni sparar.
+                  Ni har provat Arvo. Nu låter vi siffrorna tala.
                 </p>
               )}
             </form>

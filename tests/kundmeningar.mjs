@@ -372,7 +372,8 @@ describe('KM-19 · prisbeskedet', () => {
     for (const t of ['faktureras när den syns i era böcker', 'vi tar betalt först när pengarna landat',
       'efter din första faktura från den nya leverantören', 'först när det nya avtalet börjat gälla',
       'fakturerat 3 mån efter genomfört byte', '20 % av den kontrakterade besparingen', 'Inga fasta avgifter.',
-      'Vår enda intäkt är er besparing.', 'Vi tjänar pengar bara när ni sparar']) assert.ok(falls(t), t);
+      'Vår enda intäkt är er besparing.', 'Vi tjänar pengar bara när ni sparar', 'Vi tar ingen fast avgift.',
+      '20 % av kontrakterad besparing', 'Vår fee baseras på kontrakterade priser', 'utan kostnad tills ni sparar']) assert.ok(falls(t), t);
     for (const t of [ANSVARSGRANS.arvode, PRISBESKED.arvodeKort, PRISBESKED.neutralitet]) assert.ok(!falls(t), `registret: ${t}`);
     assert.deepEqual(PRISBESKED_TEXT, PRISBESKED, 'prisbeskedets spegel har glidit isär');
     const villkor = utanKommentarer(las('src/pages/Villkor/index.js'));
