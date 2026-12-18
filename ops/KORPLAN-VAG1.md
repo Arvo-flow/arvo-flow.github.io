@@ -37,49 +37,37 @@ startar om läser blocket först.
   så C2 återger inte mains mängd. *Verkställt:* C1 (se «Regel 13 tillämpad 18 nov» under S1): 266 av 266 fall har
   mains route, och de 238 `auto`-fallen är oförändrade mot f1f17f60. *Frågan till Fable:* håller C1 som sömdesign i
   api/test-invoice.mjs, eller ska mains prövning bo någon annanstans?
-- **S1 är mergad:** PR #89, merge-commit c355e042 (18 nov). Grinden: fyra gröna kontroller på 9f168c51 efter att
-  Sviten först var röd i CI på FV-A20 (instrumentet gick ut på nätet för valutakursen; lagat i PR:en, [VAKT]).
-  `npm run deploy` publicerade frontenden (gh-pages 768c3ec9), och Vercels produktionsdriftsättning av c355e042 är
-  READY. Live-verifieringen av mobilbeskedet hör till S8.
-- **Steg:** hårdvaruavbetalningen, en egen PR efter S1 (Å-1, förexisterande och synligt för kund på main). Efter
-  fyra granskningsvarv (fjärde blicken MERGAS 18 dec, `ops/GRANSKNING-hardvara-fjarde.md`) bär PR:en orden: fyndkortet
-  «… kr · på fakturan», fakturavyns «Inkl. N kr som inte ingår i årsberäkningen ovan», rummets uppdelning utan etikett
-  per rad med noten «Bara löpande rader räknas in i årskostnaden», och skuldmeningar utan tal. Rummets räknare och dom
-  är mains (Fables beslut A2) och skriver fortfarande «– kr per år» utan årstal; den punkten är loggad. Justeringens
-  tal (X-1) står som på main och väntar på sömdesignen (Fable-underlaget ovan, A-2).
-- **Senaste mekanikcommit på grenen:** «Hårdvaru-PR:en: räknaren och domen åter mains, PR:en bär orden (Fables beslut
-  A2)». Före den: 44bf5e3f (räknaren utan belopp, backad), 754d8112 (orden som den minsta sanna meningen) och c1ffb2f4
-  (justeringens tal åter mains).
-- **Fables beslut 18 dec (utlösare 4: två fällda granskningsvarv i rad, `ops/GRANSKNING-hardvara-forsta.md` och
-  `-andra.md`):** A, stryk talet. När rummets fynd saknar årstal visar räknaren antalet fakturor (samma gren som utan
-  fynd), och domen säger «Vi fångade en kostnad på en faktura» utan tal. Fyndkortet rörs inte. *Skäl (Fable):* B
-  (forensiken efter valutaomräkningen) är ny mekanik som ändrar varje fyndbelopp och lämnar lagrade fynd i fakturans
-  valuta, och roten är förexisterande och loggad; C (talet bara i SEK) är en tvåvägsgren på ett fält som inte är
-  avläst i rummet, och `monthly` är ett radbelopp även i SEK; A är en mening som inte nämner talet och kan därför inte
-  bära fel valuta. *Stoppvillkor:* fäller tredje blicken på samma form (ett belopp i rummets rubrik) backas hela
-  räknar- och domändringen till mains rendering, och bara orden mergas; ingen fjärde lagning av räknaren i den här
-  PR:en. Verkställt: RR-19 (sabotaget som återinför radbeloppet fällde 1 test), sonden med ett USD-rum.
-- **Fables beslut 18 dec, andra passet (utlösare 4, tredje fällda varvet, `ops/GRANSKNING-hardvara-tredje.md`):** A2,
-  stoppvillkoret gäller i andan. K-1 [KUND], infört av 44bf5e3f: räknarens underrad «Inget leverantörsbyte krävs …»
-  stod kvar under «Fakturor i rummet 1 faktura» och lästes som ett omdöme om rummet. *Skäl (Fable):* beslutets
-  ovillkorliga mening var «ingen fjärde lagning av räknaren i den här PR:en»; etikett, tal och underrad har gett tre
-  varv med tre former, så en fjärde mening vore ett nytt varv; roten (forensiken före valutan) är inte PR:ens; mains
-  streck «– kr per år» är fult men inte falskt och inte ett omdöme. *Verkställt:* räknaren och domen i
-  src/pages/Portfolio/index.js är mains (bd714beb), RR-19 är borttaget, och sonden prövar bara orden. PR:en bär orden
-  och de strukna skuldtalen. *Nästa räknar-PR* lagar källan: räknarens gren kommer ur ett läge i `lib/lagesregister.js`
-  som etikett, tal och underrad slår upp tillsammans; den byggs från main efter merge, med egen lins, och sabotagen
-  S2, S3, S4 och S5b ur tredje domen ska fälla. Fäller fjärde blicken orden: ett nytt Fable-pass, ingen egen lagning.
-- **Lins igång:** nej. Fjärde blicken gav MERGAS på f833d8d6. PR:en mot main öppnas och mergas av byggaren när
-  Grindens fyra kontroller är gröna.
+- **Hårdvaru-PR:en är mergad:** PR #90, merge-commit 514619f9 (18 dec). Fyra granskningsvarv, två Fable-beslut (A och
+  A2, under «Beslut» i S1-avsnittet nedan och i `ops/ARBETSORDER-VAG1.md`). `npm run deploy` publicerade frontenden,
+  och Vercels produktionsbygge av 514619f9 är READY. S1 är mergad sedan 18 nov (PR #89).
+- **CTO-beslut 18 dec: ny ordning, kundvärde före backendputs.** Grundaren bad om en helhetsbild och gav mandatet att
+  välja vägarna; kundsamtalen pausas på grundarens begäran «någon vecka». Underlaget, avläst samma kväll:
+  · produktionen: 55 riktiga analyser och 0 kunder; 24 av 55 fick en prisjämförelse (44 %); 10–12 av 55 fick ett fynd
+    (18–22 %), nästan bara i bredband, mobil och Microsoft-licenser; 16 okategoriserade, många utanför det vi prissätter
+    (resor, hotell, grossister, konsulter); 3 av 52 par kund×leverantör har mer än en faktura, så den kollektiva
+    sanningen bär inte; prisvaktens tabell med aktuella priser är tom (`probe-fyndgrad`, `probe-premiumtillgangar`,
+    körningar 50384918752 och 50384923413);
+  · marknaden (källor i sessionens genomgång): SaaS-kostnader är ett trångt och välfinansierat fält (Vertice med Vendr,
+    Tropic, Zylo, Cledara, SpendHound, Ramp på väg till Sverige via Billhop; i Norden Zorah, Substly, Cardboard);
+    fakturagranskning mot egen historik byggs av Watchdog, Plinto och Medius; Fortnox satsar 5 mdr kr på AI; ingen
+    AI-tjänst hittad som oberoende bevakar ett småbolags mobil, bredband, el och licenser samtidigt;
+  · Fables gränssnittsanalys: förtroendet rivs av texterna (villkor, fem arvodesbesked, adresser som inte tar emot
+    mejl), och inget drar kunden tillbaka efter dag 1.
+  *Beslutet:* backendputsen bryts; ribban för trovärdighet gäller det kunden ser. Ordningen: (1) löftessaneringen
+  (Fables plan, punkt 1: ett arvodesbesked ur `ANSVARSGRANS.arvode`, villkor och integritetstext som säger vad systemet
+  gör, inga löften om bevakning eller larm utan mekanik, Connect avroutas tills Fortnox finns); (2) rummets räknare vid
+  källan i `lib/lagesregister.js`; (3) forensiken efter valutaomräkningen; (4) pilotflödet: dörren leder in i rummet,
+  «Sedan förra fakturan» med fyndets livscykel, och «tre månader bakåt» per leverantör. Parkerat: bytesrälsen,
+  Fortnox-kopplingen, kohortkortet, fler prisvakter. Prisbokens röda verifierare (Tele2 lägre live, Zoom och Adobe
+  oläsbara) står i den säkra riktningen (boken högre än live underskattar en besparing) och tas i steg 10.
+  *Bedömning, medelsäker, prövas av piloten:* 1 995 kr/mån är mer än de flesta fynd sparar för ett småbolag; positionen
+  som bär är den oberoende och verifierbara kostnadsvakten, och kanalen som bär är Fortnox-appen och redovisningsbyråer.
 - **Fable:** tre analyser av gränssnittet, frontend och kontoret står i `ops/ANALYS-GRANSSNITT-FABLE.md`, med Opus
   avläsning av fynden. De förs in i stegen efter S1.
 - **Byggare igång:** nej.
-- **Nästa handling:** när domen kommit: MERGAS → PR mot main; mergas av byggaren när Grindens fyra kontroller är
-  gröna (auto-merge är avstängt i repots inställningar, avläst 18 nov). Därefter, i den här ordningen: den artonde
-  linsens tre [VAKT] (V-A, V-B, V-C) i en PR; fakturavyns granskningsläge för `sanity_check_failed` (femtonde
-  blicken, förexisterande, synligt för kund); S6 med N-5 och ett läge per fakturadel (Fables
-  beslut 13 nov, punkt 3 och 5); N-4 som enradig PR; S4; F1.2
-  (avtalsvarslet som bokförs utan att Resends fel läses); rummet och dörren enligt Fables plan, punkt 1–4.
+- **Nästa handling:** löftessaneringen (CTO-beslutet ovan, punkt 1). Inventeringen av vilka löftesfynd som står kvar
+  körs först; sedan en PR med egen lins. Därefter punkt 2–4. De mindre [VAKT]-punkterna (V-A, V-B, V-C, J-2, K-3,
+  live-sonden som blir grön när analysen faller) tas där de rör samma kod.
 
 ## Målet
 
