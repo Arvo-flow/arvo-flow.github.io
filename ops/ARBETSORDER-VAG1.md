@@ -537,6 +537,18 @@ Var och en byggs i en egen PR, med egen granskning.
       men endpointen tar emot vilket anrop som helst.
     - Q-6: villkorens §3.1 säger «realiserad besparing», §1.2 och startsidans FAQ räknar på skillnaden mellan avtalen,
       och arvodeskörningen räknar på den beräknade besparingen (P-5). En fråga om affärsmodellen (A-3), inte om ord.
+  · Tredje blicken (`ops/GRANSKNING-prisbesked-tredje.md`, 79ef337c): **MERGAS**. Modellfiltret är identiskt med mains
+    (27 av 27 former, 17 meningar samma utfall), Q-1 lagad, P-1/P-3/P-4/P-6 fortfarande strukna.
+  · **Egna punkter ur tredje blicken, nästa PR (del 1b, går före annat arbete enligt 22 okt):**
+    - R-1 [KUND], förexisterande inom syftet: /intelligence:217 och /aktivera:171 säger «Ni behåller 80% av allt vi
+      sparar er», och bytesrutan i fakturavyn «Arvo tar 20 % av det» (TestaFaktura:2729). Registret säger 20 % av första
+      årets besparing, en gång. Byggs ihop med Q-3, Q-4 och Q-5.
+    - R-3 [VAKT]: KM-19 hoppar över registerfilerna, så en gammal form i `ANSVARSGRANS` eller `PRISBESKED` själva släpps;
+      och en omskriven import (`./pages/Landing/index.js`) tar sidan ur skanningen utan att något fäller.
+    - R-4 [KUND], förexisterande: villkoren kallar sig «hela avtalet» men säger att Intelligence «avtalas separat».
+      Hör till villkorens omskrivning (del 3).
+    - R-5 [VAKT]: raden ovan om del 1 säger att KM-05 fäller de gamla formerna; efter 79ef337c gör bara KM-19 det.
+    - R-2 [VAKT]: modellfiltrets paritet med main bärs av tre meningar i KM-19; sex återinlagda former fällde inget.
 - **Skrivbordsstudien 18 dec (källor i sessionen):** det som svider för småbolag är villkor, bindning och överraskningar
   (PTS 27 aug 2026 om fulsälj; Tele2:s smyghöjning av företagspriser, Realtid 30 sep 2026; Fortnox-höjningar som
   väcker ilska), och kostnaden är ofta okänd (Riksbanken 2025: var tredje kan inte uppskatta sina betalkostnader).
