@@ -549,6 +549,23 @@ Var och en byggs i en egen PR, med egen granskning.
       Hör till villkorens omskrivning (del 3).
     - R-5 [VAKT]: raden ovan om del 1 säger att KM-05 fäller de gamla formerna; efter 79ef337c gör bara KM-19 det.
     - R-2 [VAKT]: modellfiltrets paritet med main bärs av tre meningar i KM-19; sex återinlagda former fällde inget.
+  · **Del 1b (22 dec), byggd efter merge av #91:** R-1, Q-3, Q-4 och Q-5. Arvodet står aldrig som ett belopp per år:
+    nettobesparingen heter «första året» (`PRISBESKED.nettoPeriod`) i fakturavyn (beräkningskedjan, intervallet,
+    nivåoptimeringen, buntsummeringen), rummet, månadsbriefen, avtalspåminnelsen, utfallsmejlet, aktiveringsmejlet och
+    elmotorns motivering, och kedjans arvode står «en gång». /intelligence och /aktivera säger registrets arvode i
+    stället för «Ni behåller 80 %». /bias nämner båda priserna (`PRISBESKED.intelligence`, samma mening som villkoren
+    3.1). Founding member-endpointen är struken: ingen routad sida nådde formuläret (`openModal` anropades aldrig,
+    LandingJuli26 är inte routad), den skrev inget, och mejlet lovade sex gratis månader utan mekanism. R-2, R-3 och
+    R-5 är lagade i KM-19 (fler motprov, registrets alla meningar, importen med eller utan /index).
+  · **Nya punkter, funna under del 1b:**
+    - [KUND] förexisterande: /bias regel 4 lovar «Vi publicerar vår rekommendationsstatistik kvartalsvis», och ingen
+      kod publicerar något. Hör till del 2 (löften utan mekanism).
+    - [KUND] förexisterande: /intelligence och /aktivera har «Regel 1: Arvo vaktar er för 1 995 kr/mån», men
+      bevakningen slås på först när en grundare beviljat premium (`lib/premiumkrets.js`). Del 2.
+    - [VAKT] regel 1: elmotiveringen i `api/test-invoice.mjs` räknar nettot med en egen `× 0.80` i stället för
+      `lib/fee.js`. Talet är detsamma i dag (20 %), men det är en kopia av arvodessatsen.
+    - [VAKT] nivåoptimeringens arvode (`tierOptimizationFee`): om ett nivåbyte hos samma leverantör alls utlöser
+      arvodet är inte prövat mot villkoren (Nivå 1/2-gränsen). Hör till A-3.
 - **Skrivbordsstudien 18 dec (källor i sessionen):** det som svider för småbolag är villkor, bindning och överraskningar
   (PTS 27 aug 2026 om fulsälj; Tele2:s smyghöjning av företagspriser, Realtid 30 sep 2026; Fortnox-höjningar som
   väcker ilska), och kostnaden är ofta okänd (Riksbanken 2025: var tredje kan inte uppskatta sina betalkostnader).

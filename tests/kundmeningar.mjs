@@ -370,6 +370,9 @@ describe('KM · kundmeningsregistret', () => {
 const PRISFORMER = [
   /syns i (era|dina)\s+(egna\s+)?böcker|pengarna\s+(har\s+)?landat|besparing\s+som\s+(har\s+)?landat|första faktura\w*\s+från den nya leverantören|nya avtalet (har\s+)?börjat gälla|efter genomfört byte|kontrakterad\w* (besparing|priser)/i,
   /inga fasta avgifter|ingen fast avgift|(vår|arvos) enda intäkt|tjänar (bara )?pengar bara när (ni|du)|tjänar bara pengar när (ni|du)|utan kostnad tills (ni|du) spar/i,
+  // Del 1b (tredje blicken R-1, andra blicken Q-2, Q-3, Q-5): arvodet som årsbelopp och löften om avgiftsfrihet.
+  /behåller\s+80\s*%|ingen success-?fee|inga avgifter|nettobesparing\s*\/\s*år|arvo tar 20(&nbsp;|\s)*%\s+av det/i,
+  /kr\s*\/\s*år(&nbsp;|\s)*netto|nettobesparing.{0,140}kr\s*\/\s*år/i,
 ];
 const arPrisform = (t) => PRISFORMER.some((re) => re.test(t));
 describe('KM-19 · prisbeskedet', () => {
@@ -379,19 +382,31 @@ describe('KM-19 · prisbeskedet', () => {
       'fakturerat 3 mån efter genomfört byte', '20 % av den kontrakterade besparingen', 'Inga fasta avgifter.',
       'Vår enda intäkt är er besparing.', 'Vi tjänar pengar bara när ni sparar', 'Vi tjänar bara pengar när du sparar',
       'Vi tar ingen fast avgift.', '20 % av kontrakterad besparing', 'Vår fee baseras på kontrakterade priser',
-      'utan kostnad tills ni sparar']) assert.ok(arPrisform(t), t);
-    for (const t of [ANSVARSGRANS.arvode, PRISBESKED.arvodeKort, PRISBESKED.neutralitet]) assert.ok(!arPrisform(t), `registret: ${t}`);
+      'utan kostnad tills ni sparar', 'Ni behåller 80% av allt vi sparar er.', 'ingen success-fee, inga avgifter',
+      'Nettobesparing/år', 'Arvo tar 20&nbsp;% av det', '18 400 kr/år netto',
+      'en möjlig nettobesparing på <strong>${fmtNumber(x.netto)} kr/år</strong>']) assert.ok(arPrisform(t), t);
+    // R-3: registren själva skannas inte av filskanningen nedan, så varje mening i dem prövas här.
+    const registret = [ANSVARSGRANS, PRISBESKED, LOFTEN].flatMap((o) => Object.values(o))
+      .flatMap((v) => (typeof v === 'string' ? [v] : typeof v?.text === 'string' ? [v.text] : []));
+    assert.ok(registret.length >= 20, `premissen: registret bär ${registret.length} meningar`);
+    for (const t of registret) assert.ok(!arPrisform(t), `registret: ${t}`);
     assert.deepEqual(PRISBESKED_TEXT, PRISBESKED, 'prisbeskedets spegel har glidit isär');
     // Motprov (Q-1): modellens sanna meningar om en leverantör står kvar i kundens motivering.
     for (const m of ['Zettle tar ingen fast avgift för terminalen.', 'Efter genomfört byte betalar ni 299 kr i månaden hos Telia.',
-      'Raderna ligger över era kontrakterade priser.']) {
+      'Raderna ligger över era kontrakterade priser.', 'Lunar Business har inga fasta avgifter.',
+      'Hos Zettle finns inga avgifter för terminalen.']) {
       assert.equal(kundensMotivering(m).text, m, `modellens leverantörsmening ströks: ${m}`);
     }
+    const steg = ['Efter genomfört byte: säg upp det gamla avtalet.', 'Jämför era kontrakterade priser med offerten.'];
+    assert.deepEqual(kundensSteg(steg).steg, steg, 'modellens bytessteg ströks');
   });
 
   test('KM-19 · ingen av vår egen kod i kundytorna eller villkoren bär ett annat pris- eller arvodesbesked', () => {
     const app = las('src/ArvoFlow.js');
-    const routade = [...app.matchAll(/^import \w+ from '\.\/pages\/([\w-]+)';/gm)].map((m) => `src/pages/${m[1]}`);
+    // R-3: importen får skrivas med eller utan /index(.js); en sida faller annars ur skanningen.
+    const routade = [...app.matchAll(/^import \w+ from '\.\/pages\/([\w-]+)(?:\/index(?:\.js)?)?';/gm)].map((m) => `src/pages/${m[1]}`);
+    assert.ok(routade.includes('src/pages/Landing') && routade.includes('src/pages/Bias') && routade.includes('src/pages/Intelligence'),
+      'premissen: startsidan, /bias och /intelligence skannas');
     const filer = [];
     const ga = (d) => { for (const n of readdirSync(join(ROT, d))) { if (n === 'node_modules' || n.startsWith('.')) continue;
       const p = `${d}/${n}`; if (statSync(join(ROT, p)).isDirectory()) ga(p); else if (/\.m?js$/.test(n)) filer.push(p); } };
@@ -407,5 +422,18 @@ describe('KM-19 · prisbeskedet', () => {
     assert.deepEqual(traffar, [], 'ett pris- eller arvodesbesked säger något annat än registret');
     assert.match(utanKommentarer(las('src/pages/Villkor/index.js')), /3 månader\s+efter att det nya avtalet aktiverats/,
       'villkorens 3.2 bär registrets tidpunkt');
+    assert.ok(utanKommentarer(las('src/pages/Villkor/index.js')).replace(/\s+/g, ' ').includes(PRISBESKED.intelligence),
+      'villkorens 3.1 bär registrets mening om Arvo Intelligence');
+    assert.ok(!existsSync(join(ROT, 'api/founding-member.mjs')), 'founding member-mejlet lovade sex gratis månader utan mekanism (Q-5)');
+  });
+
+  test('KM-19 · aktiveringsmejlet säger nettot för första året och arvodet som en engångsavgift (Q-3)', async () => {
+    // Raderna «Möjlig nettobesparing» och «+X kr/år» står på olika rader i mallen, så filskanningen ser dem inte (T3).
+    const { buildBriefingHtml } = await import('../api/activate-intelligence.mjs');
+    const t = avkodaEntiteter(buildBriefingHtml({ supplier: 'Telia', annualCost: 8388, suggestedAnnualCost: 3828,
+      netSaving: 3648, arvoFee: 912, diagScore: 19, diagLabel: 'Kritisk', diagInsight: 'x' })).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    assert.match(t, /Möjlig nettobesparing \+3\s648\s+kr första året/, 'nettot står inte för första året');
+    assert.ok(t.includes(PRISBESKED.arvodeKort), 'arvodet står inte som registrets engångsavgift');
+    assert.doesNotMatch(t, /3\s648\s+kr\s*\/\s*år/, 'nettot står per år');
   });
 });

@@ -59,10 +59,10 @@ export default async function handler(req, res) {
         {
           id:          crypto.randomUUID(),
           type:        'recommendation',
-          headline:    'Byte från Microsoft 365: 18 400 kr/år netto',
+          headline:    'Byte från Microsoft 365: 18 400 kr netto första året',
           subheadline: 'Räknat mot verifierat publikt listpris vid analysen den 3 september.',
           metric: {
-            primary:   { value: 18400, label: 'nettobesparing/år' },
+            primary:   { value: 18400, label: 'nettobesparing första året' },
             secondary: { value: 21600, label: 'bruttobesparing'   },
           },
           context:    `Beloppet räknades vid analysen den 3 september. ${LOFTEN.bytesunderlag.text}`,

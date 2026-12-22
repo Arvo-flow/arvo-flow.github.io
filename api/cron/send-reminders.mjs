@@ -17,6 +17,7 @@ import { deadlineReminderDecision } from '../../lib/deadline-reminder.js';
 import { underlagFranRad, paminnelseBeslut, paminnelseMejl } from '../../lib/paminnelse.js';
 import { cronAnropTillatet } from '../../lib/cronvakt.js';
 import { lagratByte } from '../../lib/lagesregister.js';
+import { PRISBESKED } from '../../lib/kundmeningar.js';
 
 export const config = { maxDuration: 30 };
 
@@ -75,7 +76,7 @@ function deadlineReminderHtml({ supplier, view, analysisId }) {
 }
 
 function outcomeEmailHtml({ supplier, netSaving, analysisId }) {
-  const saving = netSaving > 0 ? `Vi beräknade en nettobesparing på <strong>${formatKr(netSaving)} kr/år</strong> om ni bytte från ${supplier}.` : `Vi analyserade er faktura från ${supplier} för 60 dagar sedan.`;
+  const saving = netSaving > 0 ? `Vi beräknade en nettobesparing på <strong>${formatKr(netSaving)} kr</strong> ${PRISBESKED.nettoPeriod} om ni bytte från ${supplier}.` : `Vi analyserade er faktura från ${supplier} för 60 dagar sedan.`;
   return `
     <div style="font-family:-apple-system,Arial,sans-serif;max-width:520px;margin:0 auto;padding:40px 24px;color:#0E1A17">
       <img src="${BASE_URL}/logo.png" alt="Arvo Flow" style="height:28px;margin-bottom:32px" />

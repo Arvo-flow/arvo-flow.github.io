@@ -33,7 +33,7 @@ import { computeElRecommendation, NATAVGIFT_RE } from '../lib/el-recommendation.
 import { contractClockFinding, avtalsklocka, avtalsRutt } from '../lib/contract-clock.js';
 import { planeradePaminnelser } from '../lib/paminnelse.js';
 import { fakturaLage } from '../lib/lagesregister.js';
-import { LOFTEN } from '../lib/kundmeningar.js';
+import { LOFTEN, PRISBESKED } from '../lib/kundmeningar.js';
 import { RATTSTORLEK_FALT } from '../lib/rattstorleksfynd.js';
 import { checkSupplierFingerprint } from '../lib/supplier-fingerprints.js';
 import { verifySanity, verifySeatCount } from '../lib/sanity-verifier.js';
@@ -1609,7 +1609,7 @@ export default async function handler(req, res) {
             }),
             potentialAnnualSaving:  potentialSaving,
             potentialSavingNote: elRec && potentialSaving > 0
-              ? `Ert avtalspris: ${elRec.energiPerKwhGross.toFixed(2)} kr/kWh (jämförs mot marknadsindex exkl. energiskatt). Marknadens spotprisavtal i ${elRec.omrade} under ${elRec.season}: ca ${elRec.benchmarkKwh.toFixed(2)} kr/kWh. Potentiell nettobesparing när avtalet löper ut: ${Math.round(potentialSaving * 0.80).toLocaleString('sv-SE')} kr/år.`
+              ? `Ert avtalspris: ${elRec.energiPerKwhGross.toFixed(2)} kr/kWh (jämförs mot marknadsindex exkl. energiskatt). Marknadens spotprisavtal i ${elRec.omrade} under ${elRec.season}: ca ${elRec.benchmarkKwh.toFixed(2)} kr/kWh. Potentiell nettobesparing när avtalet löper ut: ${Math.round(potentialSaving * 0.80).toLocaleString('sv-SE')} kr ${PRISBESKED.nettoPeriod}.`
               : null,
             extracted: {
               supplier:                extracted.supplier,

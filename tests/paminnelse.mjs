@@ -91,7 +91,7 @@ describe('PM · påminnelserna följer klockan', () => {
 
   test('PM-07 · en fryst besparing sägs med sitt analysdatum, aldrig i presens', () => {
     const u = underlagFranRad(rad(), { today: dag('2026-09-23') });
-    assert.match(text(paminnelseMejl({ typ: 'varsel30', underlag: u }).html), /Vid analysen den 20 september 2026 visade Arvo en möjlig nettobesparing på 6\s000 kr\/år/);
+    assert.match(text(paminnelseMejl({ typ: 'varsel30', underlag: u }).html), /Vid analysen den 20 september 2026 visade Arvo en möjlig nettobesparing på 6\s000 kr första året/);
     const utan = underlagFranRad(rad({ net_saving: null }), { today: dag('2026-09-23') });
     assert.doesNotMatch(text(paminnelseMejl({ typ: 'varsel30', underlag: utan }).html), /nettobesparing/);
   });
