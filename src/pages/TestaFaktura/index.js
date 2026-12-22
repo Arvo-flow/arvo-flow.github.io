@@ -1319,7 +1319,8 @@ const TestaFaktura = () => {
               return (
                 <BatchSummary>
                   <div className="stat highlight">
-                    <div className="value">{formatKr(Math.round(totalNetSaving / 1000))}k</div>{/* claims-ok: enhetsskalning till k-visning (÷1000) — ingen omräkning av besparingen */}
+                    {/* Här stod beloppet i tusental med ett «k» efter «kr»: «7 krk» för 7 296 kr (T-6). Nu hela beloppet. */}
+                    <div className="value">{formatKr(totalNetSaving)}</div>
                     <div className="label">Nettobesparing {PRISBESKED_TEXT.nettoPeriod}</div>
                   </div>
                   <div className="stat">

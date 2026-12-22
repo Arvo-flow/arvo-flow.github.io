@@ -587,6 +587,11 @@ Var och en byggs i en egen PR, med egen granskning.
     - T-4 [VAKT]: sonden ser inte rummets bytesruta (den renderas först när raden fälls ut).
     - T-5 [VAKT], beskrivning: `api/briefing.mjs` går till `ALERT_TO`, internt; commitens «insiktsmejl» är ingen kundyta.
     - T-6 [KUND], förexisterande: buntsummeringen visar «7 krk» för 7 296 kr (`TestaFaktura:1322`, `formatKr` + «k»).
+  · **Del 1d (22 dec), byggd efter merge av #93:** T-1 (analysmejlets ämne säger «första året»), T-2
+    (`granskaLagradText` undanhåller lagrade insikter med «kr/år netto» eller «nettobesparing/år», och summan med dem;
+    modellens text filtreras inte på formen), T-3 (KM-19 läser också `net`, nivåbytets och buntens netto, «}/år» och
+    «kr per år»), T-4 (sonden fäller ut rummets rad och prövar bytesrutan; sabotaget gav rött i båda bredderna), T-6
+    (buntsummeringen skriver hela beloppet). T-5 var en felbeskrivning i commiten: `api/briefing.mjs`-mejlet är internt.
   · **Nya punkter, funna under del 1b:**
     - [KUND] förexisterande: /bias regel 4 lovar «Vi publicerar vår rekommendationsstatistik kvartalsvis», och ingen
       kod publicerar något. Hör till del 2 (löften utan mekanism).

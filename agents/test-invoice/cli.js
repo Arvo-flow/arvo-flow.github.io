@@ -147,7 +147,7 @@ async function main() {
     const arvoFee = Math.round(recommendation.estimatedAnnualSaving * 0.20);
     const net = recommendation.estimatedAnnualSaving - arvoFee;
     console.log(`   Arvos fee (20%): ${formatKr(arvoFee)}`);
-    console.log(`   ⭐ Netto till dig: ${formatKr(net)} / år`);
+    console.log(`   ⭐ Netto till dig: ${formatKr(net)} första året (arvodet tas en gång)`);
     console.log('');
     console.log(`   ${bar('Du betalar idag', extracted.annualCost, extracted.annualCost)}`);
     console.log(`   ${bar('Med byte',

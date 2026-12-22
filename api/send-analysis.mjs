@@ -512,7 +512,8 @@ export default async function handler(req, res) {
     const resend    = new Resend(process.env.RESEND_API_KEY);
     const net       = result.recommendation?.netSaving ?? 0;
     const subject   = mejlLage(result).harByte
-      ? `Du kan spara ${formatKr(net)}/år på ${result.extracted.supplier} – Arvo`
+      // Nettot är efter engångsarvodet: första året (T-1, andra blicken på del 1c).
+      ? `Du kan spara ${formatKr(net)} ${PRISBESKED.nettoPeriod} på ${result.extracted.supplier} – Arvo`
       : `Din Arvo-analys: ${result.extracted.supplier}`;
 
     await resend.emails.send({
