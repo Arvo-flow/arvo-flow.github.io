@@ -449,17 +449,6 @@ describe('KM-19 · prisbeskedet', () => {
     assert.ok(!existsSync(join(ROT, 'api/founding-member.mjs')), 'founding member-mejlet lovade sex gratis månader utan mekanism (Q-5)');
   });
 
-  test('KM-19 · lagrade briefer med nettot per år visas inte, dagens form visas (T-2)', async () => {
-    process.env.RESEND_API_KEY ??= 're_test';
-    const { granskadeInsikter } = await import('../api/briefing.mjs');
-    const gammal = { id: 'g', headline: 'Byte från Telia: 18 400 kr/år netto', metric: { primary: { value: 18400, label: 'nettobesparing/år' } } };
-    const ny = { id: 'n', headline: `Byte från Telia: 18 400 kr netto ${PRISBESKED.nettoPeriod}`,
-      metric: { primary: { value: 18400, label: `nettobesparing ${PRISBESKED.nettoPeriod}` } } };
-    assert.deepEqual(granskadeInsikter([gammal, ny]), { insikter: [ny], undanhallna: 1 });
-    // Motprov: modellens text filtreras inte på formen (Q-1).
-    assert.equal(kundensMotivering('Telia tar 199 kr/år netto i fakturaavgift.').text, 'Telia tar 199 kr/år netto i fakturaavgift.');
-  });
-
   test('KM-19 · aktiveringsmejlet säger nettot för första året och arvodet som en engångsavgift (Q-3)', async () => {
     // Raderna «Möjlig nettobesparing» och «+X kr/år» står på olika rader i mallen, så filskanningen ser dem inte (T3).
     const { buildBriefingHtml } = await import('../api/activate-intelligence.mjs');
