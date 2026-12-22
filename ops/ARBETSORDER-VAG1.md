@@ -557,6 +557,17 @@ Var och en byggs i en egen PR, med egen granskning.
     3.1). Founding member-endpointen är struken: ingen routad sida nådde formuläret (`openModal` anropades aldrig,
     LandingJuli26 är inte routad), den skrev inget, och mejlet lovade sex gratis månader utan mekanism. R-2, R-3 och
     R-5 är lagade i KM-19 (fler motprov, registrets alla meningar, importen med eller utan /index).
+  · Andra blicken på del 1b (`ops/GRANSKNING-prisbesked-1b-andra.md`, 5b2d223a): **MERGAS**. «Första året» är sant
+    där PR:en skrev det; founding member-strykningen tog ingen funktion. **Del 1c, nästa PR, går före annat arbete:**
+    - S-1 [KUND], förexisterande inom syftet: rummets radmärke (`src/lib/rumstext.js:57`) och bytesruta
+      (`Portfolio:1673`) säger «+X kr/år» om nettot, under räknaren som säger «första året».
+    - S-2 [KUND]: svarsmejlets ämne och kort (`api/inbound-email.mjs:314, 341–342`) säger nettot per år.
+    - S-3 [KUND]: månadsbriefens omslag («Potentiell besparing X kr/år»), beställningsraden, mejlets hjältetal och ämne.
+    - S-4 [KUND]: fakturavyns buntkort «−X kr/år», nivåbytets «spara ändå X kr/år», offertgrenens «≈ +X kr/år».
+    - S-5 [VAKT]: KM-19 fäller inte de fyra rättade raderna i fakturavyn och rummet (JSX där talet och perioden står på
+      olika rader); bara sonden ser dem.
+    - S-6 [VAKT]: sondens rumskontroll är grön på main (ordet finns i räknarens undertext), och sonden körs inte i CI.
+    - S-7 [VAKT]: `ops/YTKARTA.md` listar fortfarande `api/founding-member.mjs`.
   · **Nya punkter, funna under del 1b:**
     - [KUND] förexisterande: /bias regel 4 lovar «Vi publicerar vår rekommendationsstatistik kvartalsvis», och ingen
       kod publicerar något. Hör till del 2 (löften utan mekanism).
