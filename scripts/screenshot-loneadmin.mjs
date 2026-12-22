@@ -1,86 +1,130 @@
-// scripts/screenshot-loneadmin.mjs — visuell verifiering (regel 8) av löneadmin-kortet (AdvisoryCard)
-// över dess tre tillstånd: över golvet (warn), redan Fortnox (neutral), i nivå (ok). Trogen repro av
-// AdvisoryCard-markupen i TestaFaktura/styles.js med theme-tokens inlinade. Driver RIKTIGA recommend-logiken.
-//   CHROME_BIN=/opt/pw-browsers/chromium-1194/chrome-linux/chrome node scripts/screenshot-loneadmin.mjs
+#!/usr/bin/env node
+// scripts/screenshot-loneadmin.mjs — REGEL 8 för lönekortet och bokföringssystemet i fakturavyn, och för rummets kort.
+//
+// Den byggda appen renderas, med svaret ur den riktiga handlern (tests/fakturakedjan/kor.mjs). Till 22 dec 2026 var
+// skriptet en handskriven kopia av kortet med egna priser, och kunde därför inte se att vyn bar 199 + 25 när
+// Fortnox tog 229 + 29 + Access.
+//
+// KONTROLLER: lönekortets text i fyra lägen (över, nära, under, redan Fortnox) bär dagens listpris och aldrig det
+//   gamla eller ett löfte; en faktura på Fortnox Stor föreslår inget paket; rummet visar en lagrad lönerad omräknad
+//   mot dagens bok och ingen lagrad Fortnox-paketsänkning.
+// Motprov: SONDENS_ROT=<träd med mains build/> ska ge röda kontroller.
+//
+// Kör: npm run build && node scripts/screenshot-loneadmin.mjs
 import { chromium } from 'playwright';
-import { mkdirSync } from 'node:fs';
-import { loneadminRecommendation } from '../lib/loneadmin-rightsizing.js';
+import { createServer } from 'node:http';
+import { readFile, mkdir, writeFile, mkdtemp } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { join, extname } from 'node:path';
+import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 
-const fmtKr = (n) => new Intl.NumberFormat('sv-SE', { maximumFractionDigits: 0 }).format(n);
-const L = (description, total, quantity) => ({ type: 'recurring_subscription', description, amount: total, quantity });
-const CASES = [
-  { name: 'Konsult AB (Visma Lön, 20 anst)', supplier: null, seatCount: 20, lineItems: [L('Visma Lön lönekörning', 1200, 20), L('Lönebesked Kivra-utskick', 100, 20)] },
-  { name: 'Bygg & Co (redan Fortnox, 20 anst)', supplier: 'Fortnox', seatCount: 20, lineItems: [L('Fortnox Lön', 700, 20)] },
-  { name: 'Handel AB (Hogia, i nivå, 20 anst)', supplier: null, seatCount: 20, lineItems: [L('Hogia Lön', 600, 20)] },
-];
+const HAR = new URL('..', import.meta.url).pathname;
+const ROT = process.env.SONDENS_ROT ?? HAR;
+const BUILD = join(ROT, 'build');
+const UT = join(HAR, 'results/screenshots/loneadmin');
+if (!existsSync(join(BUILD, 'index.html'))) { console.error(`✗ ${BUILD} saknas — kör \`npm run build\` först.`); process.exit(1); }
 
-const T = {
-  surface: '#FFFFFF', surfaceAlt: '#E5EFEA', ink: '#0E1A17', inkSoft: '#1F2E2A',
-  muted: '#3F4B47', mutedSoft: '#5C6E68', border: '#D5E2DC', borderStrong: '#BACBC2',
-  brand: '#1B7A6E', brandSoft: '#DCEEEA', brandGradient: 'linear-gradient(135deg, #5DD6CA 0%, #1B6E66 100%)',
-  success: '#1B7A6E', successSoft: '#DCEEEA', warning: '#A8761A', warningSoft: '#F3E5C7',
-  radiusLg: '20px', radiusPill: '999px', shadowSm: '0 2px 8px rgba(14, 26, 23, 0.06)',
-  mono: "'JetBrains Mono', ui-monospace, monospace", sans: "'Inter', system-ui, sans-serif",
+const { MOTPROV } = await import(pathToFileURL(join(HAR, 'tests/fakturakedjan/fall.mjs')).href);
+const mall = MOTPROV.find((f) => f.id === 'motprov·bredband');
+const faktura = (id, kategori, leverantor, rader, seatCount) => {
+  const f = structuredClone(mall);
+  const lineItems = rader.map(([description, amount, quantity]) => ({ ...f.extraktion.lineItems[0], description, amount, quantity,
+    unitPrice: null, amount_ore: amount * 100, unit_price_ore: null }));
+  const summa = rader.reduce((s, r) => s + r[1], 0);
+  Object.assign(f.extraktion, { supplier: leverantor, description: rader[0][0], lineItems, seatCount, invoiceTotal: summa,
+    projectedRecurringAmount: summa, connection_speed_mbit: null });
+  Object.assign(f.kategorisering, { category: kategori, normalizedSupplier: leverantor });
+  return { ...f, id, employees: seatCount ?? 10, oraklet: seatCount ? String(seatCount) : '' };
 };
+const nbsp = '\u00a0';
+const LISTPRIS = `229 kr/mån + 29 kr/anställd vid 12 månaders avtal (priset per anställd från 1 januari 2027), och Fortnox Access 29 kr/mån det första året`;
+// Leverantören heter Systemhuset i två fall: en faktura från «Fortnox» själv kategoriseras i dag som fakturatjänst och når
+// aldrig de här korten (loggat i ops/ARBETSORDER-VAG1.md, 22 dec).
+const FALL = [
+  { f: faktura('over', 'loneadmin', 'Visma', [['Visma Lön lönekörning', 1200, 20], ['Lönebesked Kivra-utskick', 100, 20]], 20),
+    krav: ['~43 % över Fortnox listpris', '41,90 kr', LISTPRIS, `4${nbsp}344 kr det första året`, 'läst på fortnox.se 2026-'] },
+  { f: faktura('nara', 'loneadmin', 'Hogia', [['Hogia Lön', 900, 20]], 20), krav: ['Nära Fortnox listpris', '744 kr det första året'] },
+  { f: faktura('under', 'loneadmin', 'Hogia', [['Hogia Lön', 800, 20]], 20), krav: ['Inte över Fortnox listpris', 'lägger inte fram något byte dit'] },
+  { f: faktura('redan', 'loneadmin', 'Systemhuset AB', [['Fortnox Lön', 838, 20]], 20), krav: ['Ni har redan Fortnox Lön'] },
+  { f: faktura('stor', 'saas-finance', 'Systemhuset AB', [['Fortnox Paket Stor', 739, 1]], null), krav: ['Inget byte att rekommendera'], forbjud: [/Rätt-storlek/i, /Mellan\b/, /kräver offert/i, /volymdata/i] },
+];
+const dir = await mkdtemp(join(tmpdir(), 'loneadmin-'));
+await writeFile(join(dir, 'fall.json'), JSON.stringify(FALL.map((x) => x.f)));
+const k = spawnSync(process.execPath, ['--import', './tests/fakturakedjan/register.mjs', 'tests/fakturakedjan/kor.mjs', join(dir, 'fall.json')],
+  { cwd: HAR, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: { ...process.env, FAKTURAKEDJAN_SVAR: '1' } });
+const utrad = (k.stdout ?? '').split('\n').find((l) => l.startsWith('FAKTURAKEDJAN:'));
+if (!utrad) { console.error(`✗ handlern gav inget svar: ${(k.stderr ?? '').slice(-800)}`); process.exit(1); }
+const SVAR = JSON.parse(utrad.slice('FAKTURAKEDJAN:'.length)).map((x) => x.svar);
+FALL.forEach((x, i) => { if (!SVAR[i]?.recommendation) { console.error(`✗ premissen: ${x.f.id} bär ingen rekommendation: ${JSON.stringify(SVAR[i]).slice(0, 300)}`); process.exit(1); } });
 
-function bar(kind, lbl, width, amt, over) {
-  const fill = kind === 'floor' ? T.borderStrong : (over ? T.warning : T.brand);
-  return `<div style="display:grid;grid-template-columns:92px 1fr auto;align-items:center;gap:12px">
-    <span style="font-size:11.5px;font-weight:600;color:${T.muted}">${lbl}</span>
-    <span style="height:8px;border-radius:${T.radiusPill};background:${T.surfaceAlt};overflow:hidden;display:block"><span style="display:block;height:100%;width:${width}%;border-radius:${T.radiusPill};background:${fill}"></span></span>
-    <span style="font-family:${T.mono};font-size:13px;font-weight:600;color:${T.inkSoft};white-space:nowrap">${amt}</span>
-  </div>`;
-}
-function pill(cls, text) {
-  const map = { warn: [T.warning, T.warningSoft], ok: [T.success, T.successSoft], neutral: [T.muted, T.surfaceAlt] };
-  const [c, bg] = map[cls];
-  return `<span style="display:inline-flex;align-items:center;margin-top:16px;padding:6px 12px;border-radius:${T.radiusPill};font-size:12px;font-weight:600;color:${c};background:${bg}">${text}</span>`;
-}
+// Rummet: en lagrad lönerad och en lagrad Fortnox-sänkning, båda med analysdagens gamla tal.
+const { buildBranchAnchors, berikaRader, byggRum } = await import(pathToFileURL(join(HAR, 'api/invoice-history.mjs')).href);
+const bas0 = { route: 'auto', should_switch: false, billing_period: 'monthly', created_at: '2026-11-10T08:00:00Z', lead_finding_json: null };
+const rader = [
+  { ...bas0, id: 1, supplier: 'Visma', normalized_supplier: 'Visma', category: 'loneadmin', annual_cost: 14400, seat_count: 20,
+    rattstorlek_json: { falt: 'loneadminRightsizing', headcount: 20, currentTotalMonthly: 1200, perEmployeeLabel: '60,00', floorPerEmployeeLabel: '34,95', annualSaving: 6012, aboveFloor: true, alreadyFortnox: false } },
+  { ...bas0, id: 2, supplier: 'Fortnox', normalized_supplier: 'Fortnox', category: 'saas-finance', annual_cost: 8520,
+    rattstorlek_json: { falt: 'saasFinanceRightsizing', vendor: 'Fortnox', currentPaket: 'Stor', currentMonthly: 710, targetPaket: 'Mellan', targetMonthly: 490, deltaMonthly: 220, annualSaving: 2640 } },
+];
+const ankare = await buildBranchAnchors(rader);
+const berikade = berikaRader(rader, ankare);
+const RUM = { ok: true, analyses: berikade, watched: [], rum: byggRum(berikade, []), branchAnchors: ankare, movements: {}, email: 'e@exempel.se' };
 
-function card(name, rec) {
-  const la = rec.loneadminRightsizing;
-  if (!la) return `<div style="margin-bottom:22px;color:${T.muted}">${name}: offert-läge (ingen siffra)</div>`;
-  const over = la.aboveFloor && la.overFloorPct != null && la.overFloorPct >= 15;
-  const scaleMax = Math.max(la.perEmployeeMonthly || 0, la.floorPerEmployee || 0) || 1;
-  const youW = Math.max(6, Math.round(((la.perEmployeeMonthly || 0) / scaleMax) * 100));
-  const floorW = Math.max(6, Math.round(((la.floorPerEmployee || 0) / scaleMax) * 100));
-
-  const signal = la.alreadyFortnox ? pill('neutral', 'Redan på Fortnox Löns verifierade nivå')
-    : over ? pill('warn', `~${la.overFloorPct} % över Fortnox-golvet`) : pill('ok', 'I nivå med Fortnox-golvet');
-  const prose = la.alreadyFortnox ? 'Ni ligger redan på Fortnox Löns verifierade nivå — vi bevakar att det förblir så.'
-    : la.aboveFloor ? `<strong>${la.fortnoxProduct}</strong> — verifierat lägst — kostar 199 kr/mån + 25 kr/anställd. Ryms er lönehantering (kollektivavtal, integrationer) där? Bekräfta så realiserar vi upp till <strong>${fmtKr(la.annualSaving)} kr/år</strong>.`
-    : 'Ni ligger i nivå med Fortnox Löns verifierade golv — ni ligger rätt, vi bevakar.';
-  const addon = la.hasPayslip ? `<p style="margin:12px 0 0;font-size:12.5px;line-height:1.55;color:${T.muted}">Lönebesked-/utskicksavgifter (Kivra) är rörliga och ingår inte i golvjämförelsen.</p>` : '';
-
-  return `
-  <div style="font-size:12px;color:${T.muted};margin:0 0 8px;font-weight:600">${name}</div>
-  <div style="position:relative;margin:0 0 28px;padding:22px 24px 18px;background:${T.surface};border:1px solid ${T.border};border-radius:${T.radiusLg};box-shadow:${T.shadowSm};overflow:hidden">
-    <div style="position:absolute;top:0;left:0;right:0;height:3px;background:${T.brandGradient}"></div>
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px">
-      <span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.09em;color:${T.brand}">Löneadministration · per anställd</span>
-      <span style="display:inline-flex;align-items:center;gap:5px;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:${T.brand};background:${T.brandSoft};border-radius:${T.radiusPill};padding:3px 9px"><span style="width:5px;height:5px;border-radius:50%;background:${T.brand};display:inline-block"></span>Verifierad referens</span>
-    </div>
-    <div style="font-family:${T.mono};font-size:40px;font-weight:600;line-height:1;letter-spacing:-0.02em;color:${T.ink}">${la.perEmployeeLabel} kr<span style="display:block;margin-top:6px;font-family:${T.sans};font-size:12px;font-weight:500;letter-spacing:0;color:${T.muted}">per anställd/mån · exkl moms · ${la.headcount} anställda</span></div>
-    <div style="margin-top:18px;display:flex;flex-direction:column;gap:10px">
-      ${bar('you', 'Ni betalar', youW, `${la.perEmployeeLabel} kr`, over)}
-      ${bar('floor', 'Fortnox-golv', floorW, `${la.floorPerEmployeeLabel} kr`, false)}
-    </div>
-    ${signal}
-    <p style="margin:16px 0 0;font-size:14px;line-height:1.6;color:${T.inkSoft}">${prose}</p>
-    ${addon}
-    <div style="margin-top:16px;padding-top:12px;border-top:1px solid ${T.border};font-size:11px;line-height:1.55;color:${T.mutedSoft}">Fortnox Löns listpris exkl moms verifierat mot fortnox.se. Golvet är ett fast pris; exakt utfall beror på om behovet ryms i Fortnox Lön.</div>
-  </div>`;
-}
-
-const cards = CASES.map((c) => card(c.name, loneadminRecommendation({ invoice: { lineItems: c.lineItems, seatCount: c.seatCount, billingPeriod: 'monthly' }, categorized: { category: 'loneadmin', normalizedSupplier: c.supplier } }))).join('');
-const wrap = `<body style="margin:0;padding:24px;background:#F1F6F3;font-family:${T.sans}"><div style="max-width:640px;margin:0 auto">${cards}</div></body>`;
-
-mkdirSync('/tmp/loneadmin-shots', { recursive: true });
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
+const server = createServer(async (req, res) => {
+  const bana = decodeURIComponent(req.url.split('?')[0]).replace(/^\/flow/, '') || '/';
+  const fil = join(BUILD, bana);
+  try {
+    if (bana !== '/' && existsSync(fil) && extname(fil)) { res.writeHead(200, { 'Content-Type': MIME[extname(fil)] ?? 'application/octet-stream' }); return res.end(await readFile(fil)); }
+    res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(await readFile(join(BUILD, 'index.html')));
+  } catch (e) { res.writeHead(500); res.end(String(e.message)); }
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const bas = `http://127.0.0.1:${server.address().port}/flow`;
+await mkdir(UT, { recursive: true });
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN || undefined });
-for (const [w, tag] of [[390, 'mobil'], [1600, 'desktop']]) {
-  const page = await browser.newPage({ viewport: { width: w, height: 700 } });
-  await page.setContent(wrap);
-  await page.screenshot({ path: `/tmp/loneadmin-shots/${tag}.png`, fullPage: true });
-  console.log(`✓ ${tag} (${w}px)`);
-}
-await browser.close();
+const fel = (m) => { console.error(`✗ ${m}`); process.exitCode = 1; };
+const lasText = async (p) => (await p.evaluate(() => document.body.innerText)).replace(/[ \t\n]+/g, ' ');
+const GAMLA = [/\b199 kr\/mån/, /25 kr\/anst/, /34,95/, /6.012/, /verifierat lägst/i, /realiserar vi/i, /vi bevakar/i, /golv/i];
+const granska = (ctx, t, krav, forbjud) => {
+  for (const s of krav) if (!t.includes(s)) fel(`${ctx}: «${s}» saknas`);
+  for (const re of forbjud) { const m = t.match(re); if (m) fel(`${ctx}: «${t.slice(Math.max(0, m.index - 50), m.index + 50)}»`); }
+};
+const sida = async (bredd) => {
+  const p = await browser.newPage({ viewport: { width: bredd, height: 1100 } });
+  await p.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  await p.route('**/api/token', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"token":"stub"}' }));
+  p.on('pageerror', (e) => fel(`sidfel: ${String(e).slice(0, 160)}`));
+  return p;
+};
+const fakturavy = async (bredd, i) => {
+  const { f, krav, forbjud = [] } = FALL[i];
+  const p = await sida(bredd);
+  await p.route('**/api/test-invoice', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(SVAR[i]) }));
+  await p.goto(`${bas}/testa-faktura`, { waitUntil: 'networkidle' });
+  await p.setInputFiles('input[type="file"]', join(HAR, 'test-pdfs/crayon-m365-azure.pdf'));
+  await p.getByRole('button', { name: /Analysera fakturan/i }).first().click();
+  await p.waitForSelector('text=Hur vi räknar', { timeout: 45000 });
+  await p.getByText('Hur vi räknar').first().evaluate((e) => e.click());
+  await p.waitForTimeout(1500);
+  granska(`fakturavyn ${f.id} @${bredd}`, await lasText(p), krav, [...GAMLA, ...forbjud]);
+  const bred = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  if (bred > 0) fel(`fakturavyn ${f.id} @${bredd}: ${bred} px vågrät rullning`);
+  await p.screenshot({ path: join(UT, `${f.id}-${bredd}.png`), fullPage: true });
+  await p.close();
+};
+const rummet = async (bredd) => {
+  const p = await sida(bredd);
+  await p.route('**/api/invoice-history**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(RUM) }));
+  await p.goto(`${bas}/portfolio?magic=stub`, { waitUntil: 'networkidle' });
+  await p.waitForTimeout(1500);
+  granska(`rummet @${bredd}`, await lasText(p), ['Ni betalar 60,00 kr/anställd/mån', '41,90 kr/anställd/mån det första året', `4${nbsp}344 kr`], [/34,95/, /6.012/, /2.640/, /Fortnox (Stor|Mellan)/]);
+  await p.screenshot({ path: join(UT, `rummet-${bredd}.png`), fullPage: true });
+  await p.close();
+};
+// En sida i taget per bredd, båda bredderna samtidigt.
+await Promise.all([390, 1600].map(async (b) => { for (let i = 0; i < FALL.length; i += 1) await fakturavy(b, i); await rummet(b); }));
+await browser.close(); server.close();
+console.log(process.exitCode ? '✗ röda kontroller ovan' : `✓ ${FALL.length} fakturavyer och rummet vid 390 och 1600 px`);

@@ -7,7 +7,8 @@
 // vakt läser talet på den plats där sidans struktur säger att det står.
 //
 // Sidtexten här är ORDAGRANNA utdrag ur fabrikens logg, körning 39155569488 (18 okt), som
-// kontextUtdrag skrev ut: tests/fixtures/narvaro/*-2026-10-18.txt, ett utdrag per rad. Varje vakt
+// kontextUtdrag skrev ut: tests/fixtures/narvaro/*-2026-10-18.txt, ett utdrag per rad. Fortnox prislista är
+// rad 8–174 av sidan 22 dec 2026 (probe-fortnox-priser, körning 51114976856), en rad per rad på sidan. Varje vakt
 // prövas åt fyra håll: grönt på dagens sida, DRIFT med det nya talet när priset på platsen byts,
 // inget falsklarm när en GRANNPRODUKTS pris byts, och OLÄSBAR när platsen saknas eller är tvetydig.
 // Testerna anropar de rena funktionerna med sidtext, aldrig källtexten.
@@ -34,6 +35,8 @@ const LV = BRANCHINDEX.loneadmin.fortnoxLonVerified;
 const TV = BRANCHINDEX.molnvaxel.teliaVerified;
 const AV = BRANCHINDEX['saas-creative'].adobeVerified;
 
+/** Fortnox prislista med vaktens egen radbrytning: läsaren får sidans innerText med ett blanksteg per radbyte. */
+const prislistan = () => readFileSync(new URL('./fixtures/narvaro/fortnox-prislista-2026-12-22.txt', import.meta.url), 'utf8').replace(/\s+/g, ' ');
 const sida = (namn) => readFileSync(new URL(`./fixtures/narvaro/${namn}-2026-10-18.txt`, import.meta.url), 'utf8');
 const TELIA_PRISLISTA = readFileSync(new URL('./fixtures/kallfabriken/telia-smart-connect-prislista-2026-10-16.txt', import.meta.url), 'utf8');
 
@@ -47,28 +50,26 @@ const byt = (text, gammal, ny) => {
 };
 
 describe('NV · vakterna läser talet på dess plats: DRIFT och OLÄSBAR skiljs åt', () => {
-  test('NV-01 · Fortnox: paketblocket och Bokföringsraden läses; Mini+ och Löpande Mini är grannar, inte Mini', () => {
-    const t = sida('fortnox');
-    assert.deepEqual(marken(fortnoxChecks(FV, t)), ['gron', 'gron', 'gron', 'gron', 'gron']);
+  test('NV-01 · Fortnox: nypaketen och modulen Bokföring läses på sina platser; utgående paket är grannar', () => {
+    const t = prislistan();
+    const alla = (m) => [m, m, m, m, m];
+    assert.deepEqual(marken(fortnoxChecks(FV, t)), alla('gron'));
 
-    const hojd = fortnoxChecks(FV, byt(t, 'Mini 209 kr/mån Liten', 'Mini 229 kr/mån Liten'));
-    assert.deepEqual(marken(hojd), ['drift', 'gron', 'gron', 'gron', 'gron']);
-    assert.equal(hojd[0].actual, '229 kr');
+    // «Bokföring 199 kr/mån» står två gånger: som paket och som modul. Höjs det ena följer inte det andra med.
+    const paket = fortnoxChecks(FV, byt(t, 'Bokföring 199 kr/mån Bokföring & Fakturering', 'Bokföring 209 kr/mån Bokföring & Fakturering'));
+    assert.deepEqual(marken(paket), ['drift', 'gron', 'gron', 'gron', 'gron']);
+    assert.equal(paket[0].actual, '209 kr');
+    const modul = fortnoxChecks(FV, byt(t, 'Bokföring 199 kr/mån Bokföring Attest', 'Bokföring 219 kr/mån Bokföring Attest'));
+    assert.deepEqual(marken(modul), ['gron', 'gron', 'gron', 'gron', 'drift']);
+    assert.equal(modul[4].actual, '219 kr');
 
-    const grannar = byt(byt(byt(t, 'Mini+ 369', 'Mini+ 389'), 'Löpande Mini 149', 'Löpande Mini 169'), 'själv Mini 159', 'själv Mini 179');
-    assert.deepEqual(marken(fortnoxChecks(FV, grannar)), ['gron', 'gron', 'gron', 'gron', 'gron'], 'grannproduktens pris är inte Minis');
+    const grannar = byt(byt(byt(t, 'Mini 219', 'Mini 229'), 'Stor 739', 'Stor 789'), 'Integration 209', 'Integration 229');
+    assert.deepEqual(marken(fortnoxChecks(FV, grannar)), alla('gron'), 'ett utgående paket och en annan modul är inte nypaketen');
 
-    // Bokföring delar priset 189 med Integration och Enkel: bara Bokföringsraden är Bokföring (V85-B1).
-    const bok = fortnoxChecks(FV, byt(t, 'Bokföring 189 kr/mån', 'Bokföring 199 kr/mån'));
-    assert.deepEqual(marken(bok), ['gron', 'gron', 'gron', 'gron', 'drift']);
-    assert.equal(bok[4].actual, '199 kr');
-    const bokGrannar = byt(byt(t, 'Integration 189 kr/mån', 'Integration 209 kr/mån'), 'Enkel 189 kr/mån', 'Enkel 209 kr/mån');
-    assert.deepEqual(marken(fortnoxChecks(FV, bokGrannar)), ['gron', 'gron', 'gron', 'gron', 'gron'], 'Integration och Enkel är inte Bokföring');
-
-    assert.deepEqual(marken(fortnoxChecks(FV, 'Kontakta oss för en offert')), ['olasbar', 'olasbar', 'olasbar', 'olasbar', 'olasbar']);
+    assert.deepEqual(marken(fortnoxChecks(FV, 'Kontakta oss för en offert')), alla('olasbar'));
     // Två olika paketblock på samma sida: vilket som gäller går inte att avgöra.
-    const tvetydig = fortnoxChecks(FV, `${t}\nMini 219 kr/mån Liten 349 kr/mån Mellan 490 kr/mån Stor 710 kr/mån`);
-    assert.deepEqual(marken(tvetydig).slice(0, 4), ['olasbar', 'olasbar', 'olasbar', 'olasbar']);
+    const tvetydig = `${t} Bokföring 189 kr/mån Bokföring & Fakturering 368 kr/mån Bokföring, Fakturering & Lön 597 kr/mån Bokföring, Fakturering, Lön & Analys 896 kr/mån`;
+    assert.deepEqual(marken(fortnoxChecks(FV, tvetydig)).slice(0, 4), ['olasbar', 'olasbar', 'olasbar', 'olasbar']);
   });
 
   test('NV-02 · Spiris: tabellen läses och korten vittnar; säger de olika är talet okänt', () => {
@@ -142,27 +143,36 @@ describe('NV · vakterna läser talet på dess plats: DRIFT och OLÄSBAR skiljs 
     assert.equal(marke(kortterminalCheck(zettle, 'Kontakta säljavdelningen')), 'olasbar');
   });
 
-  test('NV-04 · Fortnox Lön: båda talen läses ur lönemeningen; Revisor 199 kr/mån räknas inte', () => {
-    const t = sida('fortnox-lon');
-    assert.deepEqual(marken(fortnoxLonChecks(LV, t)), ['gron', 'gron']);
+  test('NV-04 · Fortnox Lön: lönemeningen, aviseringen och Access för en ny kund läses var för sig', () => {
+    const t = prislistan();
+    assert.deepEqual(marken(fortnoxLonChecks(LV, t)), ['gron', 'gron', 'gron']);
 
-    // Förut letades «199 kr» var som helst. Höjs lönen står Revisor kvar på 199 — det var grönt.
-    const hojd = fortnoxLonChecks(LV, byt(t, 'Lön 199 kr/mån + 25 kr/mån', 'Lön 219 kr/mån + 25 kr/mån'));
-    assert.ok(hojd[0].actual === '219 kr' && marke(hojd[0]) === 'drift', `fast avgift: ${hojd[0].actual}`);
-    assert.equal(marke(hojd[1]), 'gron');
+    // Förut letades «199 kr» var som helst, och sidan bär flera 229 och 29. Bara lönemeningens tal räknas.
+    const hojd = fortnoxLonChecks(LV, byt(t, 'Lön 229 kr/mån + 25 kr/mån', 'Lön 249 kr/mån + 25 kr/mån'));
+    assert.deepEqual(marken(hojd), ['drift', 'gron', 'gron']);
+    assert.equal(hojd[0].actual, '249 kr');
 
-    const perAnst = fortnoxLonChecks(LV, byt(t, '+ 25 kr/mån för varje', '+ 29 kr/mån för varje'));
-    assert.deepEqual(marken(perAnst), ['gron', 'drift']);
+    // Aviseringen vinner över dagens tal så länge den står där. När den är borta gäller meningens eget tal.
+    const avisering = fortnoxLonChecks(LV, byt(t, '(29 kr fr o m 1/1 2027)', '(31 kr fr o m 1/1 2027)'));
+    assert.deepEqual(marken(avisering), ['gron', 'drift', 'gron']);
+    assert.equal(avisering[1].actual, '31 kr');
+    const utan = byt(t, ' (29 kr fr o m 1/1 2027)', '');
+    assert.equal(fortnoxLonChecks(LV, utan)[1].actual, '25 kr', 'utan avisering är meningens eget tal priset');
+    assert.deepEqual(marken(fortnoxLonChecks(LV, byt(utan, '+ 25 kr/mån för varje', '+ 29 kr/mån för varje'))), ['gron', 'gron', 'gron'], 'så ser sidan ut efter årsskiftet');
+
+    // Baskostnaden för en ny kund. Trappan bredvid (9, 29, 99, 199 kr) är andra tal.
+    const access = fortnoxLonChecks(LV, byt(t, 'För nya kunder är priset 29 kr/mån', 'För nya kunder är priset 39 kr/mån'));
+    assert.deepEqual(marken(access), ['gron', 'gron', 'drift']);
+    assert.equal(access[2].actual, '39 kr');
+    assert.deepEqual(marken(fortnoxLonChecks(LV, byt(t, 'För nya kunder är priset 29 kr/mån', 'För nya kunder gäller 29 kr/mån'))), ['gron', 'gron', 'olasbar']);
 
     // Ankaret «för varje anställd» bär per-anställd-priset: en avgift per lönebesked är ett annat tal (V85-L1).
-    // Bytet når varje rad i fixturen, även den som är avklippt vid «för varje ans». Annars ger raderna
-    // två olika tal, och OLÄSBAR kommer av tvetydigheten i stället för av ankaret.
     const besked = byt(t, '25 kr/mån för varje ans', '5 kr/mån per lönebesked, ans');
     assert.ok(!besked.includes('för varje anställd'), 'fixturen bär fortfarande ankaret');
-    assert.deepEqual(marken(fortnoxLonChecks(LV, besked)), ['olasbar', 'olasbar']);
+    assert.deepEqual(marken(fortnoxLonChecks(LV, besked)), ['olasbar', 'olasbar', 'gron']);
 
     // Enkel lön och Kivra-utskicket är andra produkter: utan lönemeningen är talen okända.
-    assert.deepEqual(marken(fortnoxLonChecks(LV, 'Enkel lön 0 kr/mån 39 kr per anställd · Revisor 199 kr/mån')), ['olasbar', 'olasbar']);
+    assert.deepEqual(marken(fortnoxLonChecks(LV, 'Enkel lön 0 kr/mån 39 kr per anställd · Revisor 199 kr/mån')), ['olasbar', 'olasbar', 'olasbar']);
   });
 
   test('NV-05 · Telia växel: T2:s från-pris läses som tal; kampanjens «just nu» aldrig', () => {

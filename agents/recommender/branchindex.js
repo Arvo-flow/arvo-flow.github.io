@@ -744,13 +744,14 @@ export const BRANCHINDEX = {
   'saas-finance': {
     source: 'estimated',
     unit: 'kr/år',
-    // Verifierade Fortnox-listpriser (kr/mån EXKL moms), live 2026-06-17 via fortnox.se/produkt/prislista.
-    // Driftvakten (scripts/verify.mjs fortnox · fabriken) bekräftar dessa veckovis — rött vid drift.
-    // Fortnox är marknadsledande för svensk SMF-bokföring → starkaste publika ankaret i kategorin.
+    // Fortnox-listpriser (kr/mån EXKL moms), hela sidan läst 2026-12-22 (probe-fortnox-priser, körning 51114976856).
+    // Vakten (scripts/verify.mjs fortnox) läser nypaketen och modulen Bokföring veckovis.
     fortnoxVerified: {
-      source: 'fortnox-prislista', lastVerified: '2026-12-21', unit: 'kr_per_manad_exkl_moms',
+      source: 'fortnox-prislista', lastVerified: '2026-12-22', unit: 'kr_per_manad_exkl_moms',
       url: 'https://www.fortnox.se/produkt/prislista',
-      // Paket = det bolag faktiskt köper (det vi ankrar på).
+      // Sedan 1 dec 2026 säljs fyra modulpaket. De gamla (Mini–Stor+) såldes till och med 30 nov och «gäller
+      // fortfarande för kunder som redan har dem», med höjda priser. Vi föreslår därför inget byte mellan dem
+      // (lib/saas-finance-rightsizing.js). Alla paketpriser är exklusive Fortnox Access (baskostnad, se loneadmin).
       //
       // ⚠️ FOTNOTENS RÄCKVIDD — PRÖVAD OCH STÄNGD 2026-09-16. Sidan bär raden «Listat pris avser
       // första användaren, därefter ordinarie licenspriser». Gällde den paketpriserna vore varje
@@ -767,12 +768,14 @@ export const BRANCHINDEX = {
       // avgör vad den gäller, och avgörandet skrivs i prisboken med datum och upphov.
       paketFotnot: {
         text: 'Listat pris avser första användaren, därefter ordinarie licenspriser',
-        galler: 'separata licenser ovanpå grundpaketet — INTE grundpaketpriserna nedan',
+        galler: 'separata licenser ovanpå grundpaketet — INTE de grundpaket som såldes till 2026-11-30',
         deklareratAv: 'grundaren (läste sidan)', deklareratDatum: '2026-09-16',
       },
-      paket: { Mini: 209, Liten: 349, Mellan: 490, Stor: 710, 'Mini+': 369, 'Mellan+': 659, 'Stor+': 919, Byråpartner: 499 },
+      paket: { 'Bokföring': 199, 'Bokföring & Fakturering': 368, 'Bokföring, Fakturering & Lön': 597, 'Bokföring, Fakturering, Lön & Analys': 896 },
+      utgaendePaket: { Mini: 219, 'Mini+': 389, Liten: 369, 'Liten+': 509, Mellan: 519, 'Mellan+': 729, Stor: 739, 'Stor+': 989 },
+      utgaendeSaldesTill: '2026-11-30',
       // Enskilda kärnmoduler.
-      moduler: { 'Bokföring': 189, 'Attest & Koll': 119, 'Avstämning': 139, 'Autogiro': 109, 'Anläggningsregister': 129 },
+      moduler: { 'Bokföring': 199, 'Bokföring Attest & Läs': 119, 'Avstämning': 139, 'Autogiro': 109, 'Anläggningsregister': 139 },
     },
     // Verifierade Spiris-listpriser (kr/mån EXKL moms), live 2026-06-17 via spiris.se/priser.
     // Spiris = tidigare Visma eEkonomi / Visma Spcs (vismaspcs.se → spiris.se, rebrandat 2025/26).
@@ -786,8 +789,7 @@ export const BRANCHINDEX = {
       moduler: { 'Lön till anställda': 299, 'Skatt & Bokslut': 419, 'Lager': 249, 'Offert & Order': 129, 'Integration': 119 },
     },
     // Kalibrering juni 2026 — totalt per bolag/år (ej per användare, skalas ej med seatCount):
-    // Fortnox-paket (verifierat 2026-06-17): Mini 209, Liten 349, Mellan 490, Stor 710 kr/mth.
-    // Enskild modul Bokföring 189 kr/mth separat. Standard SMF-bundle (paket Liten/Mellan): 349–490 kr/mth.
+    // Matrisen nedan är ett estimat från juni 2026, då paketen kostade 209–710 kr/mth. Den visas aldrig för kund.
     // Typisk SMF micro (Bokföring + Fakturering): p25 ~4 200 kr/år, median ~7 200 kr/år (med extra moduler).
     // Small (20 anst, fler moduler, fler verifikationer): p25 ~6 600 kr/år, median ~12 000 kr/år.
     // Mid (100 anst, ERP-nivå med lön/projekt): p25 ~12 000 kr/år, median ~24 000 kr/år.
@@ -864,19 +866,31 @@ export const BRANCHINDEX = {
 
   loneadmin: {
     source: 'real-public',
-    lastVerified: '2026-11-30',
+    lastVerified: '2026-12-22',
     verifiedVia: 'playwright',
     unit: 'kr/år',
     // Strukturerat verifierat ankare — det rätt-storleks-loben (lib/loneadmin-rightsizing.js)
     // OCH verifieraren (lib/verifiers/fortnox-lon.mjs) läser HÄRIFRÅN, aldrig egna konstanter (regel 1).
     // Fortnox Lön är ett komplett lönesystem till FAST publikt listpris (ej "från") → golvet är ett tal.
+    //
+    // ⚠️ BOKEN LÅG FÖR LÅGT, OCH DÅ PÅSTOD VI EN BESPARING SOM INTE FANNS (22 dec 2026, hela sidan läst). Tre skäl:
+    // · «Lön 229 kr/mån» — boken sa 199. Höjt mellan 30 nov och 7 dec.
+    // · «+ 25 kr/mån för varje anställd … (29 kr fr o m 1/1 2027)». Jämförelsen gäller tolv månader framåt, så boken
+    //   bär det aviserade priset. Vakten läser aviseringen när den står där, och meningens tal när den är borta.
+    // · Fortnox Access är «en baskostnad för att få tillgång till Fortnox … Gäller samtliga kunder oavsett vilket
+    //   eller vilka program som i övrigt valts»: 29 kr/mån för nya kunder den första avtalsperioden, därefter 9–199
+    //   kr/mån efter antalet verifikationer. Den fanns på sidan redan 18 okt och hade aldrig räknats med.
+    // Vid 20 anställda: 838 kr/mån, inte 699.
     fortnoxLonVerified: {
       product:            'Fortnox Lön',
       vatBasis:           'exkl',
-      lastVerified:       '2026-05-22',
-      source:             'fortnox.se/produkt/lon',
-      fixedMonthly:       199,   // fast avgift kr/mån
-      perEmployeeMonthly: 25,    // kr/anställd/mån
+      lastVerified:       '2026-12-22',
+      source:             'fortnox.se/produkt/prislista',
+      lonMonthly:         229,   // Lön, fast avgift kr/mån
+      accessMonthly:      29,    // Fortnox Access för en ny kund, första avtalsperioden (12 mån)
+      fixedMonthly:       258,   // lonMonthly + accessMonthly — det en ny kund betalar fast (låst av testet)
+      perEmployeeMonthly: 29,    // kr/anställd/mån från perEmployeeFran (25 t.o.m. 2026-12-31)
+      perEmployeeFran:    '2027-01-01',
       perPayslip:         5,     // kr/lönebesked (Kivra-utskick) — redovisas separat, ingår ej i golvet
     },
     // ── CELLERNA HÄRLEDS UR AVGIFTSSTRUKTUREN OVAN (grundarbeslut 2026-08-18) ─────────────────
@@ -895,8 +909,8 @@ export const BRANCHINDEX = {
     //
     // Storleksvariationen är här ÄKTA, till skillnad från saas: den fasta avgiften slås ut på fler
     // anställda. `representant` säger rakt ut vilket antal per band vi räknar på — bandets mitt,
-    // inte dess kant. Känd gräns: ett bolag med 3 anställda betalar 1 096 kr/anst/år, inte 780.
-    referensProdukt: 'Fortnox Lön',
+    // inte dess kant. Känd gräns: ett bolag med 3 anställda betalar 1 380 kr/anst/år, inte 967.
+    referensProdukt: 'Fortnox Lön med Fortnox Access',
     cellHarledning: {
       kalla:            'fortnoxLonVerified',
       fastFalt:         'fixedMonthly',
@@ -905,15 +919,9 @@ export const BRANCHINDEX = {
       faktor:           12,
       medianLikaMedP25: true,
     },
-    // Verifierat: Fortnox Lön listpris maj 2026 (exkl. moms): 199 kr/mån fast + 25 kr/anställd/mån.
-    // p25 = Fortnox-priset per anställd/år vid representativt anställningsantal per bucket:
-    //   micro  (n=5):   (199 + 5×25)×12/5   =  780 kr/anst/år
-    //   small  (n=20):  (199 + 20×25)×12/20 =  420 kr/anst/år
-    //   mid    (n=100): (199 + 100×25)×12/100= 324 kr/anst/år
-    // Median = vad marknaden faktiskt betalar (Visma, Hogia, Azets-nivå).
-    note: 'Per anställd/år. Källa: Fortnox Lön verifierat publikt listpris (fortnox.se/produkt/lon, 2026-05-22) — 199 kr/mån fast + 25 kr/anställd/mån, utslaget per storleksband. Lönebeskedsavgiften (5 kr, Kivra-utskick) är ett valfritt tillägg och ingår inte. En verifierad leverantör i kategorin, alltså ett pris och ingen fördelning.',
+    note: 'Per anställd/år, första året. Källa: Fortnox publika prislista (fortnox.se/produkt/prislista, 2026-12-22) — Fortnox Lön 229 kr/mån + 29 kr/anställd/mån från 1 januari 2027, och Fortnox Access 29 kr/mån för en ny kund, utslaget per storleksband. Lönebeskedsavgiften (5 kr, Kivra-utskick) är ett valfritt tillägg och ingår inte. En verifierad leverantör i kategorin, alltså ett pris och ingen fördelning.',
     alternatives: [
-      { supplier: 'Fortnox Lön',   positioning: 'Verifierat publikt listpris: 199 kr/mån + 25 kr/anst/mån. Direkt integrerat i Fortnox.',  reliability: 0.96 },
+      { supplier: 'Fortnox Lön',   positioning: 'Verifierat publikt listpris: 229 kr/mån + 29 kr/anst/mån, plus Fortnox Access. Direkt integrerat i Fortnox.',  reliability: 0.96 },
       { supplier: 'Visma Lön',     positioning: 'Stark integration med Visma eEkonomi, bred support — offert krävs',              reliability: 0.94 },
       { supplier: 'Hogia Lön',     positioning: 'Lönesystem med stöd för kollektivavtal — offert krävs',       reliability: 0.95 },
       { supplier: 'Azets Sverige', positioning: 'Outsourcad lönekörning — rätt om kunden vill slippa systemansvar helt',          reliability: 0.93 },
@@ -1211,7 +1219,7 @@ export const BRANCHINDEX = {
 //   A · NIVÅ    — priset står som ett fält på en licensnivå (saas-productivity → M365-nivåerna).
 //                 Samma tal, alla storleksband: ett listpris varierar inte med kundens storlek.
 //   B · FORMEL  — priset är fast avgift + rörlig avgift och beror därför ÄKTA på antalet enheter
-//                 (loneadmin → Fortnox Lön: 199 kr/mån fast + 25 kr/anst/mån). Här är
+//                 (loneadmin → Fortnox Lön: 258 kr/mån fast + 29 kr/anst/mån). Här är
 //                 storleksvariationen en MÄTNING, inte en uppfinning, och `representant` säger
 //                 rakt ut vilket antal per band vi räknar på.
 //

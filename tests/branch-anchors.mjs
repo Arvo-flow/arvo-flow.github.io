@@ -186,8 +186,8 @@ describe('Branschankaret · enhet + källa', () => {
     // ALDRIG göra det, annars har vi återinfört den uppfunna spridningen MK-07 tog bort.
     const litet = await buildBranchAnchors([a({ category: 'loneadmin', annual_cost: 4500, seat_count: 5 })]);
     const stort = await buildBranchAnchors([a({ category: 'loneadmin', annual_cost: 30000, seat_count: 80 })]);
-    assert.equal(litet.loneadmin.p25, 778, '(199/5 + 25) × 12');
-    assert.equal(stort.loneadmin.p25, 324, '(199/100 + 25) × 12 — mid-bandet');
+    assert.equal(litet.loneadmin.p25, 967, '((229 + 29)/5 + 29) × 12');
+    assert.equal(stort.loneadmin.p25, 379, '((229 + 29)/100 + 29) × 12 — mid-bandet');
     assert.ok(stort.loneadmin.p25 < litet.loneadmin.p25,
       'den fasta avgiften slås ut på fler anställda — golvet måste sjunka');
 

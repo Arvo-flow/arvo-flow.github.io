@@ -17,7 +17,7 @@ await Promise.all(SIDOR.map(async (url) => {
   try {
     const r = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
     for (const sel of ['#onetrust-accept-btn-handler', 'button:has-text("Godkänn alla")', 'button:has-text("Acceptera alla")'])
-      await page.click(sel, { timeout: 1200 }).catch(() => {});
+      await page.click(sel, { timeout: 1200 }).catch(() => {}); // sondvakt-ok: knappen finns bara när cookierutan visas
     await page.waitForTimeout(3500);
     const rader = (await page.evaluate(() => document.body?.innerText ?? '')).split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
     console.log(`\n######## ${url} · status ${r?.status()} · ${rader.length} rader ########\n${rader.map((l, i) => `${i + 1}| ${l}`).join('\n')}`);

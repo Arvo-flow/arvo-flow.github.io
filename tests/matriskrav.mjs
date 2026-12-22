@@ -137,9 +137,9 @@ describe('MATRISKRAV · varje kundsynligt pris ska gå att räkna hem', () => {
     assert.equal(saas.median, 1927, 'samma licens månadsvis utan bindning 160,58 × 12');
 
     const lon = BRANCHINDEX.loneadmin.matrix.byraer;
-    assert.equal(lon.micro.p25, 778, 'Fortnox Lön (199/5 + 25) × 12');
-    assert.equal(lon.small.p25, 419, 'Fortnox Lön (199/20 + 25) × 12');
-    assert.equal(lon.mid.p25, 324, 'Fortnox Lön (199/100 + 25) × 12');
+    assert.equal(lon.micro.p25, 967, 'Fortnox Lön ((229 + 29)/5 + 29) × 12');
+    assert.equal(lon.small.p25, 503, 'Fortnox Lön ((229 + 29)/20 + 29) × 12');
+    assert.equal(lon.mid.p25, 379, 'Fortnox Lön ((229 + 29)/100 + 29) × 12');
     assert.equal(lon.micro.median, lon.micro.p25, 'en verifierad leverantör → ett pris, ingen fördelning');
   });
 

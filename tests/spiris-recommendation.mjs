@@ -1,6 +1,6 @@
 // tests/spiris-recommendation.mjs — DEDIKERAD revisionssvit för saas-finance (Spiris/Visma eEkonomi).
 // Låser rätt-storleks-aritmetiken mot TVÅ verifierade publika Spiris-priser + att den vendor-
-// agnostiska motorn dispatchar rätt (Fortnox vs Spiris). Del av beviset revisionsgrinden kräver.
+// agnostiska motorn bara tar sin egen stege. Del av beviset revisionsgrinden kräver.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { saasFinanceRightsizing } from '../lib/saas-finance-rightsizing.js';
@@ -44,9 +44,6 @@ describe('Spiris · rätt-storleks-rådgivning (verifierad prisskillnad)', () =>
 });
 
 describe('saas-finance · vendor-agnostisk dispatch', () => {
-  test('Fortnox-faktura → Fortnox-config', () => {
-    assert.equal(saasFinanceRightsizing(inv('Fortnox Paket Stor', 710)).vendor, 'Fortnox');
-  });
   test('Spiris-faktura → Spiris-config', () => {
     assert.equal(saasFinanceRightsizing(inv('Spiris Skala', 549)).vendor, 'Spiris');
   });

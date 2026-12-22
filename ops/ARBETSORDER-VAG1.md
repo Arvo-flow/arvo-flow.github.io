@@ -618,6 +618,36 @@ Var och en byggs i en egen PR, med egen granskning.
   Byrån är kanalen som finns (58 % lägger ut bokföringen, Wolters Kluwer/Ipsos mars 2026). Betalningsvilja för ett
   arvode på besparing: okänd. Underlag för kundsamtalen när de blir av.
 
+- **Prisboken låg för lågt för Fortnox och Tele2 mobil (22 dec, avläst med `probe-fortnox-priser`, körning
+  51114976856; `verify-sources` röd varje måndag 2 nov–21 dec).** För låga priser i boken överdriver besparingen, så
+  det här gick före löftessaneringen. Två PR:er:
+  · **PR A, Fortnox (byggd 22 dec).**
+    - [KUND] Fortnox Lön: boken sa 199 + 25 kr/anställd. Källan säger 229 + 25, 29 per anställd från 1 januari 2027, och
+      Fortnox Access, en baskostnad som «gäller samtliga kunder» (29 kr/mån för en ny kund det första året, därefter
+      9–199). Vid 20 anställda är det 838 kr/mån, inte 699. En kund som betalar 800 fick «1 212 kr/år» och får nu inget
+      byte (LB-02). Årstalet kallas «det första året», eftersom Access ändras därefter.
+    - [KUND] Paketen Mini–Stor+ såldes till och med 30 nov och gäller bara befintliga kunder. Vi föreslog «gå ner till
+      Mellan», ett paket som inte går att köpa. Fortnox stege är struken, också för lagrade fynd i rummet (FX-01, FX-02).
+    - Rummets lönekort räknas om vid läsning mot dagens bok, så att ett lagrat golv inte visas (RS-04).
+    - `scripts/screenshot-loneadmin.mjs` var en handskriven kopia av kortet med egna priser. Den renderar nu den byggda
+      appen med svaret ur handlern, och motprovet mot mains bygge gav 37 röda kontroller.
+  · **PR B, Tele2 mobil:** lägsta 24-månaderspriset är 299 kr/mån (boken 269) och det näst lägsta 349 (boken 299). Syns i
+    bredbandsfakturor med mobil som sekundär del.
+  · **Nya punkter, funna under PR A:**
+    - [KUND] förexisterande, täckning: **en faktura från en leverantör vars namn bär «fortnox» eller «visma»
+      kategoriseras deterministiskt som `faktura-tjanst`** (`agents/categorizer/categorize.js`, regel 3,
+      `ACCOUNTING_SAAS_SUPPLIERS`), och den kategorin är inte reviderad. Mätt med `deterministicMatch`: «Fortnox Paket
+      Stor», «Fortnox Lön», «Visma eEkonomi» och «Visma Lön» ger alla `faktura-tjanst`. Bokförings- och
+      lönejämförelsen nås alltså nästan bara när fakturan kommer från en annan avsändare. Kunden får «Arvo har ännu
+      inte verifierade prisdata», vilket är falskt för Fortnox Lön och Spiris. Egen PR, före steg 10: det är kundvärde.
+    - [KUND] förexisterande: offertläget lovar «Vi gör en manuell genomgång» och «Vi återkommer med offerter inom 1–2
+      arbetsdagar». Larmet går till en adress som inte tar emot mejl. Löftessaneringen del 2.
+    - [VAKT] `stamplaKategori` (`lib/verifieringsstampel.js`) daterar blockets FÖRSTA `lastVerified`: Spiris gröna vakt
+      stämplade `fortnoxVerified` med 2026-12-21 medan Fortnox egen vakt var röd, och `spirisVerified` står kvar på
+      2026-06-17. Egen PR, närmast efter PR B.
+    - Idé, inte byggd: «ert Fortnox-paket säljs inte längre och höjdes 1 december» är ett verkligt fynd för varje kund med
+      ett av de åtta paketen. Det kräver att punkten om kategorin ovan är löst.
+
 ## Steg b, avläst underlag (22 okt)
 
 `probe-undersokning` (39760703487, main 25682b28): 46 rader i `supplier_prices` står som aktuella,

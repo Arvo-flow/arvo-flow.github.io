@@ -68,6 +68,8 @@ startar om läser blocket först.
   «Sedan förra fakturan» med fyndets livscykel, och «tre månader bakåt» per leverantör. Parkerat: bytesrälsen,
   Fortnox-kopplingen, kohortkortet, fler prisvakter. Prisbokens röda verifierare (Tele2 lägre live, Zoom och Adobe
   oläsbara) står i den säkra riktningen (boken högre än live underskattar en besparing) och tas i steg 10.
+  **Rättelse 22 dec:** det gällde inte Fortnox (höjt) och Tele2 mobil (höjt i december), som stod i den farliga
+  riktningen. De går därför före löftessaneringens del 2, i två PR:er (se «Prisboken låg för lågt» i arbetsordern).
   *Bedömning, medelsäker, prövas av piloten:* 1 995 kr/mån är mer än de flesta fynd sparar för ett småbolag; positionen
   som bär är den oberoende och verifierbara kostnadsvakten, och kanalen som bär är Fortnox-appen och redovisningsbyråer.
 - **Fable:** tre analyser av gränssnittet, frontend och kontoret står i `ops/ANALYS-GRANSSNITT-FABLE.md`, med Opus

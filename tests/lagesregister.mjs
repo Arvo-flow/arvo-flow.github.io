@@ -115,10 +115,10 @@ describe('LR · lägesregistret äger läget, ytan äger orden', () => {
     assert.equal(bra.lage, 'lugn_battre');
     assert.equal(bra.berom, true);
     // Korten och antalet kommer ur samma lista.
-    const kort = rumLage({ analyses: [rad({ category: 'saas-finance', rattstorlek_json: { falt: 'saasFinanceRightsizing', vendor: 'Fortnox', currentPaket: 'Stor', currentMonthly: 710, targetPaket: 'Mellan', targetMonthly: 490, annualSaving: 2640 } })],
+    const kort = rumLage({ analyses: [rad({ category: 'saas-finance', rattstorlek_json: { falt: 'saasFinanceRightsizing', vendor: 'Spiris', currentPaket: 'Skala', currentMonthly: 549, targetPaket: 'Driva', targetMonthly: 349, annualSaving: 2400 } })],
       rattstorlekKort: rattstorleksKort });
     assert.equal(kort.nivaer, 1);
-    assert.equal(kort.rattstorlekKort[0].annualImpact, 2640);
+    assert.equal(kort.rattstorlekKort[0].annualImpact, 2400);
   });
 
   test('LR-08 · raden: 1–15 % över golvet är «nära», aldrig «på eller under»; bevakat avtal berömmer inte', () => {

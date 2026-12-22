@@ -1442,12 +1442,11 @@ function saasFinanceRecommendation(input) {
   const zeroUsage = { input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 };
   const rs = saasFinanceRightsizing(input.invoice?.lineItems ?? []);
   if (!rs) {
-    // Inget igenkänt paket (Fortnox/Spiris) → talfritt offert-läge (aldrig den estimerade matrisen).
+    // Ingen nivå med en köpbar nivå under sig (Fortnox stege utgick 30 nov) → inget byte, inga tal (aldrig den estimerade
+    // matrisen). Inte offertläget: «Kräver offert — volymdata behövs» vore falskt, för listpriset finns (FX-04).
     return {
-      shouldSwitch: false, requiresQuote: true, recommendationType: 'requires_quote',
-      reasoning: 'Vi ser ert bokföringssystem men kan inte säkert läsa vilken paketnivå ni ligger på ur fakturan. ' +
-        'Vi gör en manuell genomgång mot Fortnox/Vismas publika prislista istället för att visa en siffra vi inte kan stå för — ' +
-        'koppla ert system eller ladda upp en tydligare faktura så rätt-storlekar vi ert abonnemang.',
+      shouldSwitch: false, requiresQuote: false, recommendationType: 'no_action',
+      reasoning: 'Fakturan gäller ert bokföringssystem. Vi har inget byte att lägga fram för det.',
       revisionGate: 'audited', saasFinanceRightsizing: null,
       suggestedSupplier: null, suggestedAnnualCost: null, savingPerYear: null,
       grossSaving: null, arvoFee: null, netSaving: null, optimizationSaving: null,
@@ -1703,7 +1702,7 @@ async function recommendUtanValutagrind(input, opts = {}) {
 
   // ── loneadmin: deterministisk löne-rätt-storlek mot Fortnox Löns verifierade golv ──
   // Ingen AI, ingen FX. Kundens faktiska per-anställd-kostnad (exkl moms) mot Fortnox Löns
-  // verifierade publika listpris (199 + 25/anställd, vaktat i lib/verifiers/fortnox-lon.mjs).
+  // verifierade publika listpris (prisboken, vaktat i lib/verifiers/fortnox-lon.mjs).
   // Igenkänns inget anställningsantal → talfritt offert-läge.
   if (input.categorized.category === 'loneadmin') {
     return withForensics(loneadminRecommendation(input));

@@ -2519,7 +2519,7 @@ const TestaFaktura = () => {
 
             {result.recommendation?.loneadminRightsizing && (() => {
               // Löneadmin: kundens faktiska per-anställd-kostnad (exkl moms) mot Fortnox Löns verifierade
-              // golv (199 + 25/anställd). Alla tal från backend — klienten räknar inget (regel 2).
+              // listpris (prisboken). Alla tal och prislistans ord från backend — klienten räknar inget (regel 2).
               // Stapelbredderna är ren layout (andel av maxvärdet), inte kundsynliga siffror.
               const la = result.recommendation.loneadminRightsizing;
               const over = la.aboveFloor && la.overFloorPct != null && la.overFloorPct >= 15;
@@ -2545,38 +2545,38 @@ const TestaFaktura = () => {
                       <span className="amt">{la.perEmployeeLabel} kr</span>
                     </div>
                     <div className="adv-bar floor">
-                      <span className="lbl">Fortnox-golv</span>
+                      <span className="lbl">Fortnox listpris</span>
                       <span className="track"><span className="fill" style={{ width: `${floorW}%` }} /></span>
                       <span className="amt">{la.floorPerEmployeeLabel} kr</span>
                     </div>
                   </div>
 
                   {la.alreadyFortnox ? (
-                    <span className="adv-pill neutral">Redan på Fortnox Löns verifierade nivå</span>
+                    <span className="adv-pill neutral">Ni har redan Fortnox Lön</span>
                   ) : over ? (
-                    <span className="adv-pill warn">~{la.overFloorPct} % över Fortnox-golvet</span>
+                    <span className="adv-pill warn">~{la.overFloorPct} % över Fortnox listpris</span>
                   ) : (
-                    <span className="adv-pill ok">I nivå med Fortnox-golvet</span>
+                    <span className="adv-pill ok">{la.aboveFloor ? 'Nära Fortnox listpris' : 'Inte över Fortnox listpris'}</span>
                   )}
 
                   <p className="adv-prose">
                     {la.alreadyFortnox ? (
-                      <>Ni ligger redan på Fortnox Löns verifierade nivå — vi bevakar att det förblir så.</>
+                      <>Ni har redan Fortnox Lön, så det finns inget byte att lägga fram.</>
                     ) : la.aboveFloor ? (
-                      <><strong>{la.fortnoxProduct}</strong> — verifierat lägst — kostar 199 kr/mån + 25 kr/anställd. Ryms er lönehantering (kollektivavtal, integrationer) där? Bekräfta så realiserar vi upp till <strong>{krPerAr(la.annualSaving)}</strong>.</>
+                      <><strong>{la.fortnoxProduct}</strong> kostar enligt publikt listpris {la.listprisText}. Ryms er lönehantering (kollektivavtal, integrationer) där är skillnaden <strong>{formatKr(la.annualSaving)}</strong> det första året.</>
                     ) : (
-                      <>Ni ligger i nivå med Fortnox Löns verifierade golv — ni ligger rätt, vi bevakar.</>
+                      <>Ni betalar inte mer än Fortnox Löns publika listpris för er storlek, så vi lägger inte fram något byte dit.</>
                     )}
                   </p>
 
                   {la.hasPayslip && (
                     <p className="adv-addons">
-                      Lönebesked-/utskicksavgifter (Kivra) är rörliga och ingår inte i golvjämförelsen.
+                      Lönebesked-/utskicksavgifter (Kivra) är rörliga och ingår inte i jämförelsen.
                     </p>
                   )}
 
                   <div className="adv-foot">
-                    Fortnox Löns listpris exkl moms verifierat mot fortnox.se. Golvet är ett fast pris; exakt utfall beror på om behovet ryms i Fortnox Lön.
+                    Listpris exkl moms, läst på fortnox.se {la.listprisDatum}. Fortnox Access är en baskostnad som efter det första året beror på antalet verifikationer. Exakt utfall beror på om behovet ryms i Fortnox Lön.
                   </div>
                 </AdvisoryCard>
               );
