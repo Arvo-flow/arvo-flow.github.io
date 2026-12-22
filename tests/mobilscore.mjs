@@ -232,8 +232,6 @@ describe('MS · mobil kräver bekräftat abonnemang (grundarbeslut 2026-10-22)',
     assert.equal(ensam.ovissa, false);
     assert.equal(typeof ensam.score, 'number');
     assert.equal(ensam.standing.satt, true);
-    const src = readFileSync(rot('src/pages/Portfolio/index.js'), 'utf8');
-    assert.match(src, /const ovissa = rum\?\.ovissa === true;/);
   });
 
   test('MS-10 · ett rum med en obekräftad mobilrad och ett bredbandsbyte: bytet är prissatt och bär domen', async () => {

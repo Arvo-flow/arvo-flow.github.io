@@ -67,7 +67,7 @@ const SVAR = JSON.parse(utrad.slice('FAKTURAKEDJAN:'.length)).map((x) => x.svar)
 FALL.forEach((x, i) => { if (!SVAR[i]?.recommendation) { console.error(`✗ premissen: ${x.f.id} bär ingen rekommendation: ${JSON.stringify(SVAR[i]).slice(0, 300)}`); process.exit(1); } });
 
 // Rummet: en lagrad lönerad och en lagrad Fortnox-sänkning, båda med analysdagens gamla tal.
-const { buildBranchAnchors, berikaRader, byggRum } = await import(pathToFileURL(join(HAR, 'api/invoice-history.mjs')).href);
+const { buildBranchAnchors, berikaRader, byggRum, watchedCard } = await import(pathToFileURL(join(HAR, 'api/invoice-history.mjs')).href);
 const bas0 = { route: 'auto', should_switch: false, billing_period: 'monthly', created_at: '2026-11-10T08:00:00Z', lead_finding_json: null };
 const rader = [
   { ...bas0, id: 1, supplier: 'Visma', normalized_supplier: 'Visma', category: 'loneadmin', annual_cost: 14400, seat_count: 20,
@@ -89,16 +89,27 @@ const RUM_UNDER = await bygg([[10, 500], [5, 380]].map(([n, m], i) => ({ ...bas0
 
 // Tredje blickens T-1 och T-2. T-1: Microsoft till listpris och en lönefaktura långt över Fortnox pris, utan kort eftersom
 // en integrationsrad bär ordet Fortnox. Rummet sa «Allt är under kontroll». T-2: fyra kort, där lönekortet är störst.
-const M365 = { ...bas0, id: 20, supplier: 'Microsoft', normalized_supplier: 'Microsoft', category: 'saas-productivity', annual_cost: 8029, seat_count: 5,
+// Ny kopia per rum: berikaRader ändrar raden den får.
+const M365 = (o = {}) => ({ ...bas0, id: 20, supplier: 'Microsoft', normalized_supplier: 'Microsoft', category: 'saas-productivity', annual_cost: 8029, seat_count: 5,
   line_items_json: [{ type: 'recurring_subscription', description: 'Microsoft 365 Business Standard', amount: 669.1, quantity: 5 }],
-  _rader: [{ type: 'recurring_subscription', description: 'Microsoft 365 Business Standard', amount: 669.1, quantity: 5 }] };
+  _rader: [{ type: 'recurring_subscription', description: 'Microsoft 365 Business Standard', amount: 669.1, quantity: 5 }], ...o });
 const LON = (o) => ({ ...bas0, id: 21, supplier: 'Hogia', normalized_supplier: 'Hogia', category: 'loneadmin', seat_count: 100, ...o });
-const RUM_T1 = await bygg([M365, LON({ annual_cost: 145188, rattstorlek_json: { falt: 'loneadminRightsizing', headcount: 100, currentTotalMonthly: 12099, alreadyFortnox: true } })]);
+const RUM_T1 = await bygg([M365(), LON({ annual_cost: 145188, rattstorlek_json: { falt: 'loneadminRightsizing', headcount: 100, currentTotalMonthly: 12099, alreadyFortnox: true } })]);
 if (RUM_T1.analyses[0].arvoScore == null) { console.error('✗ premissen: Microsoft-raden bär ingen poäng, så T-1 prövar ingenting'); process.exit(1); }
 const spiris = (id, targetMonthly) => ({ ...bas0, id, supplier: `Spiris ${id}`, normalized_supplier: `Spiris ${id}`, category: 'saas-finance', annual_cost: 6588,
   rattstorlek_json: { falt: 'saasFinanceRightsizing', vendor: 'Spiris', currentPaket: 'Skala', currentMonthly: 549, targetPaket: 'Driva', targetMonthly, annualSaving: (549 - targetMonthly) * 12 } });
 const RUM_T2 = await bygg([spiris(31, 449), spiris(32, 249), spiris(33, 349),
   LON({ supplier: 'Visma', normalized_supplier: 'Visma', annual_cost: 240000, rattstorlek_json: { falt: 'loneadminRightsizing', headcount: 100, currentTotalMonthly: 20000, alreadyFortnox: false } })]);
+
+// Fjärde blicken. U-2: en kreditnota är ingen kostnad och tar inte bort domen. U-3: tre kort bär samma rubrik, och när
+// rummet fylls på (omläsning var fjärde sekund medan fakturor läses) får inget gammalt kort ligga kvar.
+const RUM_KREDIT = await (async () => {
+  const lista = [M365({ annual_cost: 20876 })]; const ankare = await buildBranchAnchors(lista); const berikade = berikaRader(lista, ankare);
+  const watched = [watchedCard({ supplier: 'Dustin', normalized_supplier: 'Dustin', category: 'it-tjanster', route: 'unsupported', triage_reason: 'credit_note' })];
+  return { ok: true, analyses: berikade, watched, rum: byggRum(berikade, watched), branchAnchors: ankare, movements: {}, email: 'e@exempel.se' };
+})();
+const PAFYLLNING = [await bygg([spiris(31, 449), spiris(32, 349)]), await bygg([spiris(31, 449), spiris(32, 349),
+  LON({ supplier: 'Visma', normalized_supplier: 'Visma', annual_cost: 240000, rattstorlek_json: { falt: 'loneadminRightsizing', headcount: 100, currentTotalMonthly: 20000, alreadyFortnox: false } }), spiris(33, 249)])];
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
 const server = createServer(async (req, res) => {
@@ -159,15 +170,28 @@ const rummet = async (bredd, namn, data, krav, forbjud) => {
   await p.screenshot({ path: join(UT, `${namn}-${bredd}.png`), fullPage: true });
   await p.close();
 };
+const pafyllning = async (bredd) => {
+  const p = await sida(bredd); let steg = 0;
+  await p.route('**/api/invoice-history**', (r) => r.fulfill({ status: 200, contentType: 'application/json',
+    body: JSON.stringify({ ...PAFYLLNING[steg], ingesting: steg === 0 ? 2 : 0 }) }));
+  await p.goto(`${bas}/portfolio?magic=stub`, { waitUntil: 'networkidle' });
+  await p.waitForTimeout(800);
+  const antal = () => p.evaluate(() => [...document.querySelectorAll('.fc-eyebrow')].filter((e) => /rätt-storlek/i.test(e.textContent)).length);
+  const fore = await antal(); steg = 1; await p.waitForTimeout(5500); const efter = await antal();
+  if (fore !== 2 || efter !== 4) fel(`påfyllning @${bredd}: ${fore} kort, sedan ${efter}; väntat 2 och 4`);
+  await p.close();
+};
 const rummen = async (b) => {
+  await pafyllning(b);
   await rummet(b, 'rummet', RUM, ['Ni betalar 60,00 kr/anställd/mån', 'Fortnox Lön med Fortnox Access kostar enligt publikt listpris 41,90 kr/anställd/mån det första året',
-    `4${nbsp}344 kr första året`, 'Men för 1 avtal finns ett billigare alternativ till publikt listpris', 'Vi sätter ingen poäng på priset för den här raden'],
+    `4${nbsp}344 kr första året`, 'För 1 avtal visar kortet ovan ett alternativ och dess publika listpris', 'Vi sätter ingen poäng på priset för den här raden'],
   [/34,95/, /6.012/, /2.640/, /Fortnox (Stor|Mellan)/, /344 kr\/år/, ...PRISDOM]);
-  await rummet(b, 'rummet-under', RUM_UNDER, ['Vi sätter ingen poäng på priset för den här raden', 'Vi kan inte bedöma allt ni betalar mot listpris än'], PRISDOM);
-  await rummet(b, 'rummet-t1', RUM_T1, ['Vi kan inte bedöma allt ni betalar mot listpris än', 'ingen samlad poäng'], [/under kontroll/i, /står sig/i, /behöver inte göra något/i]);
-  await rummet(b, 'rummet-t2', RUM_T2, [`202${nbsp}104 kr första året`, 'Men för 4 avtal finns ett billigare alternativ'], [/under kontroll/i, /står sig/i]);
+  await rummet(b, 'rummet-under', RUM_UNDER, ['Vi sätter ingen poäng på priset för den här raden', 'Vi kan inte bedöma allt ni betalar mot listpris, så'], PRISDOM);
+  await rummet(b, 'rummet-t1', RUM_T1, ['Vi kan inte bedöma allt ni betalar mot listpris, så', 'ingen samlad poäng'], [/under kontroll/i, /står sig/i, /behöver inte göra något/i]);
+  await rummet(b, 'rummet-kredit', RUM_KREDIT, ['Ni betalar mer än verifierat listpris'], [/kan inte bedöma/i, /ingen samlad poäng/i]);
+  await rummet(b, 'rummet-t2', RUM_T2, [`202${nbsp}104 kr första året`, 'För 4 avtal visar korten ovan ett alternativ och dess publika listpris'], [/under kontroll/i, /står sig/i]);
 };
 // En sida i taget per bredd, båda bredderna samtidigt.
 await Promise.all([390, 1600].map(async (b) => { for (let i = 0; i < FALL.length; i += 1) await fakturavy(b, i); await rummen(b); }));
 await browser.close(); server.close();
-console.log(process.exitCode ? '✗ röda kontroller ovan' : `✓ ${FALL.length} fakturavyer och fyra rum vid 390 och 1600 px`);
+console.log(process.exitCode ? '✗ röda kontroller ovan' : `✓ ${FALL.length} fakturavyer, fem rum och en påfyllning vid 390 och 1600 px`);

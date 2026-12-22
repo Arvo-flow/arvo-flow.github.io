@@ -130,6 +130,14 @@ describe('RS · rätt-storleksfyndet lagras och når rummet', () => {
     assert.ok(dom.length > 200, 'domens utsnitt är tomt — ankaret flyttade');
     assert.match(rum, /const nivaMening = nivaer > 0/);
     assert.ok((dom.match(/\{nivaMening/g) ?? []).length >= 4, 'domen frågar inte rätt-storleksfynden');
+    // Meningen gäller fyra sorters kort. Tre jämför listpris med listpris och läser aldrig vad kunden betalar, så varje
+    // ord som ställer alternativet mot kundens pris är falskt för en kund med rabatt: «ett lägre listpris» (T-3) och
+    // «ett billigare alternativ» (U-1). Meningen låses ordagrant.
+    const mening = rum.slice(rum.indexOf('const nivaMening'), rum.indexOf('const jamforde')).replace(/\s+/g, ' ');
+    assert.ok(mening.includes("? <> För <b>{nivaer} {plural(nivaer, 'avtal', 'avtal')}</b> visar {nivaer === 1 ? 'kortet' : 'korten'} ovan ett "
+      + 'alternativ och dess publika listpris. Det gäller om er användning ryms där. Det är ert beslut, inte vårt antagande.</> : null;'), mening);
+    // Två leverantörer kan ge samma rubrik. Med rubriken som nyckel låg ett gammalt kort kvar när rummet fylldes på (U-3).
+    assert.match(rum, /roomRattstorlek\.map\(\(f, i\) => \(\s*<FindingCard key=\{i\}/);
   });
 
   test('RS-08 · migreringen, läkningen och läsvägarna bär kolumnen', () => {

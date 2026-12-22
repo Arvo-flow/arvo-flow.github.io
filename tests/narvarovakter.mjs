@@ -161,8 +161,12 @@ describe('NV · vakterna läser talet på dess plats: DRIFT och OLÄSBAR skiljs 
     assert.deepEqual(marken(fortnoxLonChecks(LV, byt(t, '(29 kr fr o m 1/1 2027)', '(29 kr från 1/1 2027)'))), ['gron', 'gron', 'gron']);
     // Tredje blickens V-1: ett belopp i parentesen som inte är ett kommande pris får inte göra ett höjt pris grönt.
     const hojt = byt(t, '+ 25 kr/mån för varje', '+ 35 kr/mån för varje');
-    for (const p of ['(29 kr t o m 31/12 2027)', '(29 kr för befintliga kunder)', '(29 kr/mån med Enkel lön)']) {
+    for (const p of ['(29 kr t o m 31/12 2027)', '(29 kr för befintliga kunder)', '(29 kr/mån med Enkel lön)',
+      '(29 kr från 10 anställda)', '(29 kr/mån från 25 anställda)', '(29 kr t o m 1/1 2027)']) {
       assert.equal(fortnoxLonChecks(LV, byt(hojt, '(29 kr fr o m 1/1 2027)', p))[1].actual, '35 kr', p);
+    }
+    for (const p of ['(29 kr fr.o.m. 1/1 2027)', '(29 kr/mån från 1 januari 2027)']) {
+      assert.equal(fortnoxLonChecks(LV, byt(t, '(29 kr fr o m 1/1 2027)', p))[1].actual, '29 kr', p);
     }
     assert.equal(fortnoxLonChecks(LV, utan)[1].actual, '25 kr', 'utan avisering är meningens eget tal priset');
     assert.deepEqual(marken(fortnoxLonChecks(LV, byt(utan, '+ 25 kr/mån för varje', '+ 29 kr/mån för varje'))), ['gron', 'gron', 'gron'], 'så ser sidan ut efter årsskiftet');

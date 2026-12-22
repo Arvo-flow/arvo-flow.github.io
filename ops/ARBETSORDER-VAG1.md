@@ -654,6 +654,18 @@ Var och en byggs i en egen PR, med egen granskning.
       - T-3: «finns ett lägre listpris» heter «finns ett billigare alternativ till publikt listpris»: det är en annan nivå
         eller ett annat system.
       - V-1 till V-4: aviseringen läses bara med ett startdatum efter beloppet, och fallen ligger i sviten och i sonden.
+    - **Fjärde blicken: BLOCKERAR, tre [KUND]** (`ops/GRANSKNING-fortnoxpriser-fjarde.md`), lagade genom strykning:
+      - U-1: «ett billigare alternativ» är falskt för en kund med rabatt, eftersom motorerna för Microsoft, Adobe och
+        Spiris aldrig läser kundens pris. Meningen säger nu bara att kortet visar ett alternativ och dess publika
+        listpris, och den är låst ordagrant (RS-10).
+      - U-2: en kreditnota räknades som en omätt kostnad och tog bort rummets dom. Den räknas inte (LR-07). «än» är
+        struket ur de fyra meningarna om vad vi inte kan bedöma: en nätavgift får aldrig en jämförelse (DL-09).
+      - U-3: två kort med samma rubrik gav ett spökkort när rummet fylldes på. Platsen är nyckeln, och sonden fyller på
+        ett rum på riktigt (motbygget: 5 kort i stället för 4).
+      - V-1 till V-5: aviseringen kräver ett startdatum med årtal, LR-10 bär åtta kort varav ett utan belopp, och den
+        gren i rubriken som inte kunde nås är borttagen.
+    - [KUND] sedan fa9ef94e, tystnad och inte osant: en lönefaktura långt över listpris med en rad «Integration mot Fortnox
+      Bokföring» får inget lönekort, eftersom ordet Fortnox läses som att kunden redan har Fortnox Lön. Egen PR.
     - **Följd, öppet:** ingen kategori når längre Marknadsankaret. Lönehanteringen var den enda i listan utan krav på
       bekräftad nivå. Kortet står kvar i koden utan att visas; ta bort det eller ge det en källa i rummets egen PR.
   · **PR B, Tele2 mobil:** lägsta 24-månaderspriset är 299 kr/mån (boken 269) och det näst lägsta 349 (boken 299). Syns i

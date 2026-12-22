@@ -152,8 +152,10 @@ describe('DL · Ett prispåstående kräver en jämförelse (live-granskningen 2
     // Till 22 dec: «vi har inget verifierat jämförelsepris för det ni själva betalar», falskt under ett lönekort som
     // jämför fakturan med ett verifierat listpris. Meningen säger nu vad rummet avstår från.
     assert.doesNotMatch(kod, />[^<{]*inget verifierat jämförelsepris/);
-    assert.match(kod, /Vi kan inte bedöma allt ni betalar mot listpris än, så vi sätter/,
+    assert.match(kod, /Vi kan inte bedöma allt ni betalar mot listpris, så vi sätter/,
       'utan jämförelse ska rummet säga att det inte hävdar något — inte tiga om att det inte vet');
+    // «än» lovade en jämförelse som en nätavgift aldrig får (fjärde blicken på PR #95).
+    assert.doesNotMatch(kod, /allt ni betalar mot listpris än/);
   });
 });
 

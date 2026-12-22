@@ -144,7 +144,7 @@ for (const [bredd, namn] of [[390, 'mobil'], [1600, 'desktop']]) {
   if (antal > 0 && !/listpris 549 kr\/mån/.test(t2)) { console.error(`✗ kortet saknar ordet listpris (${namn})`); process.exitCode = 1; }
   // HELHETSKRAVET (2026-09-23): domen får inte friskriva kunden bredvid ett fynd — det var exakt vad
   // rummets första rendering med korten visade («Vi jämförde 0 fakturor … ni behöver inte göra något»).
-  if (!/Men för 3 avtal finns ett billigare alternativ/.test(t2.replace(/\s+/g, ' '))) { console.error(`✗ domen nämner inte korten (${namn})`); process.exitCode = 1; }
+  if (!/För 3 avtal visar korten ovan ett alternativ och dess publika listpris/.test(t2.replace(/\s+/g, ' '))) { console.error(`✗ domen nämner inte korten (${namn})`); process.exitCode = 1; }
   for (const fel of [/ni behöver inte göra något/i, /Vi jämförde 0 fakturor/, /inget verifierat jämförelsepris/i, /Vägde 0/i, /står sig/i]) {
     if (fel.test(t2)) { console.error(`✗ rummet säger ${fel} bredvid ${antal} rätt-storlekskort (${namn})`); process.exitCode = 1; }
   }
@@ -153,7 +153,7 @@ for (const [bredd, namn] of [[390, 'mobil'], [1600, 'desktop']]) {
   console.log(`${namn}: fakturavyn OK-kontroller körda · rummet ${antal}/${VANTAT_ANTAL} kort`);
   await p2.close();
 }
-// MOTPROV: samma rum UTAN fynd. Kort får inte uppstå, och domen får inte nämna ett billigare alternativ.
+// MOTPROV: samma rum UTAN fynd. Kort får inte uppstå, och domen får inte nämna något alternativ.
 {
   const tomt = await bygg(ANALYSES.map((a) => ({ ...a, rattstorlek_json: null })));
   const p3 = await sida(1600);
@@ -164,7 +164,7 @@ for (const [bredd, namn] of [[390, 'mobil'], [1600, 'desktop']]) {
   const n = await p3.locator('text=/Rätt-storlek · listprisskillnad/').count();
   const t3 = await p3.innerText('body');
   if (n !== 0) { console.error(`✗ motprov: ${n} kort i ett rum utan fynd`); process.exitCode = 1; }
-  if (/finns ett billigare alternativ/i.test(t3)) { console.error('✗ motprov: domen nämner ett billigare alternativ utan kort'); process.exitCode = 1; }
+  if (/visar korte[nt] ovan/i.test(t3)) { console.error('✗ motprov: domen nämner ett kort som inte finns'); process.exitCode = 1; }
   console.log(`motprov: rum utan fynd → ${n} kort`);
   await p3.close();
 }

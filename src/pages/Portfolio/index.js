@@ -682,9 +682,6 @@ export default function Portfolio() {
   // [KUND]-haveri. Härledningen hör hemma efter sina beroenden, aldrig bredvid sitt ämne.
   const domLage = rum?.lage ?? null;
   const omatt = rum?.omatt === true;
-  // `rum.ovissa`: minst en faktura har obekräftad nivå och ingen dom, så rummet sätter ingen samlad
-  // poäng (C1-2). Texterna säger då «vi kan inte bedöma allt ni betalar», sant oavsett resten (MS-09).
-  const ovissa = rum?.ovissa === true;
 
   // Vaktens kvitton (arbetets kvitton) — vad maskinen GJORDE, byggt strikt ur verkligt rumsdata.
   // Inga mock-rader (det var Kontoret-prototypens synd): varje rad är sann eller utelämnas.
@@ -762,8 +759,8 @@ export default function Portfolio() {
   // falsk — helhetskravet 15 aug. Domen läser nu samma lista som renderar korten. RS-10.
   const nivaer = rum?.nivaer ?? 0;
   const nivaMening = nivaer > 0
-    ? <> Men för <b>{nivaer} {plural(nivaer, 'avtal', 'avtal')}</b> finns ett billigare alternativ till publikt
-        listpris. Skillnaden står i {nivaer === 1 ? 'kortet' : 'korten'} ovan och gäller om er användning ryms där.
+    ? <> För <b>{nivaer} {plural(nivaer, 'avtal', 'avtal')}</b> visar {nivaer === 1 ? 'kortet' : 'korten'} ovan ett
+        alternativ och dess publika listpris. Det gäller om er användning ryms där.
         Det är ert beslut, inte vårt antagande.</>
     : null;
   const jamforde = counts.prissatta > 0
@@ -797,13 +794,11 @@ export default function Portfolio() {
     },
     lugn_omatt: {
       h1: 'Vi vaktar era avtal.',
-      head: ovissa
-        ? <>Vi vaktar era avtal — men <em>en samlad position mot listpris</em> sätter vi inte i dag.</>
-        : <>Vi vaktar era avtal — men <em>er position mot listpris kunde inte mätas</em> i dag.</>,
+      head: <>Vi vaktar era avtal — men <em>en samlad position mot listpris</em> sätter vi inte i dag.</>,
       // En mening för varje omätt rum. «Vi har ännu inget verifierat jämförelsepris för det ni själva betalar» stod här
       // också när rummets eget kort jämförde fakturan med ett verifierat listpris (22 dec). Inget «Inget byte
       // rekommenderas i dag»: en rad kan bära ett byte vi håller inne (MS-13).
-      work: <>{jamforde}Vi kan inte bedöma allt ni betalar mot listpris än, så vi sätter <b>ingen samlad poäng</b> och
+      work: <>{jamforde}Vi kan inte bedöma allt ni betalar mot listpris, så vi sätter <b>ingen samlad poäng</b> och
             hävdar ingenting om er samlade prisnivå.{nivaMening}</>,
     },
     byte_battre: {
@@ -985,8 +980,9 @@ export default function Portfolio() {
 
             {/* ── Fynden — leder direkt efter hjälten + Vakten (målbilden) ──── */}
             <FindingCard finding={roomFinding} variant="dossier" />
-            {roomRattstorlek.map((f) => (
-              <FindingCard key={f.title} finding={f} variant="dossier" eyebrow="Rätt-storlek · listprisskillnad" />
+            {/* Platsen är nyckeln: två leverantörer kan ge samma rubrik, och då låg ett gammalt kort kvar när rummet lästes om (LR-10). */}
+            {roomRattstorlek.map((f, i) => (
+              <FindingCard key={i} finding={f} variant="dossier" eyebrow="Rätt-storlek · listprisskillnad" />
             ))}
             <FindingCard finding={roomMovement} variant="dossier" eyebrow="Marknadsrörelsen · nätverket" />
             <FindingCard finding={roomClock} variant="dossier" eyebrow="Maktkalendern · avtalsbevakning" />
@@ -1017,7 +1013,7 @@ export default function Portfolio() {
                   : omatt && hasSwitchAction
                     ? <><span className="pct">Ingen samlad poäng</span> · {counts.prissatta > 0 ? `${counts.prissatta} av ${counts.fakturor} fakturor prissatta mot publika listpriser` : 'bytena står på raderna'}</>
                   : omatt
-                    ? <><span className="pct">Ingen samlad poäng</span> · {counts.prissatta > 0 ? `${counts.prissatta} av ${counts.fakturor} fakturor prissatta mot publika listpriser` : 'vi kan inte bedöma allt ni betalar mot listpris än'}</>
+                    ? <><span className="pct">Ingen samlad poäng</span> · {counts.prissatta > 0 ? `${counts.prissatta} av ${counts.fakturor} fakturor prissatta mot publika listpriser` : 'vi kan inte bedöma allt ni betalar mot listpris'}</>
                     : counts.prissatta > 0
                       ? <><span className="pct">Verifierat</span> · grundat på {counts.prissatta} {plural(counts.prissatta, 'prissatt faktura', 'prissatta fakturor')} · publika listpriser</>
                       // Mätt i översynen: med ett byte men utan prisunderlag stod «Verifierat · grundat på
@@ -1054,7 +1050,7 @@ export default function Portfolio() {
                 </div>}
                 <p className="idx-note">
                   {!standing.satt
-                    ? <>Vi kan inte bedöma allt ni betalar mot listpris än, så vi sätter ingen samlad poäng.
+                    ? <>Vi kan inte bedöma allt ni betalar mot listpris, så vi sätter ingen samlad poäng.
                       <b> Ett tal över en del av boken läses som ett omdöme om hela.</b></>
                     : antalByten > 0
                     ? <>Sammanvägt {standing.niva === 'battre' ? 'starkt' : standing.niva === 'i-niva' ? 'godkänt' : 'svagt'} — men <b>{antalByten} avtal kostar mer än verifierat listpris</b>. De ligger förberedda i innehavet nedan.</>
@@ -1093,7 +1089,7 @@ export default function Portfolio() {
                     : acting
                       ? <>Inget leverantörsbyte krävs — kostnaden åtgärdas direkt mot fakturan. Se fyndet ovan.</>
                       : (omatt
-                          ? <>Vi kan inte bedöma allt ni betalar mot listpris än, så vi sätter ingen samlad poäng.</>
+                          ? <>Vi kan inte bedöma allt ni betalar mot listpris, så vi sätter ingen samlad poäng.</>
                           : domLage === 'lugn_over_golvet'
                             ? <>Ni ligger över verifierat listpris, men inget av avtalen bär ett byte vi kan belägga.
                                 Vi vaktar dem tills ett mål går att styrka.</>

@@ -146,6 +146,11 @@ describe('LR · lägesregistret äger läget, ytan äger orden', () => {
     }
     const vantar = rumLage({ analyses: [matt], watched: [{ supplier: 'Annan', reason: 'low_confidence' }] });
     assert.deepEqual([vantar.score, vantar.berom], [null, false], 'en faktura i granskning är också omätt');
+    // U-2: en kreditnota är ingen kostnad. Den tog bort domen «Ni betalar mer än verifierat listpris» ur rummet.
+    const kredit = [{ supplier: 'Dustin', reasonCode: 'credit_note' }];
+    assert.equal(rumLage({ analyses: [matt], watched: kredit }).score, 90);
+    assert.equal(rumLage({ analyses: [rad({ arvoScore: 15, prisunderlag: u(160) })], watched: kredit }).lage, 'lugn_over_golvet');
+    assert.equal(rumLage({ analyses: [matt], watched: [...kredit, { supplier: 'Annan', reasonCode: 'price_anomaly' }] }).score, null);
     // Motprovet: två mätta rader och inget som väntar ger poäng och beröm.
     const allt = rumLage({ analyses: [matt, rad({ id: 5, supplier: 'Annan', normalized_supplier: 'Annan', arvoScore: 90, prisunderlag: u(-5) })] });
     assert.deepEqual([allt.score, allt.berom], [90, true]);
@@ -159,10 +164,15 @@ describe('LR · lägesregistret äger läget, ytan äger orden', () => {
       annualSaving: (549 - targetMonthly) * 12 } });
     const lon = rad({ id: 9, supplier: 'Visma', normalized_supplier: 'Visma', category: 'loneadmin',
       rattstorlek_json: { falt: 'loneadminRightsizing', headcount: 100, currentTotalMonthly: 20000, alreadyFortnox: false } });
-    const rum = rumLage({ analyses: [saas(1, 449), saas(2, 249), saas(3, 349), lon], rattstorlekKort: rattstorleksKort });
-    assert.equal(rum.nivaer, 4);
-    assert.deepEqual(rum.rattstorlekKort.map((k) => k.falt), ['loneadminRightsizing', ...Array(3).fill('saasFinanceRightsizing')]);
-    assert.deepEqual(rum.rattstorlekKort.slice(1).map((k) => k.annualImpact), [3600, 2400, 1200]);
+    // Adobe utan avläst antal har inget årsbelopp: sist, men med.
+    const adobe = rad({ id: 8, supplier: 'Adobe', normalized_supplier: 'Adobe', category: 'saas-creative', rattstorlek_json: {
+      falt: 'adobeRightsizing', currentLabel: 'Alla program', currentMonthlyLabel: '746,00', targetLabel: 'Ett program',
+      targetMonthlyLabel: '381,00', unit: 'kr/licens/mån', perSeatDeltaLabel: '365,00' } });
+    const rum = rumLage({ analyses: [adobe, ...[449, 249, 349, 149, 199, 99].map((t, i) => saas(i + 1, t)), lon], rattstorlekKort: rattstorleksKort });
+    assert.equal(rum.nivaer, 8);
+    assert.equal(rum.rattstorlekKort.length, 8);
+    assert.deepEqual(rum.rattstorlekKort.map((k) => k.falt), ['loneadminRightsizing', ...Array(6).fill('saasFinanceRightsizing'), 'adobeRightsizing']);
+    assert.deepEqual(rum.rattstorlekKort.slice(1, 7).map((k) => k.annualImpact), [5400, 4800, 4200, 3600, 2400, 1200]);
     assert.match(rum.rattstorlekKort[0].metricText, /första året/);
   });
 
