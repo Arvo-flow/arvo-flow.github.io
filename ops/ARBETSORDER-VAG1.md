@@ -525,6 +525,18 @@ Var och en byggs i en egen PR, med egen granskning.
     är mode:stub, så ingen kund kan nå den i dag; lagas innan rälsen blir skarp.
   · Kvar till del 2 (bevakningslöftena): fakturavyns e-postgrind lovar att Arvo «sköter varje byte — från uppsägning
     till nytt avtal» och «hela er leverantörsreskontra».
+  · Andra blicken (`ops/GRANSKNING-prisbesked-andra.md`): BLOCKERAR på Q-1 [KUND], infört (spärrformerna strök sanna
+    leverantörsmeningar i modellens text). Lagat 22 dec enligt byggregeln: formerna ur `LOFTEN_UTAN_MEKANISM`, KM-19
+    skannar vår kod med en egen lista och har ett motprov för leverantörsmeningarna (körplanen, Fable-underlaget).
+    Q-2 [VAKT] (andra ordföljder, «inga avgifter») delvis: «tjänar bara pengar när» fälls nu; resten kvar.
+  · **Egna punkter, förexisterande [KUND] (andra blicken på prisbeskedet):**
+    - Q-3: fakturavyns «Hur vi räknar» visar «Arvos arvode −X kr/år», ett årligt arvode, där registret säger engångsavgift.
+    - Q-4: /bias heter «Ett erbjudande. Inga val» och nämner bara bytesarvodet; Arvo Intelligence för 1 995 kr/mån står
+      inte på sidan.
+    - Q-5: founding member-mejlet lovar «ingen success-fee, inga avgifter» i sex månader; ingen knapp når formuläret,
+      men endpointen tar emot vilket anrop som helst.
+    - Q-6: villkorens §3.1 säger «realiserad besparing», §1.2 och startsidans FAQ räknar på skillnaden mellan avtalen,
+      och arvodeskörningen räknar på den beräknade besparingen (P-5). En fråga om affärsmodellen (A-3), inte om ord.
 - **Skrivbordsstudien 18 dec (källor i sessionen):** det som svider för småbolag är villkor, bindning och överraskningar
   (PTS 27 aug 2026 om fulsälj; Tele2:s smyghöjning av företagspriser, Realtid 30 sep 2026; Fortnox-höjningar som
   väcker ilska), och kostnaden är ofta okänd (Riksbanken 2025: var tredje kan inte uppskatta sina betalkostnader).

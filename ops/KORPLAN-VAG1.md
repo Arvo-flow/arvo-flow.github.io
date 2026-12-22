@@ -14,6 +14,14 @@
 Byggaren skriver om det här blocket vid varje kontrollpunkt (rutinen, avsnitt 5). En session som
 startar om läser blocket först.
 
+- **Underlag för ett kort Fable-pass, prisbeskedets spärr (Fable kunde inte anropas 22 dec, kontots kvot slut; utlösare
+  4: två fällda granskningsvarv i rad, `ops/GRANSKNING-prisbesked-forsta.md` och `-andra.md`):** *Problemet:* Q-1
+  [KUND], infört: de två nya prisformerna låg i `LOFTEN_UTAN_MEKANISM`, som också filtrerar modellens text
+  (`kundensMotivering`, `kundensSteg`), och strök sanna leverantörsmeningar («Zettle tar ingen fast avgift»). *Alternativen:*
+  A egen lista som bara skannar vår kod; B subjektkrav i mönstren; C ta bort mönstren. *Verkställt i väntan på svaret,
+  enligt byggregeln (strykning):* mönstren är borttagna ur listan, så filtret är mains; KM-19 skannar vår egen kod
+  (kundytorna och villkoren) med en egen lista i testet, och ett motprov kräver att modellens leverantörsmeningar står
+  kvar. *Frågan till Fable:* håller det, eller ska formerna leva i registret som en egen lista (A)?
 - **Underlag för ett kort Fable-pass, hårdvarujusteringen (Fable kunde inte anropas 25 nov, kontots kvot slut; eskaleringsregeln,
   utlösare 2: sömmen i api/test-invoice.mjs):** *Problemet:* `computeHardwareAdjustment` (lib/hardware-installments.js)
   räknar en egen, tredje besparing, `(annualCost − avbetalning) − responseSuggested`, som i fakturavyn ersätter svarets

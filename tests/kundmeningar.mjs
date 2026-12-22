@@ -363,25 +363,49 @@ describe('KM · kundmeningsregistret', () => {
 });
 
 // ── KM-19 · ETT PRISBESKED (löftessaneringen 18 dec, Fables gränssnittsanalys F2.1) ──────────────────────────
-// Arvodet beskrevs på elva sätt och flera ytor sa «inga fasta avgifter» bredvid 1 995 kr/mån. Formerna fälls nu av
-// KM-05 i varje kundyta; här prövas att spärren känner igen dem, att registrets egna meningar får stå, att spegeln
-// följer registret och att villkoren (som KM-05 undantar) inte säger något annat om pengarna.
+// Arvodet beskrevs på elva sätt och flera ytor sa «inga fasta avgifter» bredvid 1 995 kr/mån. Formerna fälls här i vår
+// EGEN kod, i samma kundytor som KM-05 skannar och dessutom i villkoren. De ligger med flit inte i LOFTEN_UTAN_MEKANISM:
+// den listan filtrerar också modellens text, och där strök formerna sanna meningar om leverantörer («Zettle tar ingen
+// fast avgift», Q-1, andra blicken på prisbeskedet). Motprovet nedan kräver att de meningarna står kvar.
+const PRISFORMER = [
+  /syns i (era|dina)\s+(egna\s+)?böcker|pengarna\s+(har\s+)?landat|besparing\s+som\s+(har\s+)?landat|första faktura\w*\s+från den nya leverantören|nya avtalet (har\s+)?börjat gälla|efter genomfört byte|kontrakterad\w* (besparing|priser)/i,
+  /inga fasta avgifter|ingen fast avgift|(vår|arvos) enda intäkt|tjänar (bara )?pengar bara när (ni|du)|tjänar bara pengar när (ni|du)|utan kostnad tills (ni|du) spar/i,
+];
+const arPrisform = (t) => PRISFORMER.some((re) => re.test(t));
 describe('KM-19 · prisbeskedet', () => {
-  const falls = (t) => LOFTEN_UTAN_MEKANISM.some(({ monster }) => monster.test(t));
-  test('KM-19 · de gamla arvodesbeskeden fälls, registrets egna står, spegeln följer, villkoren säger samma sak', () => {
+  test('KM-19 · formerna känns igen, registrets meningar och leverantörsmeningar står, spegeln följer', () => {
     for (const t of ['faktureras när den syns i era böcker', 'vi tar betalt först när pengarna landat',
       'efter din första faktura från den nya leverantören', 'först när det nya avtalet börjat gälla',
       'fakturerat 3 mån efter genomfört byte', '20 % av den kontrakterade besparingen', 'Inga fasta avgifter.',
-      'Vår enda intäkt är er besparing.', 'Vi tjänar pengar bara när ni sparar', 'Vi tar ingen fast avgift.',
-      '20 % av kontrakterad besparing', 'Vår fee baseras på kontrakterade priser', 'utan kostnad tills ni sparar']) assert.ok(falls(t), t);
-    for (const t of [ANSVARSGRANS.arvode, PRISBESKED.arvodeKort, PRISBESKED.neutralitet]) assert.ok(!falls(t), `registret: ${t}`);
+      'Vår enda intäkt är er besparing.', 'Vi tjänar pengar bara när ni sparar', 'Vi tjänar bara pengar när du sparar',
+      'Vi tar ingen fast avgift.', '20 % av kontrakterad besparing', 'Vår fee baseras på kontrakterade priser',
+      'utan kostnad tills ni sparar']) assert.ok(arPrisform(t), t);
+    for (const t of [ANSVARSGRANS.arvode, PRISBESKED.arvodeKort, PRISBESKED.neutralitet]) assert.ok(!arPrisform(t), `registret: ${t}`);
     assert.deepEqual(PRISBESKED_TEXT, PRISBESKED, 'prisbeskedets spegel har glidit isär');
-    const villkor = utanKommentarer(las('src/pages/Villkor/index.js'));
-    const pris = LOFTEN_UTAN_MEKANISM.filter(({ skal }) => /PRISBESKED/.test(skal));
-    assert.equal(pris.length, 2, 'premissen: prisbeskedets två former finns i spärren');
-    const fel = villkor.split('\n').filter((l) => pris.some(({ monster }) => monster.test(l)));
-    assert.deepEqual(fel, [], 'villkoren säger något annat om arvodet eller avgifterna än registret');
-    assert.match(villkor, /3 månader\s+efter att det nya avtalet aktiverats/, 'villkorens 3.2 bär registrets tidpunkt');
+    // Motprov (Q-1): modellens sanna meningar om en leverantör står kvar i kundens motivering.
+    for (const m of ['Zettle tar ingen fast avgift för terminalen.', 'Efter genomfört byte betalar ni 299 kr i månaden hos Telia.',
+      'Raderna ligger över era kontrakterade priser.']) {
+      assert.equal(kundensMotivering(m).text, m, `modellens leverantörsmening ströks: ${m}`);
+    }
+  });
+
+  test('KM-19 · ingen av vår egen kod i kundytorna eller villkoren bär ett annat pris- eller arvodesbesked', () => {
+    const app = las('src/ArvoFlow.js');
+    const routade = [...app.matchAll(/^import \w+ from '\.\/pages\/([\w-]+)';/gm)].map((m) => `src/pages/${m[1]}`);
+    const filer = [];
+    const ga = (d) => { for (const n of readdirSync(join(ROT, d))) { if (n === 'node_modules' || n.startsWith('.')) continue;
+      const p = `${d}/${n}`; if (statSync(join(ROT, p)).isDirectory()) ga(p); else if (/\.m?js$/.test(n)) filer.push(p); } };
+    for (const d of ['api', 'lib', 'agents', 'src/components', 'src/lib', 'src/utils', ...routade]) ga(d);
+    assert.ok(filer.includes('src/pages/Villkor/index.js'), 'premissen: villkoren skannas');
+    assert.ok(filer.length > 200, `skanningen hittade bara ${filer.length} filer`);
+    const REGISTREN = new Set(['lib/kundmeningar.js', 'src/lib/loften.js', 'lib/kundytor.js']);
+    const traffar = [];
+    for (const f of filer) {
+      if (REGISTREN.has(f)) continue;
+      utanKommentarer(las(f)).split('\n').forEach((l, i) => { if (arPrisform(l)) traffar.push(`${f}:${i + 1} «${l.trim().slice(0, 80)}»`); });
+    }
+    assert.deepEqual(traffar, [], 'ett pris- eller arvodesbesked säger något annat än registret');
+    assert.match(utanKommentarer(las('src/pages/Villkor/index.js')), /3 månader\s+efter att det nya avtalet aktiverats/,
+      'villkorens 3.2 bär registrets tidpunkt');
   });
 });
-
