@@ -502,6 +502,59 @@ Var och en byggs i en egen PR, med egen granskning.
   för `fetch` (tests/fakturakedjan/kor.mjs). Kundbeteendet är oförändrat: med en färsk kurs går fallet till
   granskning också på main.
 
+- **Löftessaneringen, del 1: prisbeskedet (CTO-beslutet 18 dec, punkt 1).** Inventeringen 18 dec (Fables 29 löftesfynd
+  mot 514619f9): alla 29 står kvar, 27 fullt och 2 delvis. Arvodets tidpunkt beskrevs på elva sätt, två av dem i samma
+  villkorsfil (§1.3 «efter Kundens första faktura från den nya leverantören» mot §3.2 «3 månader efter att det nya
+  avtalet aktiverats»), och fem ytor sa «inga fasta avgifter» eller «vår enda intäkt är er besparing» bredvid Arvo
+  Intelligence för 1 995 kr/mån. Nu ett besked: `ANSVARSGRANS.arvode` och de korta formerna i `PRISBESKED`
+  (lib/kundmeningar.js, speglad i src/lib/loften.js); KM-05 fäller de gamla formerna i varje kundyta och KM-19 i
+  villkoren. Renderingssond `scripts/screenshot-prisbesked.mjs` (startsidan, /bias, /villkor). Kvar till del 2–4:
+  bevakningslöftena, villkorens ombud/BankID/ångerfrist, integritetens radering, Connect, kontaktadresserna
+  (grundaråtgärd: en inkorg på arvoflow.se) och avtalsvarslet som bokförs utan att Resends fel läses (F1.2).
+  · Första blicken (`ops/GRANSKNING-prisbesked-forsta.md`): BLOCKERAR. Lagat enligt byggregeln (strykning) 19 dec:
+    P-1 [KUND, infört] villkorens sammanfattning «Vi tar ingen fast avgift» struken; P-2 «kontrakterad besparing» och
+    «kontrakterade priser» på startsidan bytta mot «första årets besparing» och villkorens §1.2-definition, och min
+    nya ingress «utgår bara på en besparing som faktiskt uppstår» struken (koden räknar på beräknad besparing, P-5);
+    P-3 offertformulärets arvodesrad struken (kategorierna där har inget bytesarvode); P-4 «utan kostnad tills ni
+    sparar» struken; P-6 [KUND, infört] FAQ:ns «vi jämför mot verifierade publika listpriser» (osant för el) ersatt med
+    hänvisningen till «Hur vi räknar». Spärren och sondens lista känner nu igen formerna (P-9). P-7 (en form bruten
+    över en radbrytning) och P-8 (ytornas egna kopior av tidpunkten följer inte registret) är [VAKT], kvar.
+  · **Egen punkt, förexisterande [KUND] (P-5):** arvodeskörningen köar arvodet 90 dygn efter att ansökan lämnats in
+    (`APPLIED_NEW`), inte tre månader efter att det nya avtalet aktiverats som villkorens §3.2 och registret säger, och
+    räknar på den beräknade besparingen. Ett byte som aldrig aktiveras köas också (avläst av granskaren). Bytesrälsen
+    är mode:stub, så ingen kund kan nå den i dag; lagas innan rälsen blir skarp.
+  · Kvar till del 2 (bevakningslöftena): fakturavyns e-postgrind lovar att Arvo «sköter varje byte — från uppsägning
+    till nytt avtal» och «hela er leverantörsreskontra».
+  · Andra blicken (`ops/GRANSKNING-prisbesked-andra.md`): BLOCKERAR på Q-1 [KUND], infört (spärrformerna strök sanna
+    leverantörsmeningar i modellens text). Lagat 22 dec enligt byggregeln: formerna ur `LOFTEN_UTAN_MEKANISM`, KM-19
+    skannar vår kod med en egen lista och har ett motprov för leverantörsmeningarna (körplanen, Fable-underlaget).
+    Q-2 [VAKT] (andra ordföljder, «inga avgifter») delvis: «tjänar bara pengar när» fälls nu; resten kvar.
+  · **Egna punkter, förexisterande [KUND] (andra blicken på prisbeskedet):**
+    - Q-3: fakturavyns «Hur vi räknar» visar «Arvos arvode −X kr/år», ett årligt arvode, där registret säger engångsavgift.
+    - Q-4: /bias heter «Ett erbjudande. Inga val» och nämner bara bytesarvodet; Arvo Intelligence för 1 995 kr/mån står
+      inte på sidan.
+    - Q-5: founding member-mejlet lovar «ingen success-fee, inga avgifter» i sex månader; ingen knapp når formuläret,
+      men endpointen tar emot vilket anrop som helst.
+    - Q-6: villkorens §3.1 säger «realiserad besparing», §1.2 och startsidans FAQ räknar på skillnaden mellan avtalen,
+      och arvodeskörningen räknar på den beräknade besparingen (P-5). En fråga om affärsmodellen (A-3), inte om ord.
+  · Tredje blicken (`ops/GRANSKNING-prisbesked-tredje.md`, 79ef337c): **MERGAS**. Modellfiltret är identiskt med mains
+    (27 av 27 former, 17 meningar samma utfall), Q-1 lagad, P-1/P-3/P-4/P-6 fortfarande strukna.
+  · **Egna punkter ur tredje blicken, nästa PR (del 1b, går före annat arbete enligt 22 okt):**
+    - R-1 [KUND], förexisterande inom syftet: /intelligence:217 och /aktivera:171 säger «Ni behåller 80% av allt vi
+      sparar er», och bytesrutan i fakturavyn «Arvo tar 20 % av det» (TestaFaktura:2729). Registret säger 20 % av första
+      årets besparing, en gång. Byggs ihop med Q-3, Q-4 och Q-5.
+    - R-3 [VAKT]: KM-19 hoppar över registerfilerna, så en gammal form i `ANSVARSGRANS` eller `PRISBESKED` själva släpps;
+      och en omskriven import (`./pages/Landing/index.js`) tar sidan ur skanningen utan att något fäller.
+    - R-4 [KUND], förexisterande: villkoren kallar sig «hela avtalet» men säger att Intelligence «avtalas separat».
+      Hör till villkorens omskrivning (del 3).
+    - R-5 [VAKT]: raden ovan om del 1 säger att KM-05 fäller de gamla formerna; efter 79ef337c gör bara KM-19 det.
+    - R-2 [VAKT]: modellfiltrets paritet med main bärs av tre meningar i KM-19; sex återinlagda former fällde inget.
+- **Skrivbordsstudien 18 dec (källor i sessionen):** det som svider för småbolag är villkor, bindning och överraskningar
+  (PTS 27 aug 2026 om fulsälj; Tele2:s smyghöjning av företagspriser, Realtid 30 sep 2026; Fortnox-höjningar som
+  väcker ilska), och kostnaden är ofta okänd (Riksbanken 2025: var tredje kan inte uppskatta sina betalkostnader).
+  Byrån är kanalen som finns (58 % lägger ut bokföringen, Wolters Kluwer/Ipsos mars 2026). Betalningsvilja för ett
+  arvode på besparing: okänd. Underlag för kundsamtalen när de blir av.
+
 ## Steg b, avläst underlag (22 okt)
 
 `probe-undersokning` (39760703487, main 25682b28): 46 rader i `supplier_prices` står som aktuella,

@@ -18,6 +18,12 @@ export const LOFTEN_TEXT = {
 /** Enheten för varje kohorttal — speglar KOHORT_ENHET (KM-07). Talen räknar avsändare, aldrig bolag. */
 export const KOHORT_ENHET = 'avsändare';
 
+/** Speglar PRISBESKED i lib/kundmeningar.js (KM-19). */
+export const PRISBESKED_TEXT = {
+  arvodeKort: '20 % av första årets besparing, som en engångsavgift tre månader efter att det nya avtalet aktiverats',
+  neutralitet: 'Vi tar bara betalt av er, aldrig av leverantörer: ingen provision, ingen partneravgift.',
+};
+
 export const ANSVARSGRANS_TEXT = {
   inteOmbud: 'Arvo säger inte upp, tecknar eller ändrar några avtal åt er, och beställningen ger oss ingen fullmakt att göra det.',
   niAgerar: 'Uppsägning och nyteckning gör ni själva, direkt med leverantörerna — när och om ni vill.',
