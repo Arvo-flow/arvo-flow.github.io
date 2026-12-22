@@ -49,7 +49,8 @@ describe('BL · prisbaslinjen', () => {
     // Andra blicken på uppföljningen efter PR #85 (K-3): Adobe-kontrollen deklarerade en väg som aldrig
     // löste, eftersom saas-creative saknar source på kategorinivå. Inget test frågade.
     const deklarerade = PRICE_CHECKS.flatMap((s) => s.checks.filter((k) => k.bokfort).map((k) => [s, k]));
-    assert.ok(deklarerade.length >= 10, `bara ${deklarerade.length} deklarerade vägar hittades`);
+    // Exakt, inte «minst»: en väg som tappas ska synas. 9 sedan 22 dec, då /29/ ströks (den kunde inte falla).
+    assert.equal(deklarerade.length, 9, 'antalet deklarerade vägar ändrades');
     for (const [s, k] of deklarerade) {
       const b = bokfortPris(k.bokfort);
       assert.ok(b, `${s.supplier} · ${k.name}: vägen ${k.bokfort.join('.')} löser inte`);

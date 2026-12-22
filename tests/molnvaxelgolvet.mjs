@@ -127,7 +127,7 @@ describe('MOLNVÄXELGOLVET · golvet håller, jämförelsen gör det inte', () =
   test('MG-05 · MOTPROVET: tystnaden är riktad, inte allmän', () => {
     // En vakt som är grön för att ALLT är tyst vaktar ingenting. Kategorier vars jämförelse
     // faktiskt håller ska fortfarande bära sitt ankare.
-    for (const k of ['mobil', 'saas-productivity', 'loneadmin']) {
+    for (const k of ['mobil', 'saas-productivity']) {
       assert.ok(BRANCH_ANCHOR_UNIT[k], `${k} ska ligga kvar i allowlistan`);
       const b = getPublicListBenchmark({ category: k, employees: 10 });
       assert.ok(b && b.median > 0, `${k} ska fortfarande ge ett golv`);

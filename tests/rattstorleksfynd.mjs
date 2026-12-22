@@ -32,15 +32,15 @@ function fejkDb() {
   return db;
 }
 const RAD = { fingerprint: 'fp', pdfHash: 'ph', route: 'auto',
-  extracted: { supplier: 'Fortnox', annualCost: 8520 }, categorized: { category: 'saas-finance' } };
-const FORTNOX = saasFinanceRightsizing([{ description: 'Fortnox Paket Stor', amount: 710 }]);
+  extracted: { supplier: 'Spiris', annualCost: 6588 }, categorized: { category: 'saas-finance' } };
+const SPIRIS = saasFinanceRightsizing([{ description: 'Spiris Skala', amount: 549 }]);
 
 describe('RS · rätt-storleksfyndet lagras och når rummet', () => {
   test('RS-01 · valet läser samma register som fakturavyns rubrik, och prosan lagras inte', () => {
-    assert.ok(FORTNOX, 'fixturen gav inget fynd — motprovet saknas');
-    const v = valjRattstorlek({ saasFinanceRightsizing: FORTNOX });
+    assert.ok(SPIRIS, 'fixturen gav inget fynd — motprovet saknas');
+    const v = valjRattstorlek({ saasFinanceRightsizing: SPIRIS });
     assert.equal(v.falt, 'saasFinanceRightsizing');
-    assert.equal(v.annualSaving, FORTNOX.annualSaving);
+    assert.equal(v.annualSaving, SPIRIS.annualSaving);
     assert.equal(v.reviewPrompt, undefined, 'prosan skrivs vid läsning — en lagrad mening fryser copyn');
     assert.equal(valjRattstorlek({}), null);
     assert.equal(valjRattstorlek(null), null);
@@ -54,10 +54,10 @@ describe('RS · rätt-storleksfyndet lagras och når rummet', () => {
   });
 
   test('RS-03 · kortet kallar listpriset listpris — aldrig kundens pris', () => {
-    const k = rattstorleksKort(valjRattstorlek({ saasFinanceRightsizing: FORTNOX }));
-    assert.equal(k.annualImpact, FORTNOX.annualSaving);
-    assert.match(k.text, /listpris 710 kr\/mån/);
-    assert.match(k.text, /Fortnox publika listpris/, 'genitiv på s-namn tar ingen ändelse');
+    const k = rattstorleksKort(valjRattstorlek({ saasFinanceRightsizing: SPIRIS }));
+    assert.equal(k.annualImpact, SPIRIS.annualSaving);
+    assert.match(k.text, /listpris 549 kr\/mån/);
+    assert.match(k.text, /Spiris publika listpris/, 'genitiv på s-namn tar ingen ändelse');
     assert.doesNotMatch(k.text, /Ni betalar/, 'saas-finance-talet är ett listpris, inte kundens pris');
     const m = rattstorleksKort(valjRattstorlek({ m365Rightsizing: m365Rightsizing('e5', 25) }));
     assert.match(m.text, /listpris 641,18/);
@@ -69,11 +69,17 @@ describe('RS · rätt-storleksfyndet lagras och når rummet', () => {
     assert.equal(rattstorleksKort({ falt: 'okantFalt', annualSaving: 5 }), null);
     assert.equal(rattstorleksKort({ falt: 'saasFinanceRightsizing', annualSaving: 5 }), null);
     assert.equal(rattstorleksKort(null), null);
-    const la = { falt: 'loneadminRightsizing', headcount: 8, perEmployeeLabel: '60,00',
-      floorPerEmployeeLabel: '49,88', annualSaving: 972, aboveFloor: true, alreadyFortnox: false };
-    assert.ok(rattstorleksKort(la), 'motprovet: löneadmin över golvet ÄR ett fynd');
-    assert.match(rattstorleksKort(la).text, /Ni betalar 60,00 kr\/anställd/, 'löneadminens tal är kundens eget');
-    assert.equal(rattstorleksKort({ ...la, aboveFloor: false }), null);
+    // Löneadmin räknas om vid LÄSNING mot dagens bok: golvet och årstalet i raden är de från analysdagen (199 + 25×20).
+    const la = { falt: 'loneadminRightsizing', headcount: 20, currentTotalMonthly: 1200, perEmployeeLabel: '60,00',
+      floorPerEmployeeLabel: '34,95', annualSaving: 6012, aboveFloor: true, alreadyFortnox: false };
+    const lk = rattstorleksKort(la);
+    assert.equal(lk.metricText, '4\u00a0344 kr första året', 'kortet bär det lagrade årstalet, räknat på ett listpris som inte gäller');
+    assert.equal(lk.annualImpact, undefined, 'annualImpact skrivs «kr/år», och skillnaden gäller det första året (K-3)');
+    assert.match(lk.text, /Ni betalar 60,00 kr\/anställd/, 'löneadminens tal är kundens eget');
+    assert.match(lk.text, /Fortnox Lön med Fortnox Access kostar enligt publikt listpris 41,90 kr\/anställd\/mån det första året/);
+    // Över det gamla golvet men inte över dagens: fyndet finns inte längre.
+    assert.equal(rattstorleksKort({ ...la, currentTotalMonthly: 800, annualSaving: 1212 }), null);
+    assert.equal(rattstorleksKort({ ...la, currentTotalMonthly: undefined }), null);
     assert.equal(rattstorleksKort({ ...la, alreadyFortnox: true }), null);
     // Adobe utan licensantal: skillnaden per licens, aldrig ett påhittat årstal.
     const ad = rattstorleksKort({ falt: 'adobeRightsizing', currentLabel: 'Alla program', currentMonthlyLabel: '746,00',
@@ -85,10 +91,10 @@ describe('RS · rätt-storleksfyndet lagras och når rummet', () => {
 
   test('RS-05 · storeAnalysis skriver fyndet i en egen sats', async () => {
     const db = fejkDb();
-    await storeAnalysis({ ...RAD, db, recommendation: { saasFinanceRightsizing: FORTNOX } });
+    await storeAnalysis({ ...RAD, db, recommendation: { saasFinanceRightsizing: SPIRIS } });
     const s = db.satser.find((x) => /SET rattstorlek_json/.test(x.sql));
     assert.ok(s, 'fyndet skrivs inte');
-    assert.equal(JSON.parse(s.vals[0]).annualSaving, FORTNOX.annualSaving);
+    assert.equal(JSON.parse(s.vals[0]).annualSaving, SPIRIS.annualSaving);
   });
 
   test('RS-06 · en körning UTAN fynd skriver NULL — det gamla fyndet får inte stå kvar', async () => {
@@ -122,7 +128,16 @@ describe('RS · rätt-storleksfyndet lagras och når rummet', () => {
     assert.match(rum, /const roomRattstorlek = rum\?\.rattstorlekKort/);
     const dom = rum.slice(rum.indexOf('const DOMTEXT = {'), rum.indexOf('const verdictWork = '));
     assert.ok(dom.length > 200, 'domens utsnitt är tomt — ankaret flyttade');
-    assert.match(dom, /nivaer > 0/, 'domen frågar inte rätt-storleksfynden');
+    assert.match(rum, /const nivaMening = nivaer > 0/);
+    assert.ok((dom.match(/\{nivaMening/g) ?? []).length >= 4, 'domen frågar inte rätt-storleksfynden');
+    // Meningen gäller fyra sorters kort. Tre jämför listpris med listpris och läser aldrig vad kunden betalar, så varje
+    // ord som ställer alternativet mot kundens pris är falskt för en kund med rabatt: «ett lägre listpris» (T-3) och
+    // «ett billigare alternativ» (U-1). Meningen låses ordagrant.
+    const mening = rum.slice(rum.indexOf('const nivaMening'), rum.indexOf('const jamforde')).replace(/\s+/g, ' ');
+    assert.ok(mening.includes("? <> För <b>{nivaer} {plural(nivaer, 'avtal', 'avtal')}</b> visar {nivaer === 1 ? 'kortet' : 'korten'} ovan ett "
+      + 'alternativ och dess publika listpris. Det gäller om er användning ryms där. Det är ert beslut, inte vårt antagande.</> : null;'), mening);
+    // Två leverantörer kan ge samma rubrik. Med rubriken som nyckel låg ett gammalt kort kvar när rummet fylldes på (U-3).
+    assert.match(rum, /roomRattstorlek\.map\(\(f, i\) => \(\s*<FindingCard key=\{i\}/);
   });
 
   test('RS-08 · migreringen, läkningen och läsvägarna bär kolumnen', () => {

@@ -12,7 +12,7 @@
 //                  eget listpris»; innehavet säger «1 mottagen, inte prissatt», aldrig «1 prissatt»
 //   mobil + byte → en mobilrad lagrad med byte till 269-planen (C1-1): inget «% mer», inget «Ni behåller»,
 //                  ingen bytesrekommendation, ingen poäng och inget tal per abonnemang
-//   mobil + lön  → 100 abonnemang och en lönerad (C1-2): «Ingen samlad poäng», «kan inte bedöma alla» och
+//   mobil + E3   → 100 abonnemang och en E3-rad till listpris (C1-2): «Ingen samlad poäng», «kan inte bedöma alla» och
 //                  «1 av 2 fakturor prissatta»; aldrig «Allt är under kontroll», «Era priser står sig»
 //                  eller «Bättre än listpris»
 //   mobil + bredbandsbyte → bytet prissatt, aldrig «0 av N fakturor», «Vägde 0» eller «inget verifierat
@@ -28,7 +28,8 @@
 //   motprov      → IT-8821 (två nivåer) SKA behålla sitt byte (D1-1) och visa sitt tal per användare (Z-2:
 //                  sonden kan se ett tal per enhet); en M365-rad med E3 i radtexten SKA
 //                  få «Listpris för er nivå» och ett avstånd, ett
-//                  rum med löneadministration SKA få Marknadsankaret och en poäng, och en M365-rad med
+//                  rum vars ankare släppts ur nivåspärren SKA få Marknadsankaret och en poäng (sedan 22 dec når
+//                  ingen kategori kortet i produktion: lönehanteringen ströks ur listan, BA-12), och en M365-rad med
 //                  byte SKA få bytet
 // BLIND: nätverket är stubbat; att servern skickar raderna så bevisar MS-01 och SVK, inte sonden.
 //
@@ -62,9 +63,8 @@ const RUM = {
   mobil: await rumSvar([rad(1, 'Tele2', 'mobil', 349 * 12 * 10, 10)]),
   m365: await rumSvar([rad(2, 'Microsoft', 'saas-productivity', 500 * 12 * 10, 10,
     [{ description: 'Microsoft 365 E3', type: 'recurring_subscription', quantity: 10, unitPrice: 500, amount: 5000 }])]),
-  lon: await rumSvar([rad(3, 'Fortnox', 'loneadmin', 6000, 10)]),
   mobilByte: await rumSvar([rad(4, 'Tele2', 'mobil', 349 * 12 * 10, 10, [], 269 * 12 * 10)]),
-  mobilLon: await rumSvar([rad(5, 'Tele2', 'mobil', 349 * 12 * 100, 100), rad(6, 'Fortnox', 'loneadmin', 5000, 10)]),
+  mobilLon: await rumSvar([rad(5, 'Tele2', 'mobil', 349 * 12 * 100, 100), rad(6, 'Microsoft', 'saas-productivity', 416.77 * 12 * 10, 10, E3(416.77))]),
   m365Byte: await rumSvar([rad(7, 'Microsoft', 'saas-productivity', 600 * 12 * 10, 10, E3(600), 416.77 * 12 * 10)]),
   mobilBredband: await rumSvar([rad(8, 'Tele2', 'mobil', 349 * 12 * 10, 10), rad(9, 'Telia', 'bredband', 599 * 12, 1, [], 399 * 12)]),
   mobilUtanAntalM365: await rumSvar([rad(15, 'Tele2', 'mobil', 349 * 12 * 10, null),
@@ -116,6 +116,7 @@ async function sida(bredd, rum) {
 }
 const text = async (p) => (await p.innerText('body')).replace(/\s+/g, ' ');
 
+const ANKARKORT = { ...RUM.m365, branchAnchors: { 'saas-productivity': { ...RUM.m365.branchAnchors['saas-productivity'], kraverBekraftadNiva: false } } };
 for (const [bredd, namn] of [[390, 'mobil'], [1600, 'desktop']]) {
   let p = await sida(bredd, RUM.mobil);
   let t = await text(p);
@@ -134,10 +135,10 @@ for (const [bredd, namn] of [[390, 'mobil'], [1600, 'desktop']]) {
   if (!/Den jämförelsen kommer/.test(t)) fel(`motprov: M365 med nivå saknar «Den jämförelsen kommer» (${namn})`);
   await p.screenshot({ path: `${UT}/m365-${namn}.png`, fullPage: true }); await p.close();
 
-  p = await sida(bredd, RUM.lon);
+  p = await sida(bredd, ANKARKORT);
   t = await text(p);
-  if (!/Marknadsankaret/i.test(t)) fel(`motprov: rummet med löneadministration saknar Marknadsankaret (${namn}) — kontrollen mäter ingenting`);
-  if (!/Arvo Score .{0,40}?\d{1,3} ?\/ ?100/i.test(t)) fel(`motprov: rummet med löneadministration saknar en poäng (${namn})`);
+  if (!/Marknadsankaret/i.test(t)) fel(`motprov: rummet med ett släppt ankare saknar Marknadsankaret (${namn}) — kontrollen mäter ingenting`);
+  if (!/Arvo Score .{0,40}?\d{1,3} ?\/ ?100/i.test(t)) fel(`motprov: M365 med nivå saknar en poäng (${namn})`);
   await p.close();
 
   // C1-1: en mobilrad lagrad med byte. Etiketterna är versaler i DOM:en, därav /i.
@@ -153,10 +154,10 @@ for (const [bredd, namn] of [[390, 'mobil'], [1600, 'desktop']]) {
   p = await sida(bredd, RUM.mobilLon);
   t = await text(p);
   for (const re of [/Ingen samlad poäng/i, /1 av 2 fakturor prissatta/i, /kan inte bedöma allt ni betalar/i])
-    if (!re.test(t)) fel(`mobil + lön saknar ${re} (${namn})`);
+    if (!re.test(t)) fel(`mobil + E3 saknar ${re} (${namn})`);
   for (const re of [/Allt är under kontroll/i, /Era priser står sig/i, /Bättre än listpris/i, /Lugnet att ni ligger rätt/i,
     /Arvo Score .{0,40}?\d{1,3} ?\/ ?100/i, /inget verifierat jämförelsepris/i, /kunde inte mätas/i])
-    if (re.test(t)) fel(`mobil + lön säger ${re} (${namn})`);
+    if (re.test(t)) fel(`mobil + E3 säger ${re} (${namn})`);
   await p.screenshot({ path: `${UT}/mobil-lon-${namn}.png`, fullPage: true }); await p.close();
 
   // D1-2: en obekräftad mobilrad och ett bredbandsbyte. Bytet bär domen.

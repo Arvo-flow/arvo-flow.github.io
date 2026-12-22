@@ -94,6 +94,12 @@ describe('LR · lägesregistret äger läget, ytan äger orden', () => {
     assert.equal(fakturaLage({ categorized: { category: 'uncategorized' } }).rubrik, 'kategori_omatt');
     assert.equal(fakturaLage({ recommendation: { m365Rightsizing: {} }, categorized: { category: 'saas-productivity' } },
       { rattstorlekFalt: RATTSTORLEK_FALT }).rubrik, 'inget_byte_med_nivasankning');
+    // K-1: lönekortet jämför med ett annat system, också när kunden ligger under priset. Rubriken sa «ni ligger på en
+    // nivå som har en billigare nivå under sig hos er nuvarande» på varje lönefaktura.
+    const lon = fakturaLage({ recommendation: { loneadminRightsizing: { aboveFloor: false } }, categorized: { category: 'loneadmin' } },
+      { rattstorlekFalt: RATTSTORLEK_FALT });
+    assert.equal(lon.rubrik, 'lonejamforelse');
+    assert.match(VY, /_lage\?\.rubrik === 'lonejamforelse' \? \(\s*<>\s*<strong>\{ANALYSRUBRIKER\.lonejamforelse\.rubrik\}/);
     // Vyn läser läget och skickar API:ts poäng — aldrig gaugens ritvärde — till aktiveringsmejlet.
     assert.match(VY, /diagScore:\s+result\?\.lage\?\.score \?\? null/);
     assert.match(VY, /diagLabel:\s+result\?\.lage\?\.etikett \?\? null/);
@@ -115,10 +121,59 @@ describe('LR · lägesregistret äger läget, ytan äger orden', () => {
     assert.equal(bra.lage, 'lugn_battre');
     assert.equal(bra.berom, true);
     // Korten och antalet kommer ur samma lista.
-    const kort = rumLage({ analyses: [rad({ category: 'saas-finance', rattstorlek_json: { falt: 'saasFinanceRightsizing', vendor: 'Fortnox', currentPaket: 'Stor', currentMonthly: 710, targetPaket: 'Mellan', targetMonthly: 490, annualSaving: 2640 } })],
+    const kort = rumLage({ analyses: [rad({ category: 'saas-finance', rattstorlek_json: { falt: 'saasFinanceRightsizing', vendor: 'Spiris', currentPaket: 'Skala', currentMonthly: 549, targetPaket: 'Driva', targetMonthly: 349, annualSaving: 2400 } })],
       rattstorlekKort: rattstorleksKort });
     assert.equal(kort.nivaer, 1);
-    assert.equal(kort.rattstorlekKort[0].annualImpact, 2640);
+    assert.equal(kort.rattstorlekKort[0].annualImpact, 2400);
+    // Ett lönekort vars rad saknar poäng: «Era priser står sig» över de andra raderna hade sagt emot kortet.
+    const lonrad = rad({ id: 3, supplier: 'Hogia', normalized_supplier: 'Hogia', category: 'loneadmin',
+      rattstorlek_json: { falt: 'loneadminRightsizing', headcount: 20, currentTotalMonthly: 1200, alreadyFortnox: false } });
+    const med = rumLage({ analyses: [rad({ arvoScore: 90, prisunderlag: u(-5) }), lonrad], rattstorlekKort: rattstorleksKort });
+    assert.equal(med.nivaer, 1);
+    assert.equal(med.score, null);
+    assert.equal(med.berom, false);
+    // T-1: samma sak utan kort. Lönefakturan ligger långt över listpris men bär en Fortnox-rad, så kortet uteblir.
+    // Varje rad utan poäng räknas, också i de kategorier rummet aldrig sätter poäng på, och en faktura som väntar
+    // på granskning. Till 22 dec gav var och en av dem poäng 90 och «Allt är under kontroll».
+    const matt = rad({ arvoScore: 90, prisunderlag: u(-5) });
+    const utanKort = { ...lonrad, rattstorlek_json: { ...lonrad.rattstorlek_json, alreadyFortnox: true } };
+    const omatta = [utanKort, ...['molnvaxel', 'bredband', 'el', 'kortterminal', 'saas-finance', 'saas-creative', 'uncategorized']
+      .map((category) => rad({ id: 4, supplier: 'Annan', normalized_supplier: 'Annan', category, annual_cost: 179040 }))];
+    for (const o of omatta) {
+      const rum = rumLage({ analyses: [matt, o], rattstorlekKort: rattstorleksKort });
+      assert.equal(rum.nivaer, 0, o.category);
+      assert.deepEqual([rum.score, rum.standing.satt, rum.lage, rum.berom], [null, false, 'lugn_omatt', false], o.category);
+    }
+    const vantar = rumLage({ analyses: [matt], watched: [{ supplier: 'Annan', reason: 'low_confidence' }] });
+    assert.deepEqual([vantar.score, vantar.berom], [null, false], 'en faktura i granskning är också omätt');
+    // U-2: en kreditnota är ingen kostnad. Den tog bort domen «Ni betalar mer än verifierat listpris» ur rummet.
+    const kredit = [{ supplier: 'Dustin', reasonCode: 'credit_note' }];
+    assert.equal(rumLage({ analyses: [matt], watched: kredit }).score, 90);
+    assert.equal(rumLage({ analyses: [rad({ arvoScore: 15, prisunderlag: u(160) })], watched: kredit }).lage, 'lugn_over_golvet');
+    assert.equal(rumLage({ analyses: [matt], watched: [...kredit, { supplier: 'Annan', reasonCode: 'price_anomaly' }] }).score, null);
+    // Motprovet: två mätta rader och inget som väntar ger poäng och beröm.
+    const allt = rumLage({ analyses: [matt, rad({ id: 5, supplier: 'Annan', normalized_supplier: 'Annan', arvoScore: 90, prisunderlag: u(-5) })] });
+    assert.deepEqual([allt.score, allt.berom], [90, true]);
+  });
+
+  test('LR-10 · rummet visar varje rätt-storlekskort, störst belopp först, och räknar alla', () => {
+    // T-2: korten sorterades på `annualImpact` och kapades vid tre. Lönekortets belopp gäller första året och bärs av
+    // `metricText`, så det största fyndet i rummet (202 104 kr) föll bort.
+    const saas = (id, targetMonthly) => rad({ id, supplier: `S${id}`, normalized_supplier: `S${id}`, category: 'saas-finance', rattstorlek_json: {
+      falt: 'saasFinanceRightsizing', vendor: 'Spiris', currentPaket: 'Skala', currentMonthly: 549, targetPaket: 'Driva', targetMonthly,
+      annualSaving: (549 - targetMonthly) * 12 } });
+    const lon = rad({ id: 9, supplier: 'Visma', normalized_supplier: 'Visma', category: 'loneadmin',
+      rattstorlek_json: { falt: 'loneadminRightsizing', headcount: 100, currentTotalMonthly: 20000, alreadyFortnox: false } });
+    // Adobe utan avläst antal har inget årsbelopp: sist, men med.
+    const adobe = rad({ id: 8, supplier: 'Adobe', normalized_supplier: 'Adobe', category: 'saas-creative', rattstorlek_json: {
+      falt: 'adobeRightsizing', currentLabel: 'Alla program', currentMonthlyLabel: '746,00', targetLabel: 'Ett program',
+      targetMonthlyLabel: '381,00', unit: 'kr/licens/mån', perSeatDeltaLabel: '365,00' } });
+    const rum = rumLage({ analyses: [adobe, ...[449, 249, 349, 149, 199, 99].map((t, i) => saas(i + 1, t)), lon], rattstorlekKort: rattstorleksKort });
+    assert.equal(rum.nivaer, 8);
+    assert.equal(rum.rattstorlekKort.length, 8);
+    assert.deepEqual(rum.rattstorlekKort.map((k) => k.falt), ['loneadminRightsizing', ...Array(6).fill('saasFinanceRightsizing'), 'adobeRightsizing']);
+    assert.deepEqual(rum.rattstorlekKort.slice(1, 7).map((k) => k.annualImpact), [5400, 4800, 4200, 3600, 2400, 1200]);
+    assert.match(rum.rattstorlekKort[0].metricText, /första året/);
   });
 
   test('LR-08 · raden: 1–15 % över golvet är «nära», aldrig «på eller under»; bevakat avtal berömmer inte', () => {

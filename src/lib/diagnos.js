@@ -61,6 +61,13 @@ export const ANALYSRUBRIKER = {
     text: 'Vi hittar inget publikt pris att byta ned till hos en annan leverantör. Däremot ligger '
         + 'ni på en nivå som har en billigare nivå under sig hos er nuvarande — talen står i underlaget.',
   },
+  // Lönefakturan: kortet under jämför med Fortnox listpris, ett annat system. Raden under rubriken säger bara var
+  // jämförelsen står, för kortet kan säga både att skillnad finns och att den inte gör det (K-1).
+  lonejamforelse: {
+    positivtPastaende: false,
+    rubrik: 'Inget byte att rekommendera.',
+    text: 'Jämförelsen med Fortnox publika listpris står nedan.',
+  },
   // En planvalskategori (mobil): priset finns, produkten är okänd. Speglar lib/lagesregister.js PLANVAL_BESKED,
   // låst lika i FV-A9. «Vi hittar inget publikt pris att byta ned till» hade varit falskt här (S1, 11 nov).
   planval: {

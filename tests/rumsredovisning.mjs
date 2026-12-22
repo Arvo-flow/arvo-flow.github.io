@@ -108,6 +108,13 @@ describe('RUMSREDOVISNING · räknare, löften och proveniens', () => {
     }
   });
 
+  test('RR-19 · kvittot om vägda fakturor finns bara när minst en faktura vägts', () => {
+    const i = RUM.indexOf('what: <>Vägde <b>');
+    assert.ok(i > 0, 'kvittot hittades inte');
+    const villkor = [...RUM.slice(0, i).matchAll(/\n    if \(([^\n]+)\) \{/g)].pop()?.[1];
+    assert.equal(villkor, 'counts.prissatta > 0', '«Vägde 0 fakturor» stod under ett lönekort som jämför med listpris');
+  });
+
   test('RR-04 · manifestet räknar inte upp de tysta skälen', () => {
     // Skälen bor i korten, ett per kort. Räknas de upp i introt måste listan hållas i synk med
     // watchedCard — och det gjorde den inte: balansfelet tillkom, introt nämnde det aldrig.
@@ -143,7 +150,7 @@ describe('RUMSREDOVISNING · räknare, löften och proveniens', () => {
     const iVerifierat = rad.indexOf('Verifierat');
     assert.ok(iOmatt > 0 && iVerifierat > iOmatt,
       '«Verifierat» får inte stå i den gren som fångar det omätta');
-    assert.match(rad, /Inte mätt i dag/,
+    assert.match(rad, /omatt\n\s*\? <><span className="pct">Ingen samlad poäng<\/span>/,
       'det omätta läget ska SÄGA något — tystnad är inte fixen (DL-10b:s läxa)');
   });
 

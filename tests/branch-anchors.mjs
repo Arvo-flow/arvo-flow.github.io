@@ -26,7 +26,8 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildBranchAnchors, BRANCH_ANCHOR_UNIT } from '../api/invoice-history.mjs';
+import { buildBranchAnchors, berikaRader, BRANCH_ANCHOR_UNIT } from '../api/invoice-history.mjs';
+import { radMotivering } from '../src/lib/rumstext.js';
 import { BRANCHINDEX } from '../agents/recommender/branchindex.js';
 
 const a = (o) => ({ route: 'auto', industry: 'byraer', employees: 8, annual_cost: 50000, ...o });
@@ -174,22 +175,22 @@ describe('Branschankaret · enhet + källa', () => {
       'datumet ska komma ur exakt den nivå härledningen namnger');
   });
 
-  test('BA-12 · ankarets golv följer kundens egen storlek när avgiften gör det', async () => {
-    // FÅNGAT FÖRE LEVERANS 2026-08-19. loneadmin lades till i enhets-allowlistan så rummet äntligen
-    // kunde visa dess verifierade golv — men getPublicListBenchmark hämtade alltid micro-bucketen.
-    // Ett bolag med tolv anställda hade jämförts mot femmannaföretagets golv (778 kr/anställd/år)
-    // när dess verkliga är 419. Ett tal 86 % för högt, presenterat som "billigaste publicerade pris".
-    // Samma klass som enhetsfelet: rätt sorts tal, fel population.
-    //
-    // Storleksberoendet är ÄKTA här (fast avgift utslagen på fler anställda), till skillnad från ett
-    // listpris. Därför måste ankaret följa kunden — och för listprisbaserade kategorier får det
-    // ALDRIG göra det, annars har vi återinfört den uppfunna spridningen MK-07 tog bort.
-    const litet = await buildBranchAnchors([a({ category: 'loneadmin', annual_cost: 4500, seat_count: 5 })]);
-    const stort = await buildBranchAnchors([a({ category: 'loneadmin', annual_cost: 30000, seat_count: 80 })]);
-    assert.equal(litet.loneadmin.p25, 778, '(199/5 + 25) × 12');
-    assert.equal(stort.loneadmin.p25, 324, '(199/100 + 25) × 12 — mid-bandet');
-    assert.ok(stort.loneadmin.p25 < litet.loneadmin.p25,
-      'den fasta avgiften slås ut på fler anställda — golvet måste sjunka');
+  test('BA-12 · lönehantering mäts inte i rummet: priset följer kundens antal, och boken bär inte det billigaste', async () => {
+    // Raden mättes mot bandets representant (5, 20 eller 100 anställda) och kallades «det billigaste publicerade
+    // priset». 10 anställda à 500 kr/mån blev «19 % mer» i rummet och «inte över listpris» i fakturavyn (K-5), och
+    // samma prislista säljer Enkel lön billigare till små bolag (K-2). Kortet räknar på kundens eget antal.
+    const rader = [a({ category: 'loneadmin', annual_cost: 6000, seat_count: 10 })];
+    const ankare = await buildBranchAnchors(rader);
+    assert.deepEqual(ankare, {});
+    const [r] = berikaRader(rader.map((x) => ({ id: 1, ...x })), ankare);
+    assert.equal(r.prisunderlag, null);
+    assert.equal(r.lage.score, null);
+    assert.equal(r.lage.kod, 'omatt');
+    assert.match(radMotivering(r), /klassad som .*lön.*Vi sätter ingen poäng på priset för den här raden\.$/);
+    // Motprovet: en kategori i listan får sitt ankare och sitt underlag på samma väg.
+    const saas = [a({ category: 'saas-productivity', annual_cost: 20000, seat_count: 10 })];
+    const [b] = berikaRader(saas.map((x) => ({ id: 2, ...x })), await buildBranchAnchors(saas));
+    assert.equal(b.prisunderlag?.perEnhet, 2000);
 
     // Ett LISTPRIS varierar inte med kundens storlek. Skulle det börja göra det är den uppfunna
     // spridningen tillbaka, och då är det här testet det som säger ifrån.

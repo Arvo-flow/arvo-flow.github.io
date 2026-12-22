@@ -618,6 +618,91 @@ Var och en byggs i en egen PR, med egen granskning.
   Byrån är kanalen som finns (58 % lägger ut bokföringen, Wolters Kluwer/Ipsos mars 2026). Betalningsvilja för ett
   arvode på besparing: okänd. Underlag för kundsamtalen när de blir av.
 
+- **Prisboken låg för lågt för Fortnox och Tele2 mobil (22 dec, avläst med `probe-fortnox-priser`, körning
+  51114976856; `verify-sources` röd varje måndag 2 nov–21 dec).** För låga priser i boken överdriver besparingen, så
+  det här gick före löftessaneringen. Två PR:er:
+  · **PR A, Fortnox (byggd 22 dec).**
+    - [KUND] Fortnox Lön: boken sa 199 + 25 kr/anställd. Källan säger 229 + 25, 29 per anställd från 1 januari 2027, och
+      Fortnox Access, en baskostnad som «gäller samtliga kunder» (29 kr/mån för en ny kund det första året, därefter
+      9–199). Vid 20 anställda är det 838 kr/mån, inte 699. En kund som betalar 800 fick «1 212 kr/år» och får nu inget
+      byte (LB-02). Årstalet kallas «det första året», eftersom Access ändras därefter.
+    - [KUND] Paketen Mini–Stor+ såldes till och med 30 nov och gäller bara befintliga kunder. Vi föreslog «gå ner till
+      Mellan», ett paket som inte går att köpa. Fortnox stege är struken, också för lagrade fynd i rummet (FX-01, FX-02).
+    - Rummets lönekort räknas om vid läsning mot dagens bok, så att ett lagrat golv inte visas (RS-04).
+    - `scripts/screenshot-loneadmin.mjs` var en handskriven kopia av kortet med egna priser. Den renderar nu den byggda
+      appen med svaret ur handlern, och motprovet mot mains bygge gav 37 röda kontroller.
+    - **Andra blicken: BLOCKERAR, fem [KUND]** (`ops/GRANSKNING-fortnoxpriser-andra.md`). Talen stämde, meningarna om dem
+      gjorde det inte. Lagat genom strykning:
+      - K-1: rubriken «en nivå att sänka hos er nuvarande» stod på varje lönefaktura. Lönekortet jämför med ett annat
+        system och har en egen rubrik (LR-06).
+      - K-2 och K-5: **lönehantering är struken ur rummets listprisankare.** Rummet mätte mot bandets representant och
+        kallade talet «det billigaste», medan samma prislista säljer Enkel lön billigare till bolag med högst 22 anställda.
+        Rummet säger inget om prisläget; kortet räknar på kundens eget antal (BA-12).
+      - K-3: 41,90 kr är Lön och Access. Båda namnges, och beloppet står som «första året», aldrig «kr/år» (RS-04, LB-03).
+      - K-4: «Ni har redan Fortnox Lön» sades också när raden var en integration. Meningen säger nu vad koden läst.
+      - Rummets mening «Vi har inget verifierat jämförelsepris för det ni själva betalar» ströks i fyra ytor: den stod under
+        kort som jämförde fakturan med ett verifierat listpris. Där står nu att vi inte sätter någon samlad poäng. Löftet
+        «vi hör av oss så snart ett mål går att styrka» försvann ur det omätta läget i samma rad. Kvittot «Vägde 0
+        fakturor» visas inte (RR-19).
+      - V-1 till V-4 lagade: avisering med andra ord, nattkontrollen `/29/` som inte kunde falla, datumet i boken, pillren.
+    - **Tredje blicken: BLOCKERAR, två [KUND] till** (`ops/GRANSKNING-fortnoxpriser-tredje.md`), båda i lagningen:
+      - T-1: rummet sa «Allt är under kontroll. Era priser står sig» över en lönefaktura 283 % över listpris. Samma sak
+        gällde på main för sju kategorier till. Varje rad utan poäng, och varje faktura som väntar på granskning, stoppar
+        nu den samlade poängen (LR-07; beslutet står i KORPLAN).
+      - T-2: lönekortet (202 104 kr) sorterades som 0 och föll för gränsen på tre kort. Alla kort visas, störst först
+        (LR-10).
+      - T-3: «finns ett lägre listpris» heter «finns ett billigare alternativ till publikt listpris»: det är en annan nivå
+        eller ett annat system.
+      - V-1 till V-4: aviseringen läses bara med ett startdatum efter beloppet, och fallen ligger i sviten och i sonden.
+    - **Fjärde blicken: BLOCKERAR, tre [KUND]** (`ops/GRANSKNING-fortnoxpriser-fjarde.md`), lagade genom strykning:
+      - U-1: «ett billigare alternativ» är falskt för en kund med rabatt, eftersom motorerna för Microsoft, Adobe och
+        Spiris aldrig läser kundens pris. Meningen säger nu bara att kortet visar ett alternativ och dess publika
+        listpris, och den är låst ordagrant (RS-10).
+      - U-2: en kreditnota räknades som en omätt kostnad och tog bort rummets dom. Den räknas inte (LR-07). «än» är
+        struket ur de fyra meningarna om vad vi inte kan bedöma: en nätavgift får aldrig en jämförelse (DL-09).
+      - U-3: två kort med samma rubrik gav ett spökkort när rummet fylldes på. Platsen är nyckeln, och sonden fyller på
+        ett rum på riktigt (motbygget: 5 kort i stället för 4).
+      - V-1 till V-5: aviseringen kräver ett startdatum med årtal, LR-10 bär åtta kort varav ett utan belopp, och den
+        gren i rubriken som inte kunde nås är borttagen.
+    - [KUND] sedan fa9ef94e, tystnad och inte osant: en lönefaktura långt över listpris med en rad «Integration mot Fortnox
+      Bokföring» får inget lönekort, eftersom ordet Fortnox läses som att kunden redan har Fortnox Lön. Egen PR.
+    - **Följd, öppet:** ingen kategori når längre Marknadsankaret. Lönehanteringen var den enda i listan utan krav på
+      bekräftad nivå. Kortet står kvar i koden utan att visas; ta bort det eller ge det en källa i rummets egen PR.
+  · **PR B, Tele2 mobil:** lägsta 24-månaderspriset är 299 kr/mån (boken 269) och det näst lägsta 349 (boken 299). Syns i
+    bredbandsfakturor med mobil som sekundär del.
+  · **Nya punkter, funna under PR A:**
+    - [KUND] förexisterande, **går först av allt efter PR A: radbeloppet läses som ett månadsbelopp.** Granskaren fann det på
+      lönefakturan. Mätt sedan genom hela handlern med samma årskostnad per månad, kvartal och år:
+      - molnväxel: 129 kr per användare och månad blir 387 på en kvartalsfaktura och 1 548 på en årsfaktura;
+      - el: årskostnaden 88 800 kr blir 266 400 och 1 065 600, och den påstådda besparingen följer med;
+      - lön: 800 kr per månad visas som 2 400, med «18 744 kr» i skillnad på en årskostnad om 9 600;
+      - en kombinerad bredbandsfaktura per kvartal eller år hamnar i granskning på delar som är 3 eller 12 gånger för stora;
+      - delbetald hårdvara (× 12).
+      Lagningen är byggd i en egen arbetskopia (`raderPerManad`, FP-01..05) och väntar på att PR A mergas. Samma PR:
+      analysmejlets «Vi har inget verifierat jämförelsepris» ovanför en jämförelse, och kvittomejlets motsvarighet.
+      Loggat utanför den: regeln i `extract.js` som gör «kvartal» till «månad» när datum saknas och två rader har antal ≥ 5,
+      och tvåmånaders- och halvårsfakturor, som räknas som kvartal och år (den säkra riktningen).
+    - [KUND] förexisterande, täckning: **en faktura från en leverantör vars namn bär «fortnox» eller «visma»
+      kategoriseras deterministiskt som `faktura-tjanst`** (`agents/categorizer/categorize.js`, regel 3,
+      `ACCOUNTING_SAAS_SUPPLIERS`), och den kategorin är inte reviderad. Mätt med `deterministicMatch`: «Fortnox Paket
+      Stor», «Fortnox Lön», «Visma eEkonomi» och «Visma Lön» ger alla `faktura-tjanst`. Bokförings- och
+      lönejämförelsen nås alltså nästan bara när fakturan kommer från en annan avsändare. Kunden får «Arvo har ännu
+      inte verifierade prisdata», vilket är falskt för Fortnox Lön och Spiris. Egen PR, före steg 10: det är kundvärde.
+    - [KUND] förexisterande: offertläget lovar «Vi gör en manuell genomgång» och «Vi återkommer med offerter inom 1–2
+      arbetsdagar». Larmet går till en adress som inte tar emot mejl. Löftessaneringen del 2.
+    - [VAKT] `stamplaKategori` (`lib/verifieringsstampel.js`) daterar blockets FÖRSTA `lastVerified`: Spiris gröna vakt
+      stämplade `fortnoxVerified` med 2026-12-21 medan Fortnox egen vakt var röd, och `spirisVerified` står kvar på
+      2026-06-17. Egen PR, närmast efter PR B.
+    - [KUND] förexisterande, sett i bilden av T-1-rummet: en Microsoft-kund som betalar exakt listpris läser «Ni ligger 0 %
+      under listpriset för er egen licensnivå. Det kräver att någon har förhandlat.» Samma rad säger «på eller under det
+      billigaste publicerade priset för programvarulicenser» om Business Standard, fast Basic är billigare. Egen PR,
+      tillsammans med faktureringsperioden.
+    - [VAKT] `scripts/screenshot-rattstorlek.mjs` var röd på main sedan 23 sep: sonden skickade rum utan `rum`-läget och
+      såg noll kort. Lagad i PR A. `scripts/screenshot-lagesregister.mjs` är också röd på main («Sista uppsägningsdag»
+      syns inte); orsaken är inte undersökt.
+    - Idé, inte byggd: «ert Fortnox-paket säljs inte längre och höjdes 1 december» är ett verkligt fynd för varje kund med
+      ett av de åtta paketen. Det kräver att punkten om kategorin ovan är löst.
+
 ## Steg b, avläst underlag (22 okt)
 
 `probe-undersokning` (39760703487, main 25682b28): 46 rader i `supplier_prices` står som aktuella,

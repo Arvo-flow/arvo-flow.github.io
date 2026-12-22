@@ -14,6 +14,18 @@
 Byggaren skriver om det här blocket vid varje kontrollpunkt (rutinen, avsnitt 5). En session som
 startar om läser blocket först.
 
+- **Underlag för ett kort Fable-pass, rummets dom över omätta rader (Fable kunde inte anropas 22 dec, kontots krediter
+  slut; utlösare 4: PR #95 fälld två varv i rad, `ops/GRANSKNING-fortnoxpriser-andra.md` och `-tredje.md`):**
+  *Problemet:* rummet satte en samlad poäng och sa «Allt är under kontroll. Era priser står sig» över de rader det kunnat
+  mäta, bredvid rader det inte mätt. *Mätt med rummets egna funktioner:* Microsoft till listpris (8 029 kr/år) plus en rad
+  utan poäng gav 88 och beröm för lön, Adobe (179 040 kr), molnväxel, bredband, el, kortterminal, Spiris och
+  okategoriserat. Bara mobil var undantaget. Sju av fallen är likadana på main; lön gjorde PR:en likadan. *Alternativen:*
+  A varje rad utan poäng stoppar den samlade poängen; B bara lön märks som mobil; C poängen gäller «de N avtal vi kunnat
+  mäta» och säger det. *Beslutat under CTO-mandatet:* A. Regeln slutar vara en lista av kända skäl, den fällde ett enda
+  test (LR-07), och den är en strykning. En faktura i granskning räknas också som omätt. *Priset:* i dag kan bara
+  Microsoft-rader med läsbar nivå få poäng, så nästan inget rum får en samlad poäng, och ett rum med en mätt rad över
+  listpris och en omätt rad säger det på raden i stället för i domen. *Frågan till Fable:* håller A, eller är C mer värt
+  för kunden när fler kategorier kan mätas?
 - **Underlag för ett kort Fable-pass, prisbeskedets spärr (Fable kunde inte anropas 22 dec, kontots kvot slut; utlösare
   4: två fällda granskningsvarv i rad, `ops/GRANSKNING-prisbesked-forsta.md` och `-andra.md`):** *Problemet:* Q-1
   [KUND], infört: de två nya prisformerna låg i `LOFTEN_UTAN_MEKANISM`, som också filtrerar modellens text
@@ -68,6 +80,8 @@ startar om läser blocket först.
   «Sedan förra fakturan» med fyndets livscykel, och «tre månader bakåt» per leverantör. Parkerat: bytesrälsen,
   Fortnox-kopplingen, kohortkortet, fler prisvakter. Prisbokens röda verifierare (Tele2 lägre live, Zoom och Adobe
   oläsbara) står i den säkra riktningen (boken högre än live underskattar en besparing) och tas i steg 10.
+  **Rättelse 22 dec:** det gällde inte Fortnox (höjt) och Tele2 mobil (höjt i december), som stod i den farliga
+  riktningen. De går därför före löftessaneringens del 2, i två PR:er (se «Prisboken låg för lågt» i arbetsordern).
   *Bedömning, medelsäker, prövas av piloten:* 1 995 kr/mån är mer än de flesta fynd sparar för ett småbolag; positionen
   som bär är den oberoende och verifierbara kostnadsvakten, och kanalen som bär är Fortnox-appen och redovisningsbyråer.
 - **Fable:** tre analyser av gränssnittet, frontend och kontoret står i `ops/ANALYS-GRANSSNITT-FABLE.md`, med Opus

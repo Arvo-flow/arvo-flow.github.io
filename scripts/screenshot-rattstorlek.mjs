@@ -19,7 +19,9 @@ import { readFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { recommend } from '../agents/recommender/recommend.js';
-import { valjRattstorlek } from '../lib/rattstorleksfynd.js';
+import { valjRattstorlek, RATTSTORLEK_FALT } from '../lib/rattstorleksfynd.js';
+import { fakturaLage } from '../lib/lagesregister.js';
+import { buildBranchAnchors, berikaRader, byggRum } from '../api/invoice-history.mjs';
 import { saasFinanceRightsizing } from '../lib/saas-finance-rightsizing.js';
 import { m365Rightsizing } from '../lib/m365-rightsizing.js';
 import { adobeRightsizing } from '../lib/adobe-rightsizing.js';
@@ -60,13 +62,22 @@ const rad = (id, supplier, category, annual, rs, dag) => ({
   billing_period: 'monthly', created_at: `2026-09-${dag}T08:00:00Z`, rattstorlek_json: rs,
 });
 const ANALYSES = [
-  rad(1, 'Fortnox', 'saas-finance', 8520,
-    valjRattstorlek({ saasFinanceRightsizing: saasFinanceRightsizing([{ description: 'Fortnox Paket Stor', amount: 710 }]) }), 20),
+  // Spiris, inte Fortnox: Fortnox gamla paketstege säljs inte sedan 30 nov 2026 och ger inget kort (FX-02).
+  rad(1, 'Spiris', 'saas-finance', 6588,
+    valjRattstorlek({ saasFinanceRightsizing: saasFinanceRightsizing([{ description: 'Spiris Skala', amount: 549 }]) }), 20),
   rad(2, 'Microsoft', 'saas-productivity', 192354, valjRattstorlek({ m365Rightsizing: m365Rightsizing('e5', 25) }), 21),
   rad(3, 'Adobe', 'saas-creative', 157500, valjRattstorlek({ adobeRightsizing: adobeRightsizing(adobeRader, 20) }), 22),
   rad(4, 'Telia', 'mobil', 48000, null, 19),
 ];
-const RUM = { ok: true, analyses: ANALYSES, branchAnchors: {}, movements: {}, email: 'ekonomi@exempel.se' };
+// Rummet byggs av API:ts egna funktioner. Till 22 dec skickades råa rader utan `rum`, och då visar sidan noll kort:
+// sonden var röd på main sedan Lägesregistret (23 sep), och ingen läste den.
+async function bygg(rader) {
+  const branchAnchors = await buildBranchAnchors(rader);
+  const analyses = berikaRader(rader.map((r) => ({ ...r })), branchAnchors);
+  return { ok: true, analyses, watched: [], rum: byggRum(analyses, []), branchAnchors, movements: {}, email: 'ekonomi@exempel.se' };
+}
+const RUM = await bygg(ANALYSES);
+FAKTURA.lage = fakturaLage(FAKTURA, { rattstorlekFalt: RATTSTORLEK_FALT });
 const VANTAT_ANTAL = ANALYSES.filter((a) => a.rattstorlek_json).length;
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
@@ -130,10 +141,11 @@ for (const [bredd, namn] of [[390, 'mobil'], [1600, 'desktop']]) {
   const antal = await kort.count();
   if (antal !== VANTAT_ANTAL) { console.error(`✗ rummet visar ${antal} rätt-storlekskort, raderna bär ${VANTAT_ANTAL} (${namn})`); process.exitCode = 1; }
   const t2 = await p2.innerText('body');
-  if (antal > 0 && !/listpris 710 kr\/mån/.test(t2)) { console.error(`✗ kortet saknar ordet listpris (${namn})`); process.exitCode = 1; }
+  if (antal > 0 && !/listpris 549 kr\/mån/.test(t2)) { console.error(`✗ kortet saknar ordet listpris (${namn})`); process.exitCode = 1; }
   // HELHETSKRAVET (2026-09-23): domen får inte friskriva kunden bredvid ett fynd — det var exakt vad
   // rummets första rendering med korten visade («Vi jämförde 0 fakturor … ni behöver inte göra något»).
-  for (const fel of [/ni behöver inte göra något/i, /Vi jämförde 0 fakturor/, /jämförelsepris för era kategorier/]) {
+  if (!/För 3 avtal visar korten ovan ett alternativ och dess publika listpris/.test(t2.replace(/\s+/g, ' '))) { console.error(`✗ domen nämner inte korten (${namn})`); process.exitCode = 1; }
+  for (const fel of [/ni behöver inte göra något/i, /Vi jämförde 0 fakturor/, /inget verifierat jämförelsepris/i, /Vägde 0/i, /står sig/i]) {
     if (fel.test(t2)) { console.error(`✗ rummet säger ${fel} bredvid ${antal} rätt-storlekskort (${namn})`); process.exitCode = 1; }
   }
   vaktaText(t2, `rum/${namn}`);
@@ -141,10 +153,9 @@ for (const [bredd, namn] of [[390, 'mobil'], [1600, 'desktop']]) {
   console.log(`${namn}: fakturavyn OK-kontroller körda · rummet ${antal}/${VANTAT_ANTAL} kort`);
   await p2.close();
 }
-// MOTPROV: samma rum UTAN fynd. Kort får inte uppstå, och domens gamla lugna mening ska stå kvar —
-// annars bevisar kontrollen ovan bara att texten försvunnit överallt, inte att den styrs av korten.
+// MOTPROV: samma rum UTAN fynd. Kort får inte uppstå, och domen får inte nämna något alternativ.
 {
-  const tomt = { ...RUM, analyses: ANALYSES.map((a) => ({ ...a, rattstorlek_json: null })) };
+  const tomt = await bygg(ANALYSES.map((a) => ({ ...a, rattstorlek_json: null })));
   const p3 = await sida(1600);
   await p3.unroute('**/api/invoice-history**');
   await p3.route('**/api/invoice-history**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(tomt) }));
@@ -153,8 +164,8 @@ for (const [bredd, namn] of [[390, 'mobil'], [1600, 'desktop']]) {
   const n = await p3.locator('text=/Rätt-storlek · listprisskillnad/').count();
   const t3 = await p3.innerText('body');
   if (n !== 0) { console.error(`✗ motprov: ${n} kort i ett rum utan fynd`); process.exitCode = 1; }
-  if (!/ni behöver inte göra något/i.test(t3)) { console.error('✗ motprov: domens lugna mening saknas även utan fynd — kontrollen mäter inget'); process.exitCode = 1; }
-  console.log(`motprov: rum utan fynd → ${n} kort, lugn mening ${/ni behöver inte göra något/i.test(t3) ? 'kvar' : 'SAKNAS'}`);
+  if (/visar korte[nt] ovan/i.test(t3)) { console.error('✗ motprov: domen nämner ett kort som inte finns'); process.exitCode = 1; }
+  console.log(`motprov: rum utan fynd → ${n} kort`);
   await p3.close();
 }
 await browser.close();
