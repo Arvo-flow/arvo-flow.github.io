@@ -34,7 +34,7 @@ import { byggRum } from '../api/invoice-history.mjs';
 import { valjAnkare } from '../src/lib/ankarval.js';
 
 const rot = (p) => new URL(`../${p}`, import.meta.url);
-const LEV = { mobil: 'Tele2', 'saas-productivity': 'Microsoft', loneadmin: 'Fortnox' };
+const LEV = { mobil: 'Tele2', 'saas-productivity': 'Microsoft' };
 const rad = (id, category, annualCost, seats, rader = [], byte = null) => ({
   id, category, route: 'auto', supplier: LEV[category] ?? 'Leverantör', normalized_supplier: null,
   annual_cost: annualCost, seat_count: seats, should_switch: false, _rader: rader,
@@ -138,17 +138,19 @@ describe('MS · mobil kräver bekräftat abonnemang (grundarbeslut 2026-10-22)',
 
   test('MS-06 · ankarkortet jämför aldrig ett pris i en kategori som kräver bekräftad nivå', async () => {
     // Prövat genom anrop (C1-5): som källtext överlevde sviten att spärren flyttades efter tilldelningen.
-    const rader = [rad(1, 'mobil', 418_800, 100), rad(2, 'saas-productivity', 50_000, 10), rad(3, 'loneadmin', 6000, 10)];
+    // Sedan 22 dec kräver varje kategori i listan bekräftad nivå (lönehanteringen ströks, BA-12), så dagens rum får
+    // inget ankarkort alls. Motprovet släpper spärren för en kategori i taget.
+    const rader = [rad(1, 'mobil', 418_800, 100), rad(2, 'saas-productivity', 50_000, 10)];
     const ankare = await buildBranchAnchors(rader);
     assert.equal(ankare.mobil?.kraverBekraftadNiva, true);
     assert.equal(ankare['saas-productivity']?.kraverBekraftadNiva, true);
-    assert.equal(ankare.loneadmin?.kraverBekraftadNiva, false);
     const grupper = rader.map((latest) => ({ latest }));
-    assert.notEqual(ankare.mobil.median, ankare.loneadmin.median, 'medianerna måste gå att skilja åt');
-    assert.equal(valjAnkare(grupper, ankare)?.median, ankare.loneadmin.median, 'ankaret valdes i en spärrad kategori');
-    // Motprov: utan spärren vinner mobil, som har mest kostnad. Instrumentet kan alltså svara annat.
-    const utanSparr = { ...ankare, mobil: { ...ankare.mobil, kraverBekraftadNiva: false } };
-    assert.equal(valjAnkare(grupper, utanSparr)?.median, ankare.mobil.median);
+    assert.equal(valjAnkare(grupper, ankare), null, 'ankaret valdes i en spärrad kategori');
+    const slapp = (...k) => Object.fromEntries(Object.entries(ankare).map(([n, v]) => [n, k.includes(n) ? { ...v, kraverBekraftadNiva: false } : v]));
+    assert.notEqual(ankare.mobil.median, ankare['saas-productivity'].median, 'medianerna måste gå att skilja åt');
+    // Mobilen har mest kostnad men är spärrad: den öppna kategorin vinner. Utan spärren vinner mobilen.
+    assert.equal(valjAnkare(grupper, slapp('saas-productivity'))?.median, ankare['saas-productivity'].median);
+    assert.equal(valjAnkare(grupper, slapp('saas-productivity', 'mobil'))?.median, ankare.mobil.median);
     assert.equal(valjAnkare([rad(1, 'mobil', 418_800, 100)].map((latest) => ({ latest })), ankare), null);
     const rum = readFileSync(rot('src/pages/Portfolio/index.js'), 'utf8');
     assert.match(rum, /return valjAnkare\(suppliers, branchAnchors\);/, 'rummet väljer ankaret själv');
@@ -209,7 +211,6 @@ describe('MS · mobil kräver bekräftat abonnemang (grundarbeslut 2026-10-22)',
   test('MS-09 · ett rum med en obekräftad rad sätter ingen samlad poäng och berömmer inte priserna', async () => {
     // C1-2: med mobilen utanför vägningen blev rummet «Allt är under kontroll» på den enda mätta raden.
     for (const [namn, rader] of [
-      ['mobil + löneadmin', [rad(1, 'mobil', 349 * 12 * 100, 100), rad(2, 'loneadmin', 5000, 10)]],
       ['mobil + E3', [rad(1, 'mobil', 349 * 12 * 100, 100), rad(2, 'saas-productivity', 416.77 * 12 * 10, 10, E3)]],
     ]) {
       const rum = byggRum(await rummet(rader), []);
@@ -222,12 +223,12 @@ describe('MS · mobil kräver bekräftat abonnemang (grundarbeslut 2026-10-22)',
     }
     // En mobilrad utan underlag (inget avläst antal) vars byte hålls inne stoppar också poängen (F1-4).
     const utanAntal = byggRum(await rummet([rad(1, 'mobil', 349 * 12 * 100, null, [], { suggested: 269 * 12 * 100 }),
-      rad(2, 'loneadmin', 5000, 10)]), []);
+      rad(2, 'saas-productivity', 416.77 * 12 * 10, 10, E3)]), []);
     assert.equal(utanAntal.ovissa, true, 'den indragna raden utan underlag vägs bort i tysthet');
     assert.equal(utanAntal.score, null);
     assert.equal(utanAntal.berom, false);
     // Motprov: utan obekräftad rad sätts poängen som förut.
-    const ensam = byggRum(await rummet([rad(2, 'loneadmin', 5000, 10)]), []);
+    const ensam = byggRum(await rummet([rad(2, 'saas-productivity', 416.77 * 12 * 10, 10, E3)]), []);
     assert.equal(ensam.ovissa, false);
     assert.equal(typeof ensam.score, 'number');
     assert.equal(ensam.standing.satt, true);
@@ -249,7 +250,7 @@ describe('MS · mobil kräver bekräftat abonnemang (grundarbeslut 2026-10-22)',
     // Ytan: chippet utan poäng skriver aldrig «0 av», och rubriken i byte_omatt påstår ingen källa.
     const src = readFileSync(rot('src/pages/Portfolio/index.js'), 'utf8');
     const a = src.indexOf(': omatt && hasSwitchAction');
-    const b = src.indexOf(': omatt && ovissa\n');
+    const b = src.indexOf(': omatt\n');
     assert.ok(a > 0 && b > a, 'bytets gren står inte före chippet utan poäng');
     assert.match(src.slice(a, b), /counts\.prissatta > 0 \? `\$\{counts\.prissatta\} av \$\{counts\.fakturor\} fakturor prissatta mot publika listpriser` : 'bytena står på raderna'/);
     assert.match(src, /byte_omatt: \{\n\s+h1: 'Ett par drag väntar på er\.',\n(?:\s+\/\/[^\n]*\n)*\s+head: <><em>\{antalByten\} avtal kan skärpas\.<\/em><\/>,/);

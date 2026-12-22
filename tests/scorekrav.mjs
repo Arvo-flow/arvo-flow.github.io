@@ -137,7 +137,7 @@ describe('SCOREKRAV · talet och dess bevis kan inte säga emot varandra', () =>
     const utan = { category: 'saas-productivity', annual_cost: 45600, should_switch: false, prisunderlag: null };
     const u = buildReasoning(utan);
     assert.doesNotMatch(u, /konkurrenskraftig/i);
-    assert.match(u, /inget påstående om prisläget/i);
+    assert.match(u, /Vi sätter ingen poäng på priset för den här raden/);
   });
 
   test('SK-09 · kundens text bär aldrig vårt interna ord "golv"', () => {

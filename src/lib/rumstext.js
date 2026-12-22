@@ -47,9 +47,7 @@ export const MOTIVERING = {
   omatt: (p, label) => (p.planval
     ? `Fakturan är mottagen och klassad som ${label}. Produkterna i kategorin har olika listpris, och vi vet `
       + 'inte vilken produkt ni har, så vi jämför inte priset mot listpriset.'
-    : `Fakturan är mottagen och klassad som ${label}. Arvo har inget verifierat publikt pris `
-      + 'att jämföra den mot i dag, så vi gör inget påstående om prisläget — raden står under '
-      + 'bevakning och kontrolleras när underlaget bär.'),
+    : `Fakturan är mottagen och klassad som ${label}. Vi sätter ingen poäng på priset för den här raden.`),
 };
 
 /** Radens märke, per kod: { text, ton }. `ton` styr bara färgen. */

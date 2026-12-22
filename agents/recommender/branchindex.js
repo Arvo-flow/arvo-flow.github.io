@@ -881,6 +881,10 @@ export const BRANCHINDEX = {
     //   eller vilka program som i övrigt valts»: 29 kr/mån för nya kunder den första avtalsperioden, därefter 9–199
     //   kr/mån efter antalet verifikationer. Den fanns på sidan redan 18 okt och hade aldrig räknats med.
     // Vid 20 anställda: 838 kr/mån, inte 699.
+    //
+    // Samma prislista säljer också Enkel lön för 39 kr/anställd, som ingår i Fortnox Access. Med Access är den
+    // billigare än Lön till och med 22 anställda (29 + 39·n mot 258 + 29·n). Vad den omfattar har vi inte läst, så vi
+    // räknar inte mot den. Men därför får ingen yta kalla talet här «det billigaste» (K-2, BA-12).
     fortnoxLonVerified: {
       product:            'Fortnox Lön',
       vatBasis:           'exkl',

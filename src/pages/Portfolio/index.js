@@ -711,7 +711,9 @@ export default function Portfolio() {
               ? 'Nattens svep är avläst — det som berör er står som ett eget kort här ovan.'
               : 'Nattens svep är avläst. Ingenting i det krävde er uppmärksamhet.'}</>
       : <>Er bevakning är aktiv. Nattens svep visas här så snart körningen rapporterat — vi redovisar antalet källor först när vi har det, aldrig en ungefärlig siffra.</> });
-    if (autoAnalyses.length > 0) {
+    // Raden finns bara när minst en faktura vägts: «Vägde 0 fakturor mot verifierat publikt listpris» stod under ett
+    // lönekort som jämför fakturan med ett verifierat listpris (22 dec).
+    if (counts.prissatta > 0) {
       // slutpunkt(): "14 aug." bär redan sin förkortningspunkt. Meningen lade på en till och rummet
       // skrev "senast 14 aug..". En punkt räcker för både förkortning och mening (svensk standard).
       // «Vägde N fakturor mot verifierat publikt listpris» räknade varje auto-rad — även de vi
@@ -737,7 +739,7 @@ export default function Portfolio() {
         : <>Bevakar avtalsklockan — <b>{roomClock.daysLeft} {plural(roomClock.daysLeft, 'dag', 'dagar')}</b> kvar av avtalet.</> });
     }
     return rows;
-  }, [suppliers.length, autoAnalyses.length, counts.prissatta, latestDate, vakt, featured, roomMovement, roomForecast, roomClock]);
+  }, [suppliers.length, counts.prissatta, latestDate, vakt, featured, roomMovement, roomForecast, roomClock]);
   // Rubriken HÅLLER MED mätaren (samma källa: standing): leder med var ni står sammantaget,
   // med de N avtalen som den fokuserade möjligheten — aldrig en motsägelse mot gaugen nedan.
   // ── RUBRIKEN HÖLL INTE MED MÄTAREN, TROTS ATT KOMMENTAREN INTYGADE DET (2026-08-21) ────────
@@ -760,8 +762,8 @@ export default function Portfolio() {
   // falsk — helhetskravet 15 aug. Domen läser nu samma lista som renderar korten. RS-10.
   const nivaer = rum?.nivaer ?? 0;
   const nivaMening = nivaer > 0
-    ? <> Men <b>{nivaer} {plural(nivaer, 'avtal', 'avtal')}</b> ligger på en högre nivå än den under — listprisskillnaden
-        står i {nivaer === 1 ? 'kortet' : 'korten'} ovan och gäller om er användning ryms i den lägre nivån.
+    ? <> Men för <b>{nivaer} {plural(nivaer, 'avtal', 'avtal')}</b> finns ett lägre listpris. Skillnaden står
+        i {nivaer === 1 ? 'kortet' : 'korten'} ovan och gäller om er användning ryms där.
         Det är ert beslut, inte vårt antagande.</>
     : null;
   const jamforde = counts.prissatta > 0
@@ -797,15 +799,12 @@ export default function Portfolio() {
       h1: 'Vi vaktar era avtal.',
       head: ovissa
         ? <>Vi vaktar era avtal — men <em>en samlad position mot listpris</em> sätter vi inte i dag.</>
-        : nivaer > 0
-        ? <>Inget byte att lägga fram — men <em>{nivaer} {plural(nivaer, 'avtal', 'avtal')} kan gå ner en nivå.</em></>
         : <>Vi vaktar era avtal — men <em>er position mot listpris kunde inte mätas</em> i dag.</>,
-      work: ovissa
-        // Inget «Inget byte rekommenderas i dag» här: en rad kan bära ett byte vi håller inne (MS-13).
-        ? <>{jamforde}Vi kan inte bedöma allt ni betalar mot listpris än, så vi sätter <b>ingen samlad poäng</b> och
-            hävdar ingenting om er samlade prisnivå.{nivaMening}</>
-        : <>Vi har ännu <b>inget verifierat jämförelsepris</b> för det ni själva betalar — därför hävdar vi
-            ingenting om er prisnivå.{nivaMening ?? ' Vi bevakar avtalen och hör av oss så snart ett mål går att styrka.'}</>,
+      // En mening för varje omätt rum. «Vi har ännu inget verifierat jämförelsepris för det ni själva betalar» stod här
+      // också när rummets eget kort jämförde fakturan med ett verifierat listpris (22 dec). Inget «Inget byte
+      // rekommenderas i dag»: en rad kan bära ett byte vi håller inne (MS-13).
+      work: <>{jamforde}Vi kan inte bedöma allt ni betalar mot listpris än, så vi sätter <b>ingen samlad poäng</b> och
+            hävdar ingenting om er samlade prisnivå.{nivaMening}</>,
     },
     byte_battre: {
       h1: 'Ett par drag väntar på er.',
@@ -1017,10 +1016,8 @@ export default function Portfolio() {
                   // Ett byte bär domen också när ingen samlad poäng sätts: talet är bytesmålet (D1-2).
                   : omatt && hasSwitchAction
                     ? <><span className="pct">Ingen samlad poäng</span> · {counts.prissatta > 0 ? `${counts.prissatta} av ${counts.fakturor} fakturor prissatta mot publika listpriser` : 'bytena står på raderna'}</>
-                  : omatt && ovissa
-                    ? <><span className="pct">Ingen samlad poäng</span> · {counts.prissatta > 0 ? `${counts.prissatta} av ${counts.fakturor} fakturor prissatta mot publika listpriser` : 'vi kan inte bedöma allt ni betalar mot listpris än'}</>
                   : omatt
-                    ? <><span className="pct">Inte mätt i dag</span> · vi har inget verifierat jämförelsepris för det ni själva betalar · vi hävdar ingenting om er prisnivå</>
+                    ? <><span className="pct">Ingen samlad poäng</span> · {counts.prissatta > 0 ? `${counts.prissatta} av ${counts.fakturor} fakturor prissatta mot publika listpriser` : 'vi kan inte bedöma allt ni betalar mot listpris än'}</>
                     : counts.prissatta > 0
                       ? <><span className="pct">Verifierat</span> · grundat på {counts.prissatta} {plural(counts.prissatta, 'prissatt faktura', 'prissatta fakturor')} · publika listpriser</>
                       // Mätt i översynen: med ett byte men utan prisunderlag stod «Verifierat · grundat på
@@ -1056,13 +1053,9 @@ export default function Portfolio() {
                   <span className={standing.niva === 'battre' ? 'on' : ''}>Bättre</span>
                 </div>}
                 <p className="idx-note">
-                  {!standing.satt && ovissa
+                  {!standing.satt
                     ? <>Vi kan inte bedöma allt ni betalar mot listpris än, så vi sätter ingen samlad poäng.
                       <b> Ett tal över en del av boken läses som ett omdöme om hela.</b></>
-                    : !standing.satt
-                    ? <>Vi har inget verifierat jämförelsepris för det ni själva betalar ännu, så vi sätter ingen poäng.
-                      <b> Ett tal utan mätning är värre än inget tal.</b> Så snart ert eget pris går att ställa
-                      mot ett verifierat listpris räknas det fram — och ni ser exakt hur.</>
                     : antalByten > 0
                     ? <>Sammanvägt {standing.niva === 'battre' ? 'starkt' : standing.niva === 'i-niva' ? 'godkänt' : 'svagt'} — men <b>{antalByten} avtal kostar mer än verifierat listpris</b>. De ligger förberedda i innehavet nedan.</>
                     : standing.niva === 'battre'
@@ -1099,11 +1092,8 @@ export default function Portfolio() {
                     ? <><b>{antalByten} byte{antalByten > 1 ? 'n' : ''} förberedda</b> · netto efter Arvos arvode (20% av första årets besparing). Från år två är hela besparingen er.</>
                     : acting
                       ? <>Inget leverantörsbyte krävs — kostnaden åtgärdas direkt mot fakturan. Se fyndet ovan.</>
-                      : (omatt && ovissa
+                      : (omatt
                           ? <>Vi kan inte bedöma allt ni betalar mot listpris än, så vi sätter ingen samlad poäng.</>
-                          : omatt
-                          ? <>Vi har inget verifierat jämförelsepris för det ni själva betalar än, så vi hävdar ingenting om
-                              er prisnivå. Vi håller dem under uppsikt — och hör av oss så snart ett mål går att styrka.</>
                           : domLage === 'lugn_over_golvet'
                             ? <>Ni ligger över verifierat listpris, men inget av avtalen bär ett byte vi kan belägga.
                                 Vi vaktar dem tills ett mål går att styrka.</>

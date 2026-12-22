@@ -46,10 +46,17 @@ const FALL = [
   { f: faktura('over', 'loneadmin', 'Visma', [['Visma Lön lönekörning', 1200, 20], ['Lönebesked Kivra-utskick', 100, 20]], 20),
     krav: ['~43 % över Fortnox listpris', '41,90 kr', LISTPRIS, `4${nbsp}344 kr det första året`, 'läst på fortnox.se 2026-'] },
   { f: faktura('nara', 'loneadmin', 'Hogia', [['Hogia Lön', 900, 20]], 20), krav: ['Nära Fortnox listpris', '744 kr det första året'] },
-  { f: faktura('under', 'loneadmin', 'Hogia', [['Hogia Lön', 800, 20]], 20), krav: ['Inte över Fortnox listpris', 'lägger inte fram något byte dit'] },
-  { f: faktura('redan', 'loneadmin', 'Systemhuset AB', [['Fortnox Lön', 838, 20]], 20), krav: ['Ni har redan Fortnox Lön'] },
+  { f: faktura('under', 'loneadmin', 'Hogia', [['Hogia Lön', 800, 20]], 20), krav: ['Inte över Fortnox listpris', 'vad Fortnox Lön med Fortnox Access kostar det första året', 'lägger inte fram något byte dit'] },
+  { f: faktura('redan', 'loneadmin', 'Systemhuset AB', [['Fortnox Lön', 838, 20]], 20), krav: ['Fortnox står redan på fakturan'] },
+  // K-4: en integrationsrad är inte Fortnox Lön.
+  { f: faktura('integration', 'loneadmin', 'Hogia', [['Hogia Lön', 1500, 20], ['Integration mot Fortnox Bokföring', 99, 1]], 20), krav: ['Fortnox står redan på fakturan'] },
   { f: faktura('stor', 'saas-finance', 'Systemhuset AB', [['Fortnox Paket Stor', 739, 1]], null), krav: ['Inget byte att rekommendera'], forbjud: [/Rätt-storlek/i, /Mellan\b/, /kräver offert/i, /volymdata/i] },
 ];
+// K-1: rubriken ovanför varje lönekort sa «ni ligger på en nivå som har en billigare nivå under sig hos er nuvarande».
+for (const x of FALL) if (x.f.kategorisering.category === 'loneadmin') {
+  x.krav.push('Inget byte att rekommendera. Jämförelsen med Fortnox publika listpris står nedan.');
+  x.forbjud = [/nivå att sänka/i, /hos er nuvarande/i, /har redan Fortnox/i];
+}
 const dir = await mkdtemp(join(tmpdir(), 'loneadmin-'));
 await writeFile(join(dir, 'fall.json'), JSON.stringify(FALL.map((x) => x.f)));
 const k = spawnSync(process.execPath, ['--import', './tests/fakturakedjan/register.mjs', 'tests/fakturakedjan/kor.mjs', join(dir, 'fall.json')],
@@ -68,9 +75,17 @@ const rader = [
   { ...bas0, id: 2, supplier: 'Fortnox', normalized_supplier: 'Fortnox', category: 'saas-finance', annual_cost: 8520,
     rattstorlek_json: { falt: 'saasFinanceRightsizing', vendor: 'Fortnox', currentPaket: 'Stor', currentMonthly: 710, targetPaket: 'Mellan', targetMonthly: 490, deltaMonthly: 220, annualSaving: 2640 } },
 ];
-const ankare = await buildBranchAnchors(rader);
-const berikade = berikaRader(rader, ankare);
-const RUM = { ok: true, analyses: berikade, watched: [], rum: byggRum(berikade, []), branchAnchors: ankare, movements: {}, email: 'e@exempel.se' };
+const bygg = async (lista) => {
+  const ankare = await buildBranchAnchors(lista);
+  const berikade = berikaRader(lista, ankare);
+  return { ok: true, analyses: berikade, watched: [], rum: byggRum(berikade, []), branchAnchors: ankare, movements: {}, email: 'e@exempel.se' };
+};
+const RUM = await bygg(rader);
+// K-2 och K-5: 10 anställda för 500 kr/mån är under listpriset (548). Rummet sa «19 % mer än det billigaste», och
+// 5 anställda för 380 kr/mån «Rätt prissatt … det billigaste publicerade», fast Enkel lön kostar 224.
+const RUM_UNDER = await bygg([[10, 500], [5, 380]].map(([n, m], i) => ({ ...bas0, id: 10 + i, supplier: i ? 'Visma' : 'Hogia', normalized_supplier: i ? 'Visma' : 'Hogia',
+  category: 'loneadmin', annual_cost: m * 12, seat_count: n,
+  rattstorlek_json: { falt: 'loneadminRightsizing', headcount: n, currentTotalMonthly: m, annualSaving: null, aboveFloor: false, alreadyFortnox: false } })));
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
 const server = createServer(async (req, res) => {
@@ -115,16 +130,29 @@ const fakturavy = async (bredd, i) => {
   await p.screenshot({ path: join(UT, `${f.id}-${bredd}.png`), fullPage: true });
   await p.close();
 };
-const rummet = async (bredd) => {
+const PRISDOM = [/Vägde 0/i, /billigaste publicerade/i, /Rätt prissatt/i, /\d+ ?% (?:mer|över)/, /inget verifierat/i, /står sig/i, /under kontroll/i, /högre nivå|ner en nivå/i];
+const rummet = async (bredd, namn, data, krav, forbjud) => {
   const p = await sida(bredd);
-  await p.route('**/api/invoice-history**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(RUM) }));
+  await p.route('**/api/invoice-history**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) }));
   await p.goto(`${bas}/portfolio?magic=stub`, { waitUntil: 'networkidle' });
   await p.waitForTimeout(1500);
-  granska(`rummet @${bredd}`, await lasText(p), ['Ni betalar 60,00 kr/anställd/mån', '41,90 kr/anställd/mån det första året', `4${nbsp}344 kr`], [/34,95/, /6.012/, /2.640/, /Fortnox (Stor|Mellan)/]);
-  await p.screenshot({ path: join(UT, `rummet-${bredd}.png`), fullPage: true });
+  // Radernas motivering står bakom rubriken: öppna varje rad före läsningen.
+  const rader = p.locator('[aria-expanded="false"]', { hasText: 'kr/år' });
+  const antal = await rader.count();
+  if (antal !== data.analyses.length) fel(`${namn} @${bredd}: ${antal} rader att öppna, ${data.analyses.length} väntade`);
+  for (let i = 0; i < antal; i += 1) await rader.first().click();
+  await p.waitForTimeout(300);
+  granska(`${namn} @${bredd}`, await lasText(p), krav, forbjud);
+  await p.screenshot({ path: join(UT, `${namn}-${bredd}.png`), fullPage: true });
   await p.close();
 };
+const rummen = async (b) => {
+  await rummet(b, 'rummet', RUM, ['Ni betalar 60,00 kr/anställd/mån', 'Fortnox Lön med Fortnox Access kostar enligt publikt listpris 41,90 kr/anställd/mån det första året',
+    `4${nbsp}344 kr första året`, 'Men för 1 avtal finns ett lägre listpris', 'Vi sätter ingen poäng på priset för den här raden'],
+  [/34,95/, /6.012/, /2.640/, /Fortnox (Stor|Mellan)/, /344 kr\/år/, ...PRISDOM]);
+  await rummet(b, 'rummet-under', RUM_UNDER, ['Vi sätter ingen poäng på priset för den här raden', 'Vi kan inte bedöma allt ni betalar mot listpris än'], PRISDOM);
+};
 // En sida i taget per bredd, båda bredderna samtidigt.
-await Promise.all([390, 1600].map(async (b) => { for (let i = 0; i < FALL.length; i += 1) await fakturavy(b, i); await rummet(b); }));
+await Promise.all([390, 1600].map(async (b) => { for (let i = 0; i < FALL.length; i += 1) await fakturavy(b, i); await rummen(b); }));
 await browser.close(); server.close();
-console.log(process.exitCode ? '✗ röda kontroller ovan' : `✓ ${FALL.length} fakturavyer och rummet vid 390 och 1600 px`);
+console.log(process.exitCode ? '✗ röda kontroller ovan' : `✓ ${FALL.length} fakturavyer och två rum vid 390 och 1600 px`);

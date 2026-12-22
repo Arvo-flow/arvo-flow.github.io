@@ -77,7 +77,11 @@ describe('Löneadmin · recommend() — deterministisk, Zero Trust (ingen AI, in
     assert.equal(r.loneadminRightsizing.annualSaving, null);
     assert.equal(r.loneadminRightsizing.aboveFloor, false);
     assert.equal(r.suggestedSupplier, null);
-    assert.match(r.reasoning, /har redan Fortnox Lön, så det finns inget byte/);
+    assert.match(r.reasoning, /Fortnox står redan på fakturan, så vi lägger inte fram något byte dit/);
+    // K-4: koden läser ordet Fortnox, inte tjänsten. En integrationsrad på en Hogia-faktura är inte Fortnox Lön.
+    const hogia = await recommend(inv([line('Hogia Lön', 1500, 20), line('Integration mot Fortnox Bokföring', 99)], 20));
+    assert.equal(hogia.loneadminRightsizing.alreadyFortnox, true);
+    assert.doesNotMatch(hogia.reasoning, /har redan/);
     assert.doesNotMatch(r.reasoning, /bevakar/);
   });
 
@@ -86,7 +90,7 @@ describe('Löneadmin · recommend() — deterministisk, Zero Trust (ingen AI, in
     assert.equal(r.loneadminRightsizing.aboveFloor, false);
     assert.equal(r.loneadminRightsizing.annualSaving, null);
     assert.equal(r.suggestedSupplier, null);
-    assert.match(r.reasoning, /publikt listpris 41,90 kr\/anställd för er storlek, så vi lägger inte fram något byte dit/);
+    assert.match(r.reasoning, /Fortnox Lön med Fortnox Access kostar enligt publikt listpris 41,90 kr\/anställd det första året för er storlek, så vi lägger inte fram något byte dit/);
     assert.doesNotMatch(r.reasoning, /ligger rätt|bevakar/);
   });
 
@@ -125,6 +129,12 @@ describe('Löneadmin · recommend() — deterministisk, Zero Trust (ingen AI, in
     for (const f of falt) assert.notEqual(la[f], undefined, `kortet läser la.${f}, som motorn inte bär`);
     // Kortet bar «199 kr/mån + 25 kr/anställd» som egen text och följde inte med när listpriset höjdes.
     assert.doesNotMatch(kort, /\d+\s*kr\//, 'ett pris skrivet i vyn följer inte prisboken');
+    // Pillret per läge och foten: utbytta mot varandra fällde de noll tester (V-4). Och 41,90 är Lön OCH Access (K-3).
+    const platt = kort.replace(/\s+/g, ' ');
+    assert.ok(platt.includes('{la.alreadyFortnox ? ( <span className="adv-pill neutral">Fortnox står redan på fakturan</span> ) : over ? ( <span className="adv-pill warn">~{la.overFloorPct} % över Fortnox listpris</span> ) : ( <span className="adv-pill ok">{la.aboveFloor ? \'Nära Fortnox listpris\' : \'Inte över Fortnox listpris\'}</span> )}'), 'pillret säger fel sak för ett läge');
+    assert.ok(platt.includes('Ni betalar inte mer än vad Fortnox Lön med Fortnox Access kostar det första året enligt publikt listpris'));
+    assert.ok(platt.includes('Fortnox Access är en baskostnad som efter det första året beror på antalet verifikationer.'));
+    assert.doesNotMatch(platt, /har redan Fortnox|Fortnox Löns publika listpris/);
   });
 
   test('ej normaliserbar (saknar anställda) → talfritt offert-läge, ingen siffra', async () => {

@@ -94,6 +94,12 @@ describe('LR · lägesregistret äger läget, ytan äger orden', () => {
     assert.equal(fakturaLage({ categorized: { category: 'uncategorized' } }).rubrik, 'kategori_omatt');
     assert.equal(fakturaLage({ recommendation: { m365Rightsizing: {} }, categorized: { category: 'saas-productivity' } },
       { rattstorlekFalt: RATTSTORLEK_FALT }).rubrik, 'inget_byte_med_nivasankning');
+    // K-1: lönekortet jämför med ett annat system, också när kunden ligger under priset. Rubriken sa «ni ligger på en
+    // nivå som har en billigare nivå under sig hos er nuvarande» på varje lönefaktura.
+    const lon = fakturaLage({ recommendation: { loneadminRightsizing: { aboveFloor: false } }, categorized: { category: 'loneadmin' } },
+      { rattstorlekFalt: RATTSTORLEK_FALT });
+    assert.equal(lon.rubrik, 'lonejamforelse');
+    assert.match(VY, /_lage\?\.rubrik === 'lonejamforelse' \? \(\s*<>\s*<strong>\{ANALYSRUBRIKER\.lonejamforelse\.rubrik\}/);
     // Vyn läser läget och skickar API:ts poäng — aldrig gaugens ritvärde — till aktiveringsmejlet.
     assert.match(VY, /diagScore:\s+result\?\.lage\?\.score \?\? null/);
     assert.match(VY, /diagLabel:\s+result\?\.lage\?\.etikett \?\? null/);
@@ -119,6 +125,17 @@ describe('LR · lägesregistret äger läget, ytan äger orden', () => {
       rattstorlekKort: rattstorleksKort });
     assert.equal(kort.nivaer, 1);
     assert.equal(kort.rattstorlekKort[0].annualImpact, 2400);
+    // Ett lönekort vars rad saknar poäng: «Era priser står sig» över de andra raderna hade sagt emot kortet.
+    const lonrad = rad({ id: 3, supplier: 'Hogia', normalized_supplier: 'Hogia', category: 'loneadmin',
+      rattstorlek_json: { falt: 'loneadminRightsizing', headcount: 20, currentTotalMonthly: 1200, alreadyFortnox: false } });
+    const med = rumLage({ analyses: [rad({ arvoScore: 90, prisunderlag: u(-5) }), lonrad], rattstorlekKort: rattstorleksKort });
+    assert.equal(med.nivaer, 1);
+    assert.equal(med.score, null);
+    assert.equal(med.berom, false);
+    // Motprovet: under listpriset finns inget kort, och då gäller poängen de mätta raderna.
+    const utan = rumLage({ analyses: [rad({ arvoScore: 90, prisunderlag: u(-5) }),
+      { ...lonrad, rattstorlek_json: { ...lonrad.rattstorlek_json, currentTotalMonthly: 800 } }], rattstorlekKort: rattstorleksKort });
+    assert.equal(utan.score, 90);
   });
 
   test('LR-08 · raden: 1–15 % över golvet är «nära», aldrig «på eller under»; bevakat avtal berömmer inte', () => {

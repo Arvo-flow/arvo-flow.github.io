@@ -73,9 +73,10 @@ describe('RS · rätt-storleksfyndet lagras och når rummet', () => {
     const la = { falt: 'loneadminRightsizing', headcount: 20, currentTotalMonthly: 1200, perEmployeeLabel: '60,00',
       floorPerEmployeeLabel: '34,95', annualSaving: 6012, aboveFloor: true, alreadyFortnox: false };
     const lk = rattstorleksKort(la);
-    assert.equal(lk.annualImpact, 4344, 'kortet bär det lagrade årstalet, räknat på ett listpris som inte gäller');
+    assert.equal(lk.metricText, '4\u00a0344 kr första året', 'kortet bär det lagrade årstalet, räknat på ett listpris som inte gäller');
+    assert.equal(lk.annualImpact, undefined, 'annualImpact skrivs «kr/år», och skillnaden gäller det första året (K-3)');
     assert.match(lk.text, /Ni betalar 60,00 kr\/anställd/, 'löneadminens tal är kundens eget');
-    assert.match(lk.text, /41,90 kr\/anställd\/mån det första året/);
+    assert.match(lk.text, /Fortnox Lön med Fortnox Access kostar enligt publikt listpris 41,90 kr\/anställd\/mån det första året/);
     // Över det gamla golvet men inte över dagens: fyndet finns inte längre.
     assert.equal(rattstorleksKort({ ...la, currentTotalMonthly: 800, annualSaving: 1212 }), null);
     assert.equal(rattstorleksKort({ ...la, currentTotalMonthly: undefined }), null);
@@ -127,7 +128,8 @@ describe('RS · rätt-storleksfyndet lagras och når rummet', () => {
     assert.match(rum, /const roomRattstorlek = rum\?\.rattstorlekKort/);
     const dom = rum.slice(rum.indexOf('const DOMTEXT = {'), rum.indexOf('const verdictWork = '));
     assert.ok(dom.length > 200, 'domens utsnitt är tomt — ankaret flyttade');
-    assert.match(dom, /nivaer > 0/, 'domen frågar inte rätt-storleksfynden');
+    assert.match(rum, /const nivaMening = nivaer > 0/);
+    assert.ok((dom.match(/\{nivaMening/g) ?? []).length >= 4, 'domen frågar inte rätt-storleksfynden');
   });
 
   test('RS-08 · migreringen, läkningen och läsvägarna bär kolumnen', () => {

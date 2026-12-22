@@ -157,6 +157,8 @@ describe('NV · vakterna läser talet på dess plats: DRIFT och OLÄSBAR skiljs 
     assert.deepEqual(marken(avisering), ['gron', 'drift', 'gron']);
     assert.equal(avisering[1].actual, '31 kr');
     const utan = byt(t, ' (29 kr fr o m 1/1 2027)', '');
+    // V-1: samma pris med andra ord är inte ett prisfall.
+    assert.deepEqual(marken(fortnoxLonChecks(LV, byt(t, '(29 kr fr o m 1/1 2027)', '(29 kr från 1/1 2027)'))), ['gron', 'gron', 'gron']);
     assert.equal(fortnoxLonChecks(LV, utan)[1].actual, '25 kr', 'utan avisering är meningens eget tal priset');
     assert.deepEqual(marken(fortnoxLonChecks(LV, byt(utan, '+ 25 kr/mån för varje', '+ 29 kr/mån för varje'))), ['gron', 'gron', 'gron'], 'så ser sidan ut efter årsskiftet');
 

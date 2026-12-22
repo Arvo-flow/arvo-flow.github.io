@@ -1978,6 +1978,11 @@ const TestaFaktura = () => {
                       <strong>{ANALYSRUBRIKER.planval.rubrik}</strong>{' '}
                       {ANALYSRUBRIKER.planval.text}
                     </>
+                  ) : _lage?.rubrik === 'lonejamforelse' ? (
+                    <>
+                      <strong>{ANALYSRUBRIKER.lonejamforelse.rubrik}</strong>{' '}
+                      {ANALYSRUBRIKER.lonejamforelse.text}
+                    </>
                   ) : _lage?.rubrik === 'inget_byte_med_nivasankning' ? (
                     <>
                       <strong>{ANALYSRUBRIKER.inget_byte_med_nivasankning.rubrik}</strong>{' '}
@@ -2552,7 +2557,7 @@ const TestaFaktura = () => {
                   </div>
 
                   {la.alreadyFortnox ? (
-                    <span className="adv-pill neutral">Ni har redan Fortnox Lön</span>
+                    <span className="adv-pill neutral">Fortnox står redan på fakturan</span>
                   ) : over ? (
                     <span className="adv-pill warn">~{la.overFloorPct} % över Fortnox listpris</span>
                   ) : (
@@ -2561,11 +2566,11 @@ const TestaFaktura = () => {
 
                   <p className="adv-prose">
                     {la.alreadyFortnox ? (
-                      <>Ni har redan Fortnox Lön, så det finns inget byte att lägga fram.</>
+                      <>Fortnox står redan på fakturan, så vi lägger inte fram något byte dit.</>
                     ) : la.aboveFloor ? (
                       <><strong>{la.fortnoxProduct}</strong> kostar enligt publikt listpris {la.listprisText}. Ryms er lönehantering (kollektivavtal, integrationer) där är skillnaden <strong>{formatKr(la.annualSaving)}</strong> det första året.</>
                     ) : (
-                      <>Ni betalar inte mer än Fortnox Löns publika listpris för er storlek, så vi lägger inte fram något byte dit.</>
+                      <>Ni betalar inte mer än vad Fortnox Lön med Fortnox Access kostar det första året enligt publikt listpris för er storlek, så vi lägger inte fram något byte dit.</>
                     )}
                   </p>
 
