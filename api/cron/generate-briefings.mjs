@@ -17,6 +17,7 @@ import crypto                       from 'crypto';
 import { cronAnropTillatet } from '../../lib/cronvakt.js';
 import { lasPremiumkrets, premiumFilter } from '../../lib/premiumkrets.js';
 import { loggAdress } from '../../lib/loggadress.js';
+import { PRISBESKED } from '../../lib/kundmeningar.js';
 
 const FROM     = process.env.RESEND_FROM      ?? 'Arvo Flow <analys@arvoflow.se>';
 const BASE_URL = process.env.ARVO_BASE_URL    ?? 'https://arvoflow.se';
@@ -111,7 +112,7 @@ export default async function handler(req, res, { db = getDb() } = {}) {
           to:      email,
           // «identifierat» bar ett tal som till stor del var påhittade faktorer (×0,85, ×0,7) — KM-10.
       subject: data.totalSavingPotential > 0
-        ? `Arvo Intelligence · ${periodDisplay} · möjlig besparing ${Math.round(data.totalSavingPotential).toLocaleString('sv-SE')} kr/år`
+        ? `Arvo Intelligence · ${periodDisplay} · möjlig nettobesparing ${Math.round(data.totalSavingPotential).toLocaleString('sv-SE')} kr ${PRISBESKED.nettoPeriod}`
         : `Arvo Intelligence · ${periodDisplay}`,
           html:    buildHookEmail({
             insightCount: data.insightCount,
@@ -195,7 +196,7 @@ export function buildHookEmail({ insightCount, totalSaving, period, briefingUrl 
   </td></tr>
   <tr><td style="padding-bottom:32px">
     <p style="margin:0;font-size:68px;font-weight:800;color:#ffffff;line-height:1;letter-spacing:-.04em">
-      ${fmt(totalSaving)}<span style="font-size:26px;font-weight:300;color:rgba(255,255,255,0.28);margin-left:8px">kr/år</span>
+      ${fmt(totalSaving)}<span style="font-size:26px;font-weight:300;color:rgba(255,255,255,0.28);margin-left:8px">kr ${PRISBESKED.nettoPeriod}</span>
     </p>
   </td></tr>
 

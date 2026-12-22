@@ -4,7 +4,7 @@
 `tests/ytinventering.mjs` (YI-01..11) hittar själv varje mejlavsändare, varje route och varje endpoint och fäller
 sviten när en yta saknas här.*
 
-**88 ytor** — 19 registret · 10 marknad · 13 mejlyta · 27 ingen_prisdom · 19 intern.
+**86 ytor** — 19 registret · 9 marknad · 12 mejlyta · 27 ingen_prisdom · 19 intern.
 
 | Yta | Kanal | Mottagare | Klass | Vad den påstår i dag (mätt i koden 2026-09-23/24) |
 |---|---|---|---|---|
@@ -36,15 +36,13 @@ sviten när en yta saknas här.*
 | `/intelligence` | sida | besökare | **marknad** | produktsida; varje pelare lovar en mekanism som finns, citaten märks Exempel |
 | `/villkor` | sida | besökare | **marknad** | avtalsvillkoren |
 | `api/auth/outlook-callback.mjs` | mejl | kund | **marknad** | allmän text om vad kopplingen gör — ingen mening om kundens pris |
-| `api/founding-member.mjs` | mejl | kund | **marknad** | förmånslista; «inom 48 timmar» är grundarens SLA, försäkringsförturen villkorad av ett tillstånd |
 | `api/activate-intelligence.mjs` | endpoint | anropare | **mejlyta** | svarar ok/id; kundens text är anmälningsmejlet |
 | `api/admin/magic-link.mjs` | endpoint · grind `ADMIN_TOKEN` | anropare | **mejlyta** | demolänk som grundaren skickar; mejlet är klassat |
 | `api/auth/outlook-callback.mjs` | endpoint | anropare | **mejlyta** | OAuth-retur; kundens text är kopplingsmejlet (LOFTEN.inkorgskoppling) |
 | `api/auth/request-magic-link.mjs` | endpoint | anropare | **mejlyta** | inloggningslänk; svaret är en status |
 | `api/cron/generate-briefings.mjs` | endpoint · grind `cronAnropTillatet` | anropare | **mejlyta** | månadsbriefen till premiumkretsen; svaret är statistik |
-| `api/cron/run-price-alerts.mjs` | endpoint · grind `CRON_SECRET` | anropare | **mejlyta** | prislarm till premiumkretsen; svaret är statistik |
+| `api/cron/run-price-alerts.mjs` | endpoint · grind `cronAnropTillatet` | anropare | **mejlyta** | prislarm till premiumkretsen; svaret är statistik; fail-closed sedan 2026-10-16 (samma grind som övriga cron) |
 | `api/cron/send-reminders.mjs` | endpoint · grind `cronAnropTillatet` | anropare | **mejlyta** | avtalspåminnelser och utfallsenkät; grindad 2026-09-24 (samma grind som övriga cron) |
-| `api/founding-member.mjs` | endpoint | anropare | **mejlyta** | grundarmedlemskap; mejlen är klassade |
 | `api/generate-prospect.mjs` | endpoint · grind `ARVO_ADMIN_SECRET` | anropare | **mejlyta** | utgående prospekt; mejlet är klassat (oreviderat) |
 | `api/inbound-email.mjs` | endpoint · grind `INBOUND_WEBHOOK_SECRET` | anropare | **mejlyta** | Resends webhook; kundens text är svarsmejlet |
 | `api/quote-request.mjs` | endpoint | anropare | **mejlyta** | offertförfrågan; mejlen är klassade |
@@ -91,7 +89,7 @@ sviten när en yta saknas här.*
 | `api/cron/arvodeskorning.mjs` | endpoint · grind `cronAnropTillatet` | anropare | **intern** | arvodesunderlag, aldrig en faktura |
 | `api/cron/drain-ingest.mjs` | endpoint · grind `cronAnropTillatet` | anropare | **intern** | köns drain; fail-closed sedan 2026-09-24 (samma grind som övriga cron) |
 | `api/cron/update-fx-rate.mjs` | endpoint · grind `cronAnropTillatet` | anropare | **intern** | valutakursen |
-| `api/cron/warm-ct.mjs` | endpoint · grind `CRON_SECRET` | anropare | **intern** | värmer certifikatcachen |
+| `api/cron/warm-ct.mjs` | endpoint · grind `cronAnropTillatet` | anropare | **intern** | värmer certifikatcachen; fail-closed sedan 2026-10-16 |
 | `api/test-invoice.mjs` | mejl | intern | **intern** | granskningskö till ALERT_TO |
 | `lib/benchmark.js` | mejl | intern | **intern** | avvikelselarm om prisboken till ALERT_TO |
 | `scripts/send-alert-email.mjs` | mejl | intern | **intern** | verifierarens larm till grundaren |

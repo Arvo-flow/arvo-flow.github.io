@@ -11,6 +11,7 @@
 // `bevakat_avtal` och den nya `nara_golvet`.
 
 import { getCategoryMeta } from './categoryMeta.js';
+import { PRISBESKED_TEXT } from './loften.js';
 
 const kr = (n) => Math.round(Number(n)).toLocaleString('sv-SE');
 const ref = (p) => (p?.referensProdukt ? ` (${p.referensProdukt})` : '');
@@ -54,7 +55,8 @@ export const MOTIVERING = {
 /** Radens märke, per kod: { text, ton }. `ton` styr bara färgen. */
 export const MARKE = {
   granskning: () => ({ text: 'Granskas', ton: 'watch' }),
-  byte: (p) => ({ text: `+${kr(p.netSaving)} kr/år`, ton: 'save' }),
+  // Nettot är efter arvodet, som tas en gång: talet gäller första året (S-1, andra blicken på del 1b).
+  byte: (p) => ({ text: `+${kr(p.netSaving)} kr ${PRISBESKED_TEXT.nettoPeriod}`, ton: 'save' }),
   bevakat_avtal: () => ({ text: 'Avtalsbevakad', ton: 'watch' }),
   oviss_niva: () => ({ text: 'Nivå ej bekräftad', ton: 'watch' }),
   over_golvet: (p) => ({ text: `${p.avstandPct} % över lägsta pris`, ton: 'over' }),

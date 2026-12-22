@@ -568,6 +568,14 @@ Var och en byggs i en egen PR, med egen granskning.
       olika rader); bara sonden ser dem.
     - S-6 [VAKT]: sondens rumskontroll är grön på main (ordet finns i räknarens undertext), och sonden körs inte i CI.
     - S-7 [VAKT]: `ops/YTKARTA.md` listar fortfarande `api/founding-member.mjs`.
+  · **Del 1c (22 dec), byggd efter merge av #92:** S-1..S-4 och S-5..S-7. Nettot står «första året» också i rummets
+    radmärke och bytesruta, svarsmejlets ämne och kort, månadsbriefens omslag, rad och mejl (ämne och hjältetal),
+    briefingens insiktsmejl (`api/briefing.mjs`, funnen av den nya skanningen) och fakturavyns buntkort, offertgren och
+    nivåbyte. KM-19 skannar varje rad där ett nettotal följs av «kr/år» eller formateras med `krPerAr` (mot main: 12
+    träffar, på grenen 0); stilattribut skalas bort först, annars slutar fönstret vid deras «;». Sonden prövar själva
+    nettotalet i fakturavyn och rummet (mot mains bygge: rummet rött). Ytkartan är genererad om.
+    **Kvar, uttalat:** sonden körs inte i CI (regel 8 är ett steg före push); fakturavyns buntkort, offertgren och
+    nivåbyte ligger inte på sondens bytesfall och bärs bara av KM-19-skanningen.
   · **Nya punkter, funna under del 1b:**
     - [KUND] förexisterande: /bias regel 4 lovar «Vi publicerar vår rekommendationsstatistik kvartalsvis», och ingen
       kod publicerar något. Hör till del 2 (löften utan mekanism).

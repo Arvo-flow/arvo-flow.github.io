@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { briefingLage, lovarInsikter, visaSparbelopp } from '../../lib/briefinglage';
-import { LOFTEN_TEXT } from '../../lib/loften';
+import { LOFTEN_TEXT, PRISBESKED_TEXT } from '../../lib/loften';
 import { useParams, Link } from 'react-router-dom';
 
 import {
@@ -250,7 +250,8 @@ export default function Briefing() {
             <>
               <SavingLabel>Potentiell besparing</SavingLabel>
               <SavingNumber>
-                {fmt(animatedSaving)}<SavingUnit>kr/år</SavingUnit>
+                {/* Summan är nettot efter arvodet, som tas en gång: första året (S-3). */}
+                {fmt(animatedSaving)}<SavingUnit>kr {PRISBESKED_TEXT.nettoPeriod}</SavingUnit>
               </SavingNumber>
             </>
           ) : (
@@ -383,7 +384,7 @@ export default function Briefing() {
                   <ActionText>
                     <strong>{a.type === 'approve_switch' ? 'Besparingsunderlag' : 'Bevakning'}</strong>
                     {' '}beställt för <strong>{a.supplier}</strong>
-                    {a.estimatedNetSaving > 0 && ` · Potentiell besparing: ${fmt(a.estimatedNetSaving)} kr/år`}
+                    {a.estimatedNetSaving > 0 && ` · Potentiell besparing: ${fmt(a.estimatedNetSaving)} kr ${PRISBESKED_TEXT.nettoPeriod}`}
                   </ActionText>
                 </ActionItem>
               ))}
