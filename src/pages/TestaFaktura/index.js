@@ -1355,7 +1355,7 @@ const TestaFaktura = () => {
                     <span className="name">{inv?.filename ?? batchFiles[i]?.name ?? `Faktura ${i + 1}`}</span>
                     <span className="status-label">{statusLabel}</span>
                     {netSaving > 0 && (
-                      <span className="saving">−{krPerAr(netSaving)}</span>
+                      <span className="saving">−{formatKr(netSaving)} {PRISBESKED_TEXT.nettoPeriod}</span>
                     )}
                   </BatchInvoiceCard>
                 );
@@ -1724,7 +1724,7 @@ const TestaFaktura = () => {
                       <span className="kicker">Möjlig besparing</span>
                       <span className="estimate-badge">Uppskattning</span>
                     </div>
-                    <span className="amount">≈ +{formatNum(result.recommendation.netSaving)}&nbsp;kr/år</span>
+                    <span className="amount">≈ +{formatNum(result.recommendation.netSaving)}&nbsp;kr {PRISBESKED_TEXT.nettoPeriod}</span>
                     <span className="unit">Jämfört mot verifierat publikt listpris · bekräftas med faktisk offert</span>
                   </EstimateSavingsBlock>
                 ) : null}
@@ -2647,7 +2647,7 @@ const TestaFaktura = () => {
                     </div>
                     <p className="acc-disclaimer">
                       Passar bolag utan aktiv MDM-policy eller externt hanterat säkerhetsansvar.
-                      Är ni osäkra — behåll Premium och spara ändå {formatNum(result.recommendation.netSaving ?? 0)}&nbsp;kr/år.
+                      Är ni osäkra — behåll Premium och spara ändå {formatNum(result.recommendation.netSaving ?? 0)}&nbsp;kr {PRISBESKED_TEXT.nettoPeriod}.
                     </p>
                     <div className="acc-combined">
                       <span className="acc-combined-label">Totalt om ni gör båda åtgärderna</span>

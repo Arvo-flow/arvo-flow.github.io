@@ -7,7 +7,7 @@
 // Briefingen märks viewed_at vid första GET.
 
 import { getDb } from '../lib/db.js';
-import { granskaLagradText } from '../lib/kundmeningar.js';
+import { granskaLagradText, PRISBESKED } from '../lib/kundmeningar.js';
 import { Resend } from 'resend';
 
 const FROM     = process.env.RESEND_FROM       ?? 'Arvo Flow <analys@arvoflow.se>';
@@ -177,7 +177,7 @@ export default async function handler(req, res) {
     </tr>
     <tr>
       <td style="padding:8px 0;border-bottom:1px solid #E2EDE8"><span style="color:#5C6E68;font-size:13px">Potentiell besparing</span></td>
-      <td style="padding:8px 0;border-bottom:1px solid #E2EDE8;text-align:right;font-size:13px;font-weight:700;color:#1B7A6E">${fmtKr(insight.action?.estimatedNetSaving)} kr/år</td>
+      <td style="padding:8px 0;border-bottom:1px solid #E2EDE8;text-align:right;font-size:13px;font-weight:700;color:#1B7A6E">${fmtKr(insight.action?.estimatedNetSaving)} kr ${PRISBESKED.nettoPeriod}</td>
     </tr>
     <tr>
       <td style="padding:8px 0"><span style="color:#5C6E68;font-size:13px">Period</span></td>

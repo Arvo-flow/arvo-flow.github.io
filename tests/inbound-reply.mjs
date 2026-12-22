@@ -43,7 +43,8 @@ describe('Mejlsvaret — replyHtml', () => {
     const html = norm(replyHtml({ results: [NMIT_RESULT], portalLink: null }));
     assert.match(html, /Möjlig nettobesparing/);
     assert.ok(!/Identifierad nettobesparing/.test(html), 'gammal "identifierad"-copy kan aldrig återuppstå');
-    assert.match(html, /\+19 655 kr\/år/);
+    // Nettot är efter engångsarvodet: första året (S-2, andra blicken på del 1b). Listpriset står kvar per år.
+    assert.match(html, /\+19 655 kr första året/);
     assert.match(html, /450 871 kr\/år/, 'marknadspriset visas när besparing finns');
     assert.ok(!/Inget tydligt prisgap/.test(html), 'motsägelsen kan aldrig återuppstå');
   });
@@ -87,7 +88,7 @@ describe('Mejlsvaret — buildReplySubject', () => {
   test('med besparing: leverantör + nettobesparing (samma tal som webben)', () => {
     assert.equal(
       norm(buildReplySubject([NMIT_RESULT])),
-      'Er analys: Nordic Managed IT Services AB — 19 655 kr/år i möjlig nettobesparing'
+      'Er analys: Nordic Managed IT Services AB — 19 655 kr i möjlig nettobesparing första året'
     );
   });
 

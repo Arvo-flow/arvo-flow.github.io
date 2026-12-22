@@ -420,6 +420,25 @@ describe('KM-19 · prisbeskedet', () => {
       utanKommentarer(las(f)).split('\n').forEach((l, i) => { if (arPrisform(l)) traffar.push(`${f}:${i + 1} «${l.trim().slice(0, 80)}»`); });
     }
     assert.deepEqual(traffar, [], 'ett pris- eller arvodesbesked säger något annat än registret');
+    // S-5 (andra blicken på del 1b): i JSX och mejlmallar står talet och perioden på samma rad men långt från ordet
+    // «nettobesparing». Ett nettotal (brutto minus engångsarvodet) får aldrig följas av en period per år.
+    const NETTO = /\b(netSaving|net_saving|NetSaving|totalSavingPotential|totalSaving|estimatedNetSaving|animatedSaving|animatedNet)\b/g;
+    const perAr = [];
+    for (const f of filer) {
+      if (REGISTREN.has(f)) continue;
+      // Stilattribut bär «;» (font-size:26px;…), där fönstret annars slutar; de bär aldrig ett tal kunden läser.
+      utanKommentarer(las(f)).replace(/style="[^"]*"/g, '').split('\n').forEach((l, i) => {
+        if (/krPerAr\([^)]*\b(netSaving|net_saving|NetSaving)\b/.test(l)) perAr.push(`${f}:${i + 1} krPerAr`);
+        for (const m of l.matchAll(NETTO)) {
+          // Fönstret slutar vid nästa årstal (listpris, kostnad, brutto): där hör «kr/år» till det talet.
+          const f2 = l.slice(m.index).match(/^[^;]{0,160}?kr\s*\/\s*år/);
+          if (f2 && !/suggestedAnnualCost|suggested_annual_cost|annualCost|annual_cost|grossSaving|gross_saving/.test(f2[0])) {
+            perAr.push(`${f}:${i + 1} «${l.trim().slice(0, 90)}»`); break;
+          }
+        }
+      });
+    }
+    assert.deepEqual(perAr, [], 'ett nettotal står per år');
     assert.match(utanKommentarer(las('src/pages/Villkor/index.js')), /3 månader\s+efter att det nya avtalet aktiverats/,
       'villkorens 3.2 bär registrets tidpunkt');
     assert.ok(utanKommentarer(las('src/pages/Villkor/index.js')).replace(/\s+/g, ' ').includes(PRISBESKED.intelligence),

@@ -568,6 +568,25 @@ Var och en byggs i en egen PR, med egen granskning.
       olika rader); bara sonden ser dem.
     - S-6 [VAKT]: sondens rumskontroll är grön på main (ordet finns i räknarens undertext), och sonden körs inte i CI.
     - S-7 [VAKT]: `ops/YTKARTA.md` listar fortfarande `api/founding-member.mjs`.
+  · **Del 1c (22 dec), byggd efter merge av #92:** S-1..S-4 och S-5..S-7. Nettot står «första året» också i rummets
+    radmärke och bytesruta, svarsmejlets ämne och kort, månadsbriefens omslag, rad och mejl (ämne och hjältetal),
+    briefingens insiktsmejl (`api/briefing.mjs`, funnen av den nya skanningen) och fakturavyns buntkort, offertgren och
+    nivåbyte. KM-19 skannar varje rad där ett nettotal följs av «kr/år» eller formateras med `krPerAr` (mot main: 12
+    träffar, på grenen 0); stilattribut skalas bort först, annars slutar fönstret vid deras «;». Sonden prövar själva
+    nettotalet i fakturavyn och rummet (mot mains bygge: rummet rött). Ytkartan är genererad om.
+    **Kvar, uttalat:** sonden körs inte i CI (regel 8 är ett steg före push); fakturavyns buntkort, offertgren och
+    nivåbyte ligger inte på sondens bytesfall och bärs bara av KM-19-skanningen.
+  · Andra blicken på del 1c (`ops/GRANSKNING-prisbesked-1c-andra.md`, dfab96c8): **MERGAS**. **Del 1d, nästa PR:**
+    - T-1 [KUND], förexisterande: analysmejlets ämne (`api/send-analysis.mjs:515`) «Du kan spara X kr/år på …» om
+      nettot. Namnet `net` saknades i skanningens lista.
+    - T-2 [KUND], förexisterande: lagrade månadsbriefer från före 5b2d223a bär «kr/år netto» och «nettobesparing/år»,
+      och `granskaLagradText` släpper dem; omslaget säger nu «första året» bredvid kortets «kr/år netto». Om någon
+      sådan brief är läsbar i produktion är inte mätt.
+    - T-3 [VAKT]: KM-19 fångar inte `formatKr(x)}/år`, «kr per år» eller nettotal under andra namn (`net`,
+      `tierOptimizationNetSaving`); sex sabotage fällde 0.
+    - T-4 [VAKT]: sonden ser inte rummets bytesruta (den renderas först när raden fälls ut).
+    - T-5 [VAKT], beskrivning: `api/briefing.mjs` går till `ALERT_TO`, internt; commitens «insiktsmejl» är ingen kundyta.
+    - T-6 [KUND], förexisterande: buntsummeringen visar «7 krk» för 7 296 kr (`TestaFaktura:1322`, `formatKr` + «k»).
   · **Nya punkter, funna under del 1b:**
     - [KUND] förexisterande: /bias regel 4 lovar «Vi publicerar vår rekommendationsstatistik kvartalsvis», och ingen
       kod publicerar något. Hör till del 2 (löften utan mekanism).

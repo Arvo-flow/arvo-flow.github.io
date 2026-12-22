@@ -10,7 +10,8 @@
 //   aktiverats», /bias och villkoren Arvo Intelligence för «1 995 kr/mån och avtalas separat».
 //   Fakturavyn (motprov·bredband, ett byte, körd genom handlern med tests/fakturakedjan/kor.mjs): beräkningsunderlaget
 //   säger «Arvos arvode, en gång» och «Er nettobesparing första året», och inget arvode står som ett belopp per år.
-//   Rummet (en lagrad bredbandsrad med byte): räknaren säger «första året», aldrig «per år», om nettobesparingen.
+//   Rummet (en lagrad bredbandsrad med byte): radmärket säger «+3 648 kr första året», och nettotalet följs aldrig av
+//   en period per år någonstans i vyn (S-6); samma prov för fakturavyns netto.
 // Motprov: SONDENS_ROT=<träd med mains build/> ska ge röda kontroller, annars bevisar sonden bara att orden saknas.
 // BLIND: mejlen prövas av KM-19 och PM-07 i sviten, inte här. Sidor som inte är routade (LandingJuli26) renderas inte.
 //
@@ -79,6 +80,9 @@ const SIDOR = [
   { namn: 'intelligence', bana: '/intelligence', krav: ['Vid ett byte tar Arvo 20 % av första årets besparing'] },
   { namn: 'aktivera', bana: '/aktivera', krav: ['Vid ett byte tar Arvo 20 % av första årets besparing'] },
 ];
+// S-6 (andra blicken på del 1b): ett ord kan stå i en annan rad än talet. Kontrollen prövar därför själva nettotalet:
+// följs det någonstans av en period per år är beskedet fel, var i vyn det än står.
+const nettoPerAr = (n) => new RegExp(`${Math.round(n).toLocaleString('sv-SE').replace(/\s/g, '\\s?')}\\s*kr\\s*(\\/\\s*år|per år)`);
 const granska = (ctx, t, krav) => {
   for (const re of GAMLA) { const m = t.match(re); if (m) fel(`${ctx}: gammalt besked «${t.slice(Math.max(0, m.index - 40), m.index + 40)}»`); }
   for (const kr of krav) if (!t.includes(kr)) fel(`${ctx}: «${kr}» saknas`);
@@ -123,7 +127,7 @@ for (const bredd of [390, 1600]) {
     const ctx = `fakturavyn @${bredd}`;
     granska(ctx, t, ['Arvos arvode, en gång', 'Er nettobesparing första året']);
     // Det gamla: arvodet som ett negativt belopp per år, och nettot «+X kr/år» direkt efter «Er nettobesparing».
-    const m = t.match(/−\s?[\d\s]+\s?kr\/år/) ?? t.match(/Er nettobesparing\s*\+/);
+    const m = t.match(/−\s?[\d\s]+\s?kr\/år/) ?? t.match(/Er nettobesparing\s*\+/) ?? t.match(nettoPerAr(SVAR.recommendation.netSaving));
     if (m) fel(`${ctx}: arvodet eller nettot står per år «${t.slice(Math.max(0, m.index - 40), m.index + 40)}»`);
     await p.screenshot({ path: join(UT, `fakturavyn-${bredd}.png`), fullPage: true });
     await p.close();
@@ -138,8 +142,8 @@ for (const bredd of [390, 1600]) {
     await p.waitForTimeout(1200);
     const t = await lasText(p);
     const ctx = `rummet @${bredd}`;
-    granska(ctx, t, ['Möjlig nettobesparing', 'första året']);
-    const m = t.match(/Möjlig nettobesparing\s*[\d\s]+\s*kr\s*per år/) ?? t.match(/kr\/år\s*i möjlig nettobesparing/);
+    granska(ctx, t, ['Möjlig nettobesparing', '+3 648 kr första året']);
+    const m = t.match(nettoPerAr(rad.net_saving)) ?? t.match(/kr\/år\s*i möjlig nettobesparing/);
     if (m) fel(`${ctx}: nettot står per år «${t.slice(Math.max(0, m.index - 40), m.index + 40)}»`);
     await p.screenshot({ path: join(UT, `rummet-${bredd}.png`), fullPage: true });
     await p.close();
