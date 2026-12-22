@@ -597,7 +597,11 @@ Var och en byggs i en egen PR, med egen granskning.
     - T-2 [KUND], förexisterande: först därefter får den lagrade formen «kr/år netto» undanhållas.
     - U-2 [KUND], förexisterande: en brief med bara en kostnadsökning visar «Potentiell besparing 0 kr» och «9 kr %».
     - Räckvidden i dag är troligen noll (`bevilja-premium.yml` har 0 körningar); databasen är inte läst.
-    - U-3 [VAKT]: ingen sond renderar `/briefing` eller buntsummeringen.
+    - U-3 [VAKT]: ingen sond renderar `/briefing` eller buntsummeringen, och sonden är grön också mot mains bygge fast dess
+      huvud säger rött.
+    - Tredje blicken (`ops/GRANSKNING-prisbesked-1d-tredje.md`, cbfec62d): **MERGAS**. V-1 [VAKT]: läget «undanhållet» ska
+      också täcka när bara en DEL undanhålls (summan `null` ger «0 kr» ovanför ett kort på 18 400 kr, lika på main).
+      V-2 [VAKT]: inget test bär ordningen «läget först, formen sedan»; bara den här raden gör det.
     - U-4 [VAKT]: KM-19 släpper `savingRange`, `</b>/år`, `adjNetSaving`, «om året» och «varje år».
   · **Nya punkter, funna under del 1b:**
     - [KUND] förexisterande: /bias regel 4 lovar «Vi publicerar vår rekommendationsstatistik kvartalsvis», och ingen
