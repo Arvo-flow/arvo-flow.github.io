@@ -587,6 +587,22 @@ Var och en byggs i en egen PR, med egen granskning.
     - T-4 [VAKT]: sonden ser inte rummets bytesruta (den renderas först när raden fälls ut).
     - T-5 [VAKT], beskrivning: `api/briefing.mjs` går till `ALERT_TO`, internt; commitens «insiktsmejl» är ingen kundyta.
     - T-6 [KUND], förexisterande: buntsummeringen visar «7 krk» för 7 296 kr (`TestaFaktura:1322`, `formatKr` + «k»).
+  · **Del 1d (22 dec), byggd efter merge av #93:** T-1 (analysmejlets ämne säger «första året»), T-3 (KM-19 läser också `net`, nivåbytets och buntens netto, «}/år» och
+    «kr per år»), T-4 (sonden fäller ut rummets rad och prövar bytesrutan; sabotaget gav rött i båda bredderna), T-6
+    (buntsummeringen skriver hela beloppet). T-5 var en felbeskrivning i commiten: `api/briefing.mjs`-mejlet är internt.
+  · Andra blicken på del 1d (`ops/GRANSKNING-prisbesked-1d-andra.md`, daeb5b37): **BLOCKERAR** på U-1. T-2 är struken,
+    så `lib/kundmeningar.js` är åter mains. **Briefens egen PR (U-1, U-2, T-2), i den här ordningen:**
+    - U-1 [KUND], förexisterande för de andra förbjudna formerna: `granskadeInsikter` ger 0 insikter och `null` i summa
+      när något undanhålls, och `briefingLage` läser det som `lugn`: «Allt håller». Undanhållet behöver ett eget läge.
+    - T-2 [KUND], förexisterande: först därefter får den lagrade formen «kr/år netto» undanhållas.
+    - U-2 [KUND], förexisterande: en brief med bara en kostnadsökning visar «Potentiell besparing 0 kr» och «9 kr %».
+    - Räckvidden i dag är troligen noll (`bevilja-premium.yml` har 0 körningar); databasen är inte läst.
+    - U-3 [VAKT]: ingen sond renderar `/briefing` eller buntsummeringen, och sonden är grön också mot mains bygge fast dess
+      huvud säger rött.
+    - Tredje blicken (`ops/GRANSKNING-prisbesked-1d-tredje.md`, cbfec62d): **MERGAS**. V-1 [VAKT]: läget «undanhållet» ska
+      också täcka när bara en DEL undanhålls (summan `null` ger «0 kr» ovanför ett kort på 18 400 kr, lika på main).
+      V-2 [VAKT]: inget test bär ordningen «läget först, formen sedan»; bara den här raden gör det.
+    - U-4 [VAKT]: KM-19 släpper `savingRange`, `</b>/år`, `adjNetSaving`, «om året» och «varje år».
   · **Nya punkter, funna under del 1b:**
     - [KUND] förexisterande: /bias regel 4 lovar «Vi publicerar vår rekommendationsstatistik kvartalsvis», och ingen
       kod publicerar något. Hör till del 2 (löften utan mekanism).

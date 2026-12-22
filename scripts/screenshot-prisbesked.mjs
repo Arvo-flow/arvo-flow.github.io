@@ -10,8 +10,9 @@
 //   aktiverats», /bias och villkoren Arvo Intelligence för «1 995 kr/mån och avtalas separat».
 //   Fakturavyn (motprov·bredband, ett byte, körd genom handlern med tests/fakturakedjan/kor.mjs): beräkningsunderlaget
 //   säger «Arvos arvode, en gång» och «Er nettobesparing första året», och inget arvode står som ett belopp per år.
-//   Rummet (en lagrad bredbandsrad med byte): radmärket säger «+3 648 kr första året», och nettotalet följs aldrig av
-//   en period per år någonstans i vyn (S-6); samma prov för fakturavyns netto.
+//   Rummet (en lagrad bredbandsrad med byte, raden utfälld så att bytesrutan «Ni behåller» syns, T-4): radmärket
+//   säger «+3 648 kr första året», och nettotalet följs aldrig av en period per år någonstans i vyn (S-6); samma prov
+//   för fakturavyns netto.
 // Motprov: SONDENS_ROT=<träd med mains build/> ska ge röda kontroller, annars bevisar sonden bara att orden saknas.
 // BLIND: mejlen prövas av KM-19 och PM-07 i sviten, inte här. Sidor som inte är routade (LandingJuli26) renderas inte.
 //
@@ -140,9 +141,13 @@ for (const bredd of [390, 1600]) {
     await p.route('**/api/invoice-history**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(RUM) }));
     await p.goto(`${bas}/portfolio?magic=stub`, { waitUntil: 'networkidle' });
     await p.waitForTimeout(1200);
+    // T-4 (andra blicken på del 1c): bytesrutan («Ni behåller») renderas först när raden fälls ut.
+    const rad1 = p.locator('[aria-expanded="false"]', { hasText: 'Telia' }).first();
+    if (await rad1.count()) await rad1.click({ timeout: 2000 });
+    await p.waitForTimeout(500);
     const t = await lasText(p);
     const ctx = `rummet @${bredd}`;
-    granska(ctx, t, ['Möjlig nettobesparing', '+3 648 kr första året']);
+    granska(ctx, t, ['Möjlig nettobesparing', '+3 648 kr första året', 'Ni behåller']);
     const m = t.match(nettoPerAr(rad.net_saving)) ?? t.match(/kr\/år\s*i möjlig nettobesparing/);
     if (m) fel(`${ctx}: nettot står per år «${t.slice(Math.max(0, m.index - 40), m.index + 40)}»`);
     await p.screenshot({ path: join(UT, `rummet-${bredd}.png`), fullPage: true });
