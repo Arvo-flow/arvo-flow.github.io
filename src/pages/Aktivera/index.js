@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { LOFTEN_TEXT } from '../../lib/loften';
+import { LOFTEN_TEXT, PRISBESKED_TEXT } from '../../lib/loften';
 import { useSearchParams } from 'react-router-dom';
 import Nav from '../../components/Nav';
 import Footer from '../../components/Footer';
@@ -168,7 +168,8 @@ export default function Aktivera() {
 
       <RulesWrap>
         <Rule><strong>Regel 1:</strong> Arvo vaktar er för 1&nbsp;995&nbsp;kr/mån.</Rule>
-        <Rule><strong>Regel 2:</strong> Ni behåller 80% av allt vi sparar er.</Rule>
+        {/* Här stod «Ni behåller 80% av allt vi sparar er» (R-1, tredje blicken på prisbeskedet). */}
+        <Rule><strong>Regel 2:</strong> Vid ett byte tar Arvo {PRISBESKED_TEXT.arvodeKort}.</Rule>
       </RulesWrap>
 
       <Footer />

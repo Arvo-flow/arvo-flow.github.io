@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import styled from 'styled-components';
 import { Link, useLocation } from 'react-router-dom';
 import Logo from './Logo';
@@ -235,7 +235,6 @@ const MagicToast = styled.div`
   pointer-events: none;
 `;
 
-const EMPTY = { company: '', name: '', email: '' };
 const EMPTY_AUTH = { email: '' };
 
 const Nav = ({ variant = 'public' }) => {
@@ -250,68 +249,9 @@ const Nav = ({ variant = 'public' }) => {
       return () => clearTimeout(t);
     }
   }, [magicState]);
-  const [modalOpen, setModalOpen]   = useState(false);
   const [authModal, setAuthModal]   = useState(false);
   const [authForm, setAuthForm]     = useState(EMPTY_AUTH);
   const [authState, setAuthState]   = useState('idle'); // idle | submitting | sent | error
-  const [form, setForm]             = useState(EMPTY);
-  const [errors, setErrors]         = useState({});
-  const [submitState, setSubmitState] = useState('idle');
-  const firstInputRef = useRef(null);
-
-  useEffect(() => {
-    if (modalOpen && firstInputRef.current) firstInputRef.current.focus();
-  }, [modalOpen]);
-
-  useEffect(() => {
-    if (!modalOpen) return;
-    const onKey = (e) => { if (e.key === 'Escape') closeModal(); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [modalOpen]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const openModal = () => {
-    setForm(EMPTY);
-    setErrors({});
-    setSubmitState('idle');
-    setModalOpen(true);
-  };
-
-  const closeModal = () => setModalOpen(false);
-
-  const validate = () => {
-    const e = {};
-    if (!form.company.trim()) e.company = 'Fyll i företagsnamn.';
-    if (!form.name.trim()) e.name = 'Fyll i ditt namn.';
-    if (!form.email.trim()) e.email = 'E-post saknas.';
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) e.email = 'E-postadressen ser inte rätt ut.';
-    return e;
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    const v = validate();
-    setErrors(v);
-    if (Object.keys(v).length > 0) return;
-    setSubmitState('submitting');
-    try {
-      const res = await fetch('/api/founding-member', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          company:   form.company.trim(),
-          name:      form.name.trim(),
-          email:     form.email.trim(),
-          referrer:  typeof document !== 'undefined' ? document.referrer || null : null,
-          timestamp: new Date().toISOString(),
-        }),
-      });
-      if (!res.ok) throw new Error('API ' + res.status);
-      setSubmitState('success');
-    } catch {
-      setSubmitState('error');
-    }
-  };
 
   const scrollTo = (e, id) => {
     const el = document.getElementById(id);
@@ -436,87 +376,6 @@ const Nav = ({ variant = 'public' }) => {
         </Overlay>
       )}
 
-      {modalOpen && (
-        <Overlay onClick={(e) => { if (e.target === e.currentTarget) closeModal(); }}>
-          <Modal role="dialog" aria-modal="true" aria-labelledby="early-access-title">
-            <ModalClose onClick={closeModal} aria-label="Stäng">✕</ModalClose>
-
-            {submitState === 'success' ? (
-              <ModalSuccess>
-                <SuccessIcon>✓</SuccessIcon>
-                <SuccessTitle>Er plats är reserverad.</SuccessTitle>
-                <SuccessBody>
-                  En av grundarna hör av sig inom 48 timmar för att boka er onboarding. Kolla inkorgen — mejlet är på väg.
-                </SuccessBody>
-              </ModalSuccess>
-            ) : (
-              <form onSubmit={handleSubmit} noValidate>
-                <ModalTitle id="early-access-title">Bli Founding Member</ModalTitle>
-                <ModalSub>
-                  Reservera er plats och få personlig onboarding, 6 månader gratis och förtur till Fortnox / Visma-kopplingen när den öppnar.
-                </ModalSub>
-
-                <Field>
-                  <FieldLabel htmlFor="ea-company">Företag</FieldLabel>
-                  <Input
-                    id="ea-company"
-                    ref={firstInputRef}
-                    type="text"
-                    placeholder="Acme AB"
-                    value={form.company}
-                    onChange={(e) => setForm((f) => ({ ...f, company: e.target.value }))}
-                    $error={!!errors.company}
-                    autoComplete="organization"
-                  />
-                  {errors.company && <FieldError>{errors.company}</FieldError>}
-                </Field>
-
-                <Field>
-                  <FieldLabel htmlFor="ea-name">Ditt namn</FieldLabel>
-                  <Input
-                    id="ea-name"
-                    type="text"
-                    placeholder="Anna Andersson"
-                    value={form.name}
-                    onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                    $error={!!errors.name}
-                    autoComplete="name"
-                  />
-                  {errors.name && <FieldError>{errors.name}</FieldError>}
-                </Field>
-
-                <Field>
-                  <FieldLabel htmlFor="ea-email">E-post</FieldLabel>
-                  <Input
-                    id="ea-email"
-                    type="email"
-                    placeholder="anna@acme.se"
-                    value={form.email}
-                    onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-                    $error={!!errors.email}
-                    autoComplete="email"
-                  />
-                  {errors.email && <FieldError>{errors.email}</FieldError>}
-                </Field>
-
-                {submitState === 'error' && (
-                  <FieldError style={{ marginBottom: 12 }}>Något gick fel — försök igen om en stund.</FieldError>
-                )}
-
-                <Button
-                  type="submit"
-                  $variant="gradient"
-                  $size="md"
-                  $full
-                  disabled={submitState === 'submitting'}
-                >
-                  {submitState === 'submitting' ? 'Skickar…' : 'Reservera min plats →'}
-                </Button>
-              </form>
-            )}
-          </Modal>
-        </Overlay>
-      )}
     </>
     </>
   );

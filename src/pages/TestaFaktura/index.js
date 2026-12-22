@@ -210,14 +210,15 @@ function CalculationChainBlock({ cc }) {
           </div>
           <div className="chain-row">
             <div>
-              <div className="chain-label">Arvos arvode</div>
+              <div className="chain-label">Arvos arvode, en gång</div>
               <div className="chain-source">{cc.arvoFee.formula}</div>
             </div>
-            <span className="chain-value">−{krPerAr(cc.arvoFee.value)}</span>
+            {/* Här stod «−X kr/år»: ett årligt arvode, där arvodet tas en gång (Q-3, andra blicken på prisbeskedet). */}
+            <span className="chain-value">−{formatKr(cc.arvoFee.value)}</span>
           </div>
           <div className="chain-row total">
-            <span>Er nettobesparing</span>
-            <span className="chain-value">+{krPerAr(cc.netSaving.value)}</span>
+            <span>Er nettobesparing {PRISBESKED_TEXT.nettoPeriod}</span>
+            <span className="chain-value">+{formatKr(cc.netSaving.value)}</span>
           </div>
         </div>
       )}
@@ -1319,7 +1320,7 @@ const TestaFaktura = () => {
                 <BatchSummary>
                   <div className="stat highlight">
                     <div className="value">{formatKr(Math.round(totalNetSaving / 1000))}k</div>{/* claims-ok: enhetsskalning till k-visning (÷1000) — ingen omräkning av besparingen */}
-                    <div className="label">Nettobesparing/år</div>
+                    <div className="label">Nettobesparing {PRISBESKED_TEXT.nettoPeriod}</div>
                   </div>
                   <div className="stat">
                     <div className="value">{withSwitch.length}</div>
@@ -2054,7 +2055,7 @@ const TestaFaktura = () => {
             {result.route === 'auto' && !result.categorized?.licensePending && !_effectiveMeta.isRealPrice && result.savingRange && (
               <SavingRangeBadge>
                 <span className="range-label">Intervall:</span>
-                {formatNum(result.savingRange.low)} – {formatNum(result.savingRange.high)} kr/år netto
+                {formatNum(result.savingRange.low)} – {formatNum(result.savingRange.high)} kr netto {PRISBESKED_TEXT.nettoPeriod}
               </SavingRangeBadge>
             )}
             {result.route === 'auto' && !result.categorized?.licensePending && result.calculationChain && (
@@ -2608,7 +2609,7 @@ const TestaFaktura = () => {
                     <span className="acc-label">Licensoptimering</span>
                     {!tierOptOpen && <span className="acc-hint">Klicka för att se detaljer →</span>}
                   </span>
-                  <span className="acc-amount">ytterligare +{formatNum(result.recommendation.tierOptimizationNetSaving ?? 0)}&nbsp;kr/år netto</span>
+                  <span className="acc-amount">ytterligare +{formatNum(result.recommendation.tierOptimizationNetSaving ?? 0)}&nbsp;kr netto {PRISBESKED_TEXT.nettoPeriod}</span>
                   <span className={`acc-chevron${tierOptOpen ? ' open' : ''}`}>
                     <Icon name="chevron-right" size={16} stroke={2.5} />
                   </span>
@@ -2617,7 +2618,7 @@ const TestaFaktura = () => {
                   <div className="acc-body">
                     <p className="acc-intro">
                       Ni kan spara ytterligare{' '}
-                      <strong>{formatNum(result.recommendation.tierOptimizationNetSaving ?? 0)}&nbsp;kr/år netto</strong>{' '}
+                      <strong>{formatNum(result.recommendation.tierOptimizationNetSaving ?? 0)}&nbsp;kr netto {PRISBESKED_TEXT.nettoPeriod}</strong>{' '}
                       (efter Arvos arvode om {formatNum(result.recommendation.tierOptimizationFee ?? 0)}&nbsp;kr) genom att byta{' '}
                       från&nbsp;<strong>{TIER_DISPLAY[result.recommendation.tierOptimizationFromTier] ?? result.recommendation.tierOptimizationFromTier}</strong>{' '}
                       till&nbsp;<strong>{TIER_DISPLAY[result.recommendation.tierOptimizationToTier] ?? result.recommendation.tierOptimizationToTier}</strong>.
@@ -2651,7 +2652,7 @@ const TestaFaktura = () => {
                     <div className="acc-combined">
                       <span className="acc-combined-label">Totalt om ni gör båda åtgärderna</span>
                       <span className="acc-combined-amount">
-                        ca +{formatNum((result.recommendation.netSaving ?? 0) + (result.recommendation.tierOptimizationNetSaving ?? 0))}&nbsp;kr/år netto
+                        ca +{formatNum((result.recommendation.netSaving ?? 0) + (result.recommendation.tierOptimizationNetSaving ?? 0))}&nbsp;kr netto {PRISBESKED_TEXT.nettoPeriod}
                       </span>
                     </div>
                     <div className="acc-cta">
@@ -2726,7 +2727,8 @@ const TestaFaktura = () => {
                     {formatNum(result.recommendation.suggestedAnnualCost)}<small>kr/år</small>
                   </span>
                   <span className="sp-save-note">
-                    Ni sparar {formatKr(adjGrossSaving)}/år — Arvo tar 20&nbsp;% av det
+                    {/* Här stod «Arvo tar 20 % av det» om en årlig besparing: ett årligt arvode (R-1). */}
+                    Ni sparar {formatKr(adjGrossSaving)}/år · Arvos arvode: 20&nbsp;% av första årets besparing
                   </span>
                 </div>
               </div>

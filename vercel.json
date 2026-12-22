@@ -35,9 +35,6 @@
       "maxDuration": 60,
       "includeFiles": "node_modules/{@napi-rs,pdfjs-dist}/**"
     },
-    "api/founding-member.mjs": {
-      "maxDuration": 15
-    },
     "api/send-analysis.mjs": {
       "maxDuration": 30
     },

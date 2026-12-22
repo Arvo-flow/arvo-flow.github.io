@@ -22,6 +22,9 @@ export const KOHORT_ENHET = 'avsändare';
 export const PRISBESKED_TEXT = {
   arvodeKort: '20 % av första årets besparing, som en engångsavgift tre månader efter att det nya avtalet aktiverats',
   neutralitet: 'Vi tar bara betalt av er, aldrig av leverantörer: ingen provision, ingen partneravgift.',
+  intelligence: 'Arvo Intelligence, den löpande bevakningen, kostar 1 995 kr/mån och avtalas separat.',
+  // Nettobesparingen är bruttobesparingen minus arvodet, och arvodet tas en gång: talet gäller första året (Q-3).
+  nettoPeriod: 'första året',
 };
 
 export const ANSVARSGRANS_TEXT = {

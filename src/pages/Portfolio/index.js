@@ -4,7 +4,7 @@
 // eller honest systemkonstant. Lager som kräver data vi ännu inte har
 // (kohort-prisdiskriminering, sannolikhetsprognos) visas ENDAST med verklig
 // täckning — annars utelämnas de (regel 3/4: precision eller tystnad).
-import { ANSVARSGRANS_TEXT, LOFTEN_TEXT, KOHORT_ENHET } from '../../lib/loften';
+import { ANSVARSGRANS_TEXT, LOFTEN_TEXT, KOHORT_ENHET, PRISBESKED_TEXT } from '../../lib/loften';
 import { hamtaRumsnyckel, nyRumsnyckel, RUMSNYCKEL_RE } from '../../utils/rumsnyckel';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Link } from 'react-router-dom';
@@ -835,7 +835,8 @@ export default function Portfolio() {
             fyndet ovan. Den säger ingenting om era övriga priser.</>,
     },
   };
-  const bytesWork = <>{jamforde}<b>{fmtNum(totalSaving)} kr/år</b> i möjlig nettobesparing ligger på bordet. Övriga
+  // Nettobesparingen är efter arvodet, som tas en gång: talet gäller första året (Q-3).
+  const bytesWork = <>{jamforde}<b>{fmtNum(totalSaving)} kr</b> i möjlig nettobesparing {PRISBESKED_TEXT.nettoPeriod} ligger på bordet. Övriga
     avtal har vi inget byte att lägga fram för i dag.</>;
   const domText = DOMTEXT[domLage] ?? null;
   const verdictHead = domText?.head ?? null;
@@ -1088,7 +1089,7 @@ export default function Portfolio() {
                 <div className="tally-k">{hasSwitchAction ? 'Möjlig nettobesparing' : acting ? 'Fångad kostnad' : 'Fakturor i rummet'}</div>
                 <div className="tally-num">
                   {hasSwitchAction
-                    ? <>{fmtNum(totalSaving)} kr<small>per år</small></>
+                    ? <>{fmtNum(totalSaving)} kr<small>{PRISBESKED_TEXT.nettoPeriod}</small></>
                     : acting
                       ? <>{fmtNum(roomFinding.annualImpact)} kr<small>per år</small></>
                       : <>{counts.fakturor}<small>{plural(counts.fakturor, 'faktura', 'fakturor')}</small></>}

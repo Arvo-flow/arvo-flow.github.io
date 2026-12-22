@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Nav from '../../components/Nav';
 import Footer from '../../components/Footer';
-import { LOFTEN_TEXT } from '../../lib/loften';
+import { LOFTEN_TEXT, PRISBESKED_TEXT } from '../../lib/loften';
 import {
   Page,
   HeroSection, HeroInner,
@@ -214,7 +214,9 @@ export default function Intelligence() {
 
           <RuleItem $i={1} $visible={rulesInView}>
             <RuleNumber>Regel 2</RuleNumber>
-            <RuleText>Ni behåller 80% av allt vi sparar er.</RuleText>
+            {/* Här stod «Ni behåller 80% av allt vi sparar er». Arvodet tas en gång, på första årets besparing (R-1,
+                tredje blicken på prisbeskedet). */}
+            <RuleText>Vid ett byte tar Arvo {PRISBESKED_TEXT.arvodeKort}.</RuleText>
           </RuleItem>
         </RulesInner>
       </RulesSection>

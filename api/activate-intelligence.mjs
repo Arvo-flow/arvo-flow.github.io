@@ -4,7 +4,7 @@
 // Cold signup (source=intelligence-page): premium welcome email.
 // Post-analysis signup (source=testa-faktura): full briefing email with analysis data.
 
-import { kundensMotivering, ANSVARSGRANS, LOFTEN } from '../lib/kundmeningar.js';
+import { kundensMotivering, ANSVARSGRANS, LOFTEN, PRISBESKED } from '../lib/kundmeningar.js';
 import { Resend } from 'resend';
 import { getDb } from '../lib/db.js';
 import { diagnosEtikett } from '../lib/lagesregister.js';
@@ -202,8 +202,8 @@ ${diagInsight ? `<p style="font-size:13.5px;color:#3D5249;margin:14px 0 0;line-h
 
 ${harBesparing ? `<tr><td style="padding:24px 36px;background:#F0FDF9;border-bottom:1px solid #D5E2DC;">
 <p style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.14em;color:#047857;margin:0 0 8px;">Möjlig nettobesparing</p>
-<p style="font-size:40px;font-weight:800;color:#0E1A17;margin:0 0 8px;letter-spacing:-.03em;line-height:1;">+${fmt(netSaving)}&nbsp;<span style="font-size:18px;font-weight:400;color:#5C6E68;">kr/&aring;r</span></p>
-<p style="font-size:13px;color:#5C6E68;margin:0;">${fmt(annualCost)} &rarr; ${fmt(suggestedAnnualCost)} kr/&aring;r &middot; Arvos arvode ${fmt(arvoFee)} kr (20&nbsp;%)</p>
+<p style="font-size:40px;font-weight:800;color:#0E1A17;margin:0 0 8px;letter-spacing:-.03em;line-height:1;">+${fmt(netSaving)}&nbsp;<span style="font-size:18px;font-weight:400;color:#5C6E68;">kr ${PRISBESKED.nettoPeriod}</span></p>
+<p style="font-size:13px;color:#5C6E68;margin:0;">${fmt(annualCost)} &rarr; ${fmt(suggestedAnnualCost)} kr/&aring;r &middot; Arvos arvode ${fmt(arvoFee)} kr: ${PRISBESKED.arvodeKort}</p>
 </td></tr>` : ''}
 
 ${reasoning ? `<tr><td style="padding:24px 36px;border-bottom:1px solid #EEF4F2;">
@@ -319,14 +319,14 @@ export default async function handler(req, res) {
     await resend.emails.send({
       from:    FROM,
       to:      INTERNAL,
-      subject: `[Intelligence] ${isColdSignup ? 'Ny prenumerant' : 'Ny aktivering'}: ${email}${companyName ? ` — ${companyName}` : ''}${netSaving ? ` +${fmt(netSaving)} kr/år` : ''}`,
+      subject: `[Intelligence] ${isColdSignup ? 'Ny prenumerant' : 'Ny aktivering'}: ${email}${companyName ? ` — ${companyName}` : ''}${netSaving ? ` +${fmt(netSaving)} kr netto ${PRISBESKED.nettoPeriod}` : ''}`,
       html: `<p style="font-family:sans-serif;font-size:14px;line-height:1.8;">
         <b>Typ:</b> ${isColdSignup ? 'Kald anmälan (Intelligence-sidan)' : 'Post-analys aktivering'}<br>
         <b>E-post:</b> ${email}<br>
         <b>Bolag:</b> ${companyName ?? '–'}<br>
         <b>Kategori:</b> ${category ?? '–'}<br>
         <b>Score:</b> ${diagScore != null && Number.isFinite(Number(diagScore)) ? `${diagScore}/100 (${diagnosEtikett(Number(diagScore), { overMarketPct: overMarketPctAv(annualCost, suggestedAnnualCost) })})` : 'inte mätt'}<br>
-        <b>Nettobesparing:</b> ${netSaving ? `+${fmt(netSaving)} kr/år` : '–'}<br>
+        <b>Nettobesparing:</b> ${netSaving ? `+${fmt(netSaving)} kr ${PRISBESKED.nettoPeriod}` : '–'}<br>
         <b>K&auml;lla:</b> ${source}<br>
         <b>ID:</b> ${activationId ?? '–'}
       </p>`,

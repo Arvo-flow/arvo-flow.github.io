@@ -4,6 +4,7 @@ import Nav from '../../components/Nav';
 import Footer from '../../components/Footer';
 import Button from '../../components/Button';
 import Icon from '../../components/Icon';
+import { PRISBESKED_TEXT } from '../../lib/loften';
 import {
   Page, Hero, Eyebrow, Headline, Lede,
   Section, RuleCard,
@@ -87,10 +88,12 @@ const Bias = () => (
       <RuleCard>
         <div className="num">3</div>
         <div>
-          <h3>Ett erbjudande. Inga val, inga krångel.</h3>
+          {/* Här stod «Ett erbjudande. Inga val, inga krångel.» på en sida som aldrig nämnde Arvo Intelligence
+              (Q-4, andra blicken på prisbeskedet). */}
+          <h3>Två priser, och båda står här.</h3>
           <p>
-            Vi tar <strong>20 % av första årets besparing</strong>, som en engångsavgift tre månader efter att det
-            nya avtalet aktiverats. Aldrig på en siffra vi bara gissat. Genomför du inget byte kostar underlaget
+            {PRISBESKED_TEXT.intelligence} Vid ett byte tar vi <strong>20 % av första årets besparing</strong>, som en
+            engångsavgift tre månader efter att det nya avtalet aktiverats. Aldrig på en siffra vi bara gissat. Genomför du inget byte kostar underlaget
             ingenting.
           </p>
         </div>
