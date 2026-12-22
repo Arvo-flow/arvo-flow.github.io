@@ -645,15 +645,31 @@ Var och en byggs i en egen PR, med egen granskning.
         «vi hör av oss så snart ett mål går att styrka» försvann ur det omätta läget i samma rad. Kvittot «Vägde 0
         fakturor» visas inte (RR-19).
       - V-1 till V-4 lagade: avisering med andra ord, nattkontrollen `/29/` som inte kunde falla, datumet i boken, pillren.
+    - **Tredje blicken: BLOCKERAR, två [KUND] till** (`ops/GRANSKNING-fortnoxpriser-tredje.md`), båda i lagningen:
+      - T-1: rummet sa «Allt är under kontroll. Era priser står sig» över en lönefaktura 283 % över listpris. Samma sak
+        gällde på main för sju kategorier till. Varje rad utan poäng, och varje faktura som väntar på granskning, stoppar
+        nu den samlade poängen (LR-07; beslutet står i KORPLAN).
+      - T-2: lönekortet (202 104 kr) sorterades som 0 och föll för gränsen på tre kort. Alla kort visas, störst först
+        (LR-10).
+      - T-3: «finns ett lägre listpris» heter «finns ett billigare alternativ till publikt listpris»: det är en annan nivå
+        eller ett annat system.
+      - V-1 till V-4: aviseringen läses bara med ett startdatum efter beloppet, och fallen ligger i sviten och i sonden.
     - **Följd, öppet:** ingen kategori når längre Marknadsankaret. Lönehanteringen var den enda i listan utan krav på
       bekräftad nivå. Kortet står kvar i koden utan att visas; ta bort det eller ge det en källa i rummets egen PR.
   · **PR B, Tele2 mobil:** lägsta 24-månaderspriset är 299 kr/mån (boken 269) och det näst lägsta 349 (boken 299). Syns i
     bredbandsfakturor med mobil som sekundär del.
   · **Nya punkter, funna under PR A:**
-    - [KUND] förexisterande, **går först av allt efter PR A: en lönefaktura per kvartal räknas som en månadsfaktura**
-      (`monthlyRecurring` i `lib/loneadmin-rightsizing.js` delar bara årsfakturor). Granskaren körde det: 2 400 kr per
-      kvartal för 20 anställda ger «skillnaden 18 744 kr», mer än hela årskostnaden 9 600 kr. Samma PR: analysmejlets
-      «Vi har inget verifierat jämförelsepris» ovanför jämförelsen med Fortnox listpris.
+    - [KUND] förexisterande, **går först av allt efter PR A: radbeloppet läses som ett månadsbelopp.** Granskaren fann det på
+      lönefakturan. Mätt sedan genom hela handlern med samma årskostnad per månad, kvartal och år:
+      - molnväxel: 129 kr per användare och månad blir 387 på en kvartalsfaktura och 1 548 på en årsfaktura;
+      - el: årskostnaden 88 800 kr blir 266 400 och 1 065 600, och den påstådda besparingen följer med;
+      - lön: 800 kr per månad visas som 2 400, med «18 744 kr» i skillnad på en årskostnad om 9 600;
+      - en kombinerad bredbandsfaktura per kvartal eller år hamnar i granskning på delar som är 3 eller 12 gånger för stora;
+      - delbetald hårdvara (× 12).
+      Lagningen är byggd i en egen arbetskopia (`raderPerManad`, FP-01..05) och väntar på att PR A mergas. Samma PR:
+      analysmejlets «Vi har inget verifierat jämförelsepris» ovanför en jämförelse, och kvittomejlets motsvarighet.
+      Loggat utanför den: regeln i `extract.js` som gör «kvartal» till «månad» när datum saknas och två rader har antal ≥ 5,
+      och tvåmånaders- och halvårsfakturor, som räknas som kvartal och år (den säkra riktningen).
     - [KUND] förexisterande, täckning: **en faktura från en leverantör vars namn bär «fortnox» eller «visma»
       kategoriseras deterministiskt som `faktura-tjanst`** (`agents/categorizer/categorize.js`, regel 3,
       `ACCOUNTING_SAAS_SUPPLIERS`), och den kategorin är inte reviderad. Mätt med `deterministicMatch`: «Fortnox Paket
@@ -665,6 +681,10 @@ Var och en byggs i en egen PR, med egen granskning.
     - [VAKT] `stamplaKategori` (`lib/verifieringsstampel.js`) daterar blockets FÖRSTA `lastVerified`: Spiris gröna vakt
       stämplade `fortnoxVerified` med 2026-12-21 medan Fortnox egen vakt var röd, och `spirisVerified` står kvar på
       2026-06-17. Egen PR, närmast efter PR B.
+    - [KUND] förexisterande, sett i bilden av T-1-rummet: en Microsoft-kund som betalar exakt listpris läser «Ni ligger 0 %
+      under listpriset för er egen licensnivå. Det kräver att någon har förhandlat.» Samma rad säger «på eller under det
+      billigaste publicerade priset för programvarulicenser» om Business Standard, fast Basic är billigare. Egen PR,
+      tillsammans med faktureringsperioden.
     - [VAKT] `scripts/screenshot-rattstorlek.mjs` var röd på main sedan 23 sep: sonden skickade rum utan `rum`-läget och
       såg noll kort. Lagad i PR A. `scripts/screenshot-lagesregister.mjs` är också röd på main («Sista uppsägningsdag»
       syns inte); orsaken är inte undersökt.

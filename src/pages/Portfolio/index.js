@@ -762,8 +762,8 @@ export default function Portfolio() {
   // falsk — helhetskravet 15 aug. Domen läser nu samma lista som renderar korten. RS-10.
   const nivaer = rum?.nivaer ?? 0;
   const nivaMening = nivaer > 0
-    ? <> Men för <b>{nivaer} {plural(nivaer, 'avtal', 'avtal')}</b> finns ett lägre listpris. Skillnaden står
-        i {nivaer === 1 ? 'kortet' : 'korten'} ovan och gäller om er användning ryms där.
+    ? <> Men för <b>{nivaer} {plural(nivaer, 'avtal', 'avtal')}</b> finns ett billigare alternativ till publikt
+        listpris. Skillnaden står i {nivaer === 1 ? 'kortet' : 'korten'} ovan och gäller om er användning ryms där.
         Det är ert beslut, inte vårt antagande.</>
     : null;
   const jamforde = counts.prissatta > 0
