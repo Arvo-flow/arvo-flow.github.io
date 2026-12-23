@@ -731,10 +731,21 @@ Var och en byggs i en egen PR, med egen granskning.
   · U1-11: UT-02 ser också `batch.send`, `emails.create` och direkta anrop, och räknar de sex svar som kastas.
   U1-3, U1-4 och U1-7 fanns före PR:en. De lagades här för att de står i samma formulär och samma spärr, och felläget från
   U1-1 hade annars ingen väg ut: adressen gick inte att rätta.
-  · Hittat i skärmbilden: **varje grön knapp på sajten blev tom under pekaren.** Hover-lagret i `src/components/Button.js`
-    låg ovanpå texten, sedan den visuella identiteten byttes. Pixlar i knappens mitt: 365 i vila och 0 under pekaren på main.
+  · Hittat i skärmbilden: **de gröna knapparna blev tomma under pekaren** (inte menyns, vars text är ett eget element).
+    Hover-lagret i `src/components/Button.js` låg ovanpå texten, sedan den visuella identiteten byttes. Pixlar i knappens mitt: 365 i vila och 0 under pekaren på main.
     Två rader CSS, egen commit (KN-01 och sonden).
+  *Tredje varvet, efter den andra domen (`ops/GRANSKNING-utskick-andra.md`: BLOCKERAR, två sällsynta [KUND]):*
+  · U2-1 och U2-5: adressfältet är låst medan det skickas, i alla formulär som skickar mejl. Ett formulär som skickar
+    nollställs inte när det stängs och öppnas igen. Beskedet nämner alltså adressen som skickades.
+  · U2-2: feltexten är «Något gick fel. Försök igen om en stund.» Den gamla sa att beställningen uteblev, också när bara
+    svaret tappades. Samma sak i e-postgrinden.
+  · U2-3: `/intelligence` och `/aktivera` säger när mejlet till kunden inte gick. · U2-4: formulären går att rulla på en
+    liggande telefon, och både beskedet och stängknappen nås.
+  · Sonden kör nu dröjande och tappade svar, stängt och öppnat formulär och en liggande skärm. Den fäller den förra
+    versionen på just de fem fynden.
   *Loggat, egna PR:er:*
+  · **[VAKT] U2-6, nästa PR:** sviten matchar källrader och var grön med 18 fel inlagda i formulären. Sonden ser dem, så den
+    ska in i Grinden. · [VAKT] U2-7: ett kastat svar på samma rad som ett satt `true` syns inte i UT-02.
   · [KUND] U1-5: en avvisad månadsbrief skickas aldrig om, eftersom raden i `briefing_reports` skrivs före mejlet. Och
     `api/briefing.mjs` säger «Beställt» också när larmet till oss föll. Båda hör till briefens egen PR. Ingen får briefen i dag.
   · [KUND] U1-6: ett avvisat svarsmejl eller bulkkvitto i intaget räknas som besvarat. Vägvalet är öppet: en omleverans kör om

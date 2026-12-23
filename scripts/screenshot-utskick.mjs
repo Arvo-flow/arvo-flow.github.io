@@ -4,7 +4,9 @@
 // KONTROLLER: rummets och menyns inloggning och offertformuläret säger «skickat» bara när servern svarat ja,
 //   säger att det inte gick vid ett nej, och låter kunden försöka igen. Detsamma i fakturavyns fyra andra formulär:
 //   beställningen av underlaget (skriven tecken för tecken, med varje kombination av ja och nej), nedladdningen,
-//   e-postgrinden och Intelligence-anmälan. Antalet anrop räknas, så en andra beställning syns.
+//   e-postgrinden och Intelligence-anmälan, och i anmälan på /intelligence och /aktivera. Antalet anrop räknas, så en
+//   andra beställning syns. Medan svaret dröjer skriver kunden vidare i fältet och stänger och öppnar formuläret:
+//   beskedet ska ändå nämna adressen som skickades. Ett tappat svar får inte heta att beställningen uteblev.
 // Motprov: SONDENS_ROT=<träd med mains build/> ska ge röda kontroller.
 //
 // Kör: npm run build && node scripts/screenshot-utskick.mjs
@@ -39,7 +41,11 @@ const sida = async (bredd, svar) => {
   const p = await browser.newPage({ viewport: { width: bredd, height: 1000 } });
   await p.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
   await p.route('**/api/token', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"token":"stub"}' }));
-  for (const [vag, [status, kropp]] of Object.entries(svar)) await p.route(`**${vag}`, (r) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(kropp) }));
+  for (const [vag, [status, kropp, drojer = 0]] of Object.entries(svar)) await p.route(`**${vag}`, async (r) => {
+    if (drojer) await new Promise((k) => setTimeout(k, drojer));
+    // Status 0: servern tog emot anropet, men svaret tappades på vägen.
+    await (status === 0 ? r.abort('connectionreset') : r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(kropp) })).catch(() => {});
+  });
   p.on('pageerror', (e) => fel(`sidfel: ${String(e).slice(0, 160)}`));
   return p;
 };
@@ -133,7 +139,48 @@ const formularen = async (b) => {
   await bestall(b, 'ja', { [BEST]: OKB, [ANALYS]: JA }, [MOTTAGEN], ['gick inte att skicka'], 1);
   await bestall(b, 'analysen nej', { [BEST]: OKB, [ANALYS]: FEM }, [MOTTAGEN], ['kunde inte'], 1);
   await bestall(b, 'kunden nej', { [BEST]: UTAN, [ANALYS]: FEM }, [MOTTAGEN, 'Bekräftelsen gick inte att skicka till kund@example.se.'], [], 1);
-  await bestall(b, 'larmet nej', { [BEST]: NEJ, [ANALYS]: JA }, ['Vi kunde inte ta emot beställningen. Försök igen om en stund.'], [MOTTAGEN], 2);
+  await bestall(b, 'larmet nej', { [BEST]: NEJ, [ANALYS]: JA }, ['Något gick fel. Försök igen om en stund.'], [MOTTAGEN], 2);
+  await bestall(b, 'svaret tappat', { [BEST]: [0], [ANALYS]: JA }, ['Något gick fel. Försök igen om en stund.'], [MOTTAGEN, 'kunde inte ta emot'], 2);
+  // Medan svaret dröjer: kunden skriver vidare, stänger och öppnar igen. Beskedet nämner adressen som skickades (U2-1, U2-5).
+  const SEN = 1500; const falt = (p) => p.getByPlaceholder('din@epost.se').last();
+  const skrivVidare = async (p, l) => { await l.focus().catch(() => {}); await p.keyboard.press('End'); await p.keyboard.type('XX'); };
+  {
+    const p = await vy(b, { [BEST]: [...UTAN, SEN], [ANALYS]: JA }); const ctx = `mitt i bestallningen ${b}`;
+    const oppna = p.getByRole('button', { name: /Beställ besparingsunderlaget/ }).first();
+    await klick(ctx, oppna); await skriv(ctx, falt(p)); await klick(ctx, p.getByRole('button', { name: /Beställ underlaget/ }).last());
+    await skrivVidare(p, falt(p)); await klick(ctx, p.getByRole('button', { name: 'Stäng' }).last()); await klick(ctx, oppna); await p.waitForTimeout(SEN);
+    await granska(p, ctx, [MOTTAGEN, 'Bekräftelsen gick inte att skicka till kund@example.se.'], []); lika(`${ctx} anrop`, p.anrop[BEST], 1); await p.close();
+  }
+  {
+    const p = await vy(b, { [ANALYS]: [...JA, SEN] }); const ctx = `mitt i nedladdningen ${b}`;
+    await klick(ctx, p.locator('.bh-dl')); await skriv(ctx, falt(p)); await klick(ctx, p.getByRole('button', { name: /Skicka analysen/ }).last());
+    await skrivVidare(p, falt(p)); await klick(ctx, p.getByRole('button', { name: 'Stäng' }).last()); await klick(ctx, p.locator('.bh-dl')); await p.waitForTimeout(SEN);
+    await granska(p, ctx, ['Vi har skickat analysen till kund@example.se.'], []); lika(`${ctx} anrop`, p.anrop[ANALYS], 1); await p.close();
+  }
+  {
+    const p = await vy(b, { [ANMALAN]: [...UTAN, SEN] }); const ctx = `mitt i anmalan ${b}`; const oppna = p.getByRole('button', { name: /Aktivera Arvo Intelligence/ }).first();
+    await klick(ctx, oppna); await skriv(ctx, p.locator('.ac-email-input')); await klick(ctx, p.locator('form:has(.ac-email-input) button[type="submit"]'));
+    await skrivVidare(p, p.locator('.ac-email-input')); await klick(ctx, p.getByRole('button', { name: 'Stäng' }).last()); await klick(ctx, oppna); await p.waitForTimeout(SEN);
+    await granska(p, ctx, ['Anmälan mottagen', 'kund@example.se', 'gick inte att skicka.'], ['kund@example.seXX']); lika(`${ctx} anrop`, p.anrop[ANMALAN], 1); await p.close();
+  }
+  for (const vag of ['intelligence', 'aktivera']) for (const [namn, svar, krav, forbjud] of [['ja', OKB, ['Anmälan mottagen.', 'kund@example.se'], ['gick inte att skicka']],
+    ['kunden nej', [...UTAN, 600], ['Anmälan mottagen.', 'Mejlet gick inte att skicka till adressen.', 'kund@example.se'], ['kund@example.seXX']], ['larmet nej', NEJ, ['Något gick fel — försök igen.'], ['Anmälan mottagen.']]]) {
+    const p = await sida(b, { [ANMALAN]: svar }); const ctx = `${vag} ${namn} ${b}`; await p.goto(`${bas}/${vag}`, { waitUntil: 'networkidle' });
+    const l = p.getByPlaceholder('er@foretag.se').last(); await skriv(ctx, l); await klick(ctx, p.getByRole('button', { name: /Anmäl intresse/ }).last());
+    if (svar[2]) { await skrivVidare(p, l); await p.waitForTimeout(svar[2]); }
+    await granska(p, ctx, krav, forbjud); await p.close();
+  }
+  if (b === 390) {
+    // En liggande telefon: beskedet och knappen att stänga går att rulla fram (U2-4).
+    const p = await vy(b, { [BEST]: NEJ, [ANALYS]: JA }); await p.setViewportSize({ width: 667, height: 375 }); const ctx = 'bestallning liggande';
+    await klick(ctx, p.getByRole('button', { name: /Beställ besparingsunderlaget/ }).first()); await skriv(ctx, falt(p));
+    await klick(ctx, p.getByRole('button', { name: /Beställ underlaget/ }).last()); await p.waitForTimeout(400);
+    for (const [vad, l] of [['beskedet', p.getByRole('alert')], ['stängknappen', p.getByRole('button', { name: 'Stäng' }).last()]]) {
+      await l.scrollIntoViewIfNeeded({ timeout: 2000 }).catch(() => {}); const r = await l.boundingBox().catch(() => null);
+      if (!(r && r.y >= 0 && r.y + r.height <= 375)) fel(`${ctx}: ${vad} går inte att nå (${JSON.stringify(r)})`);
+    }
+    await p.screenshot({ path: join(UT, 'bestallning-liggande.png') }); await p.close();
+  }
   {
     const p = await vy(b, { [ANALYS]: FEM }); const ctx = `nedladdning nej ${b}`;
     await klick(ctx, p.locator('.bh-dl')); await skriv(ctx, p.getByPlaceholder('din@epost.se').last());
@@ -154,7 +201,7 @@ const formularen = async (b) => {
     await p.getByRole('button', { name: /Skicka analysen/ }).last().hover(); await p.waitForTimeout(500); const over = await ljusa();
     if (!(vila > 100 && over > vila * 0.8)) fel(`${ctx}: knappens text försvinner under pekaren (${vila} ljusa pixlar i vila, ${over} under pekaren)`);
     await klick(ctx, p.getByRole('button', { name: /Skicka analysen/ }).last());
-    await granska(p, ctx, ['Vi kunde inte skicka analysen. Försök igen, eller läs den här.'], []);
+    await granska(p, ctx, ['Något gick fel. Försök igen, eller läs den här.'], []);
     await klick(ctx, p.getByRole('button', { name: 'läs den här' })); await p.waitForTimeout(200);
     if ((await text(p)).includes('vi skickar analysen direkt')) fel(`${ctx}: grinden står kvar`);
     await p.close();
@@ -174,4 +221,4 @@ await Promise.all([390, 1600].map(async (b) => {
   await offert(b, 'nej', NEJ, ['Något gick fel. Försök igen om en stund.'], ['Tack!'], true);
 }));
 await browser.close(); server.close();
-console.log(process.exitCode ? '✗ röda kontroller ovan' : '✓ rummets inloggning, offertformuläret och fakturavyns fyra andra formulär vid 390 och 1600 px');
+console.log(process.exitCode ? '✗ röda kontroller ovan' : '✓ rummets inloggning, offerten, fakturavyns fyra andra formulär och de två anmälningssidorna vid 390 och 1600 px');

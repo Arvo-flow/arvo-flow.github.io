@@ -107,6 +107,7 @@ export default function Intelligence() {
   const [company, setCompany]   = useState('');
   const [formStatus, setFormStatus] = useState('idle'); // idle | submitting | sent | error
   const [formErr, setFormErr]   = useState('');
+  const [utanMejl, setUtanMejl] = useState(false); // anmälan togs emot, men mejlet till kunden avvisades (U2-3)
 
   const handleActivate = async (e) => {
     e.preventDefault();
@@ -126,6 +127,7 @@ export default function Intelligence() {
         }),
       });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? 'err');
+      setUtanMejl((await res.json()).bekraftelseSkickad !== true);
       setFormStatus('sent');
     } catch {
       setFormErr('Något gick fel — försök igen.');
@@ -236,6 +238,7 @@ export default function Intelligence() {
               <ActivationSuccessTitle>Anmälan mottagen.</ActivationSuccessTitle>
               <ActivationSuccessSub>{LOFTEN_TEXT.intelligenceAnmalan}</ActivationSuccessSub>
               {email && <ActivationSuccessEmail>{email}</ActivationSuccessEmail>}
+              {utanMejl && <ActivationSuccessSub>Mejlet gick inte att skicka till adressen.</ActivationSuccessSub>}
             </ActivationSuccess>
           ) : (
             <>
@@ -250,6 +253,7 @@ export default function Intelligence() {
                   type="email"
                   placeholder="er@foretag.se"
                   value={email}
+                  readOnly={formStatus === 'submitting'}
                   onChange={e => setEmail(e.target.value)}
                   required
                   autoComplete="email"

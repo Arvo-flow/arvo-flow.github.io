@@ -88,6 +88,10 @@ describe('UT · utskicken', () => {
     assert.deepEqual(efterSvarsmejl.map((f) => [f.status, f.mejl]), [[200, 1], [200, 0]]);
     // Efter ett nej skickar nästa försök. Länken finns kvar, för mejlet kan ha kommit fram fast svaret tappades.
     assert.deepEqual(efterNej.map((f) => [f.status, f.mejl, f.lankenFinns]), [[502, 1, true], [200, 1, true]]);
+    // Omärkningen rör bara märket, aldrig giltighetstiden: `api/validate-magic.mjs` släpper annars inte in länken (U2-7).
+    const kod = utanKommentarer(las('api/auth/request-magic-link.mjs'));
+    assert.ok(kod.includes('UPDATE magic_tokens SET note = ${`${NOTERING}:ej-skickad`} WHERE token = ${token}`'), 'omärkningen rör mer än märket');
+    assert.match(kod, /AND created_at > NOW\(\) - INTERVAL '5 minutes'/);
     assert.deepEqual([...databasfel, ...utanDatabas].map((f) => [f.status, f.mejl]), [[502, 0], [502, 0]]);
   });
 
@@ -111,5 +115,19 @@ describe('UT · utskicken', () => {
     assert.match(faktura, /setActivationStatus\(\(await res\.json\(\)\)\.bekraftelseSkickad \? 'sent' : 'mottagen'\)/);
     assert.match(faktura, /catch \{\s*setGateFel\(true\);/);
     assert.doesNotMatch(faktura, /Bekräftelse till:/, 'adressfältet byts mot en text medan kunden skriver (U1-3)');
+    // Beskedet nämner adressen i fältet, så fältet är låst medan det skickas (U2-1, U2-5), och ett formulär som skickar
+    // nollställs inte när det stängs. Vad kunden ser i webbläsaren prövas av scripts/screenshot-utskick.mjs.
+    const sidor = [faktura, utanKommentarer(las('src/pages/Intelligence/index.js')), utanKommentarer(las('src/pages/Aktivera/index.js'))];
+    const falt = sidor.flatMap((k) => [...k.matchAll(/type="email"[^>]*?value=\{(\w+)\}\s*(readOnly=\{\w+(?: === 'submitting')?\})?/g)].map((m) => [m[1], !!m[2]]));
+    // De två öppna fälten skickar inget mejl, och deras besked nämner ingen adress: avtalets påminnelse och den sparade adressen.
+    assert.deepEqual(falt.filter(([, last]) => !last).map(([n]) => n), ['email', 'reviewQueueEmail'], 'ett adressfält är öppet medan det skickas');
+    assert.equal(falt.length, 9, 'premissen: adressfälten hittas');
+    assert.equal((faktura.match(/setDownloadModalOpen\(false\); nollstallNedladdning\(\);/g) ?? []).length, 2);
+    for (const l of ['modalEmailState', 'activationStatus']) assert.match(faktura, new RegExp(`if \\(${l} !== 'submitting'\\) \\{ set`), l);
+    assert.doesNotMatch(faktura, /kunde inte ta emot beställningen|kunde inte skicka analysen/, 'svaret kan ha tappats på vägen (U2-2)');
+    for (const k of sidor.slice(1)) {
+      assert.match(k, /setUtanMejl\(\(await res\.json\(\)\)\.bekraftelseSkickad !== true\)/);   // U2-3
+      assert.match(k, /\{utanMejl && <\w+>Mejlet gick inte att skicka till adressen\./);
+    }
   });
 });

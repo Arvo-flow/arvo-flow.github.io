@@ -1503,7 +1503,11 @@ export const ModalOverlay = styled.div`
   justify-content: center;
   z-index: 1000;
   padding: 20px;
+  overflow-y: auto;
   animation: ${fadeUp} 0.2s ease both;
+
+  /* Ett kort som är högre än skärmen ska gå att rulla från sin överkant (U2-4). */
+  & > * { margin: auto; }
 `;
 
 export const ModalCard = styled.div`

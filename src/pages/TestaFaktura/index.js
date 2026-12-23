@@ -827,6 +827,9 @@ const TestaFaktura = () => {
     }
   };
 
+  // Ett formulär som skickar nollställs inte när det stängs eller öppnas igen: svaret hör till adressen som skickades.
+  const nollstallNedladdning = () => setDownloadEmailState((lage) => (lage === 'submitting' ? lage : 'idle'));
+
   const sendConfirmationMail = async (emailAddr) => {
     const res = await fetch('/api/send-confirmation', {
       method: 'POST',
@@ -1834,6 +1837,7 @@ const TestaFaktura = () => {
                             placeholder="Din e-post (dit skickar vi offertsammanställningen)"
                             required
                             value={quoteEmail}
+                            readOnly={quoteState === 'submitting'}
                             onChange={(e) => setQuoteEmail(e.target.value)}
                           />
                         </div>
@@ -2763,7 +2767,7 @@ const TestaFaktura = () => {
                 $variant="gradient"
                 $size="lg"
                 style={{ width: '100%', justifyContent: 'center' }}
-                onClick={() => { setModalEmail(gateEmail || ''); setModalEmailState('idle'); setModalOpen(true); }}
+                onClick={() => { if (modalEmailState !== 'submitting') { setModalEmail(gateEmail || ''); setModalEmailState('idle'); } setModalOpen(true); }}
               >
                 {_switchCtaLabel} <Icon name="arrow" size={16} />
               </Button>
@@ -2846,8 +2850,7 @@ const TestaFaktura = () => {
               $size="lg"
               style={{ width: '100%', justifyContent: 'center' }}
               onClick={() => {
-                setActivationEmail(gateEmail ?? '');
-                setActivationStatus('idle');
+                if (activationStatus !== 'submitting') { setActivationEmail(gateEmail ?? ''); setActivationStatus('idle'); }
                 setActivationOpen(true);
               }}
             >
@@ -2953,6 +2956,7 @@ const TestaFaktura = () => {
                 type="email"
                 placeholder="din@epost.se"
                 value={gateEmail}
+                readOnly={gateSubmitting}
                 onChange={(e) => setGateEmail(e.target.value)}
                 required
                 autoFocus
@@ -2972,7 +2976,7 @@ const TestaFaktura = () => {
               </Button>
               {gateFel && (
                 <p className="fine-print" role="alert" style={{ color: 'red' }}>
-                  Vi kunde inte skicka analysen. Försök igen, eller{' '}
+                  Något gick fel. Försök igen, eller{' '}
                   <button type="button" onClick={() => setGateOpen(false)} style={{ background: 'none', border: 0, padding: 0, font: 'inherit', color: 'inherit', textDecoration: 'underline', cursor: 'pointer' }}>
                     läs den här
                   </button>.
@@ -3043,12 +3047,16 @@ const TestaFaktura = () => {
                 </div>
 
                 {/* Fältet är alltid ett fält, ifyllt med adressen från e-postgrinden. Förut byttes det mot en text så snart
-                    det inte var tomt, alltså efter kundens första tecken, och beställningen gick med adressen «k» (U1-3). */}
+                    det inte var tomt, alltså efter kundens första tecken, och beställningen gick med adressen «k» (U1-3).
+                    Det är låst medan det skickas, i alla fakturavyns formulär: beskedet nämner adressen i fältet, och den
+                    ska vara den som skickades (U2-1). Feltexten säger inte att beställningen uteblev, för svaret kan ha
+                    tappats på vägen (U2-2). */}
                 <form className="modal-form" onSubmit={submitModalEmail}>
                   <input
                     type="email"
                     placeholder="din@epost.se"
                     value={modalEmail}
+                    readOnly={modalEmailState === 'submitting'}
                     onChange={(e) => setModalEmail(e.target.value)}
                     required
                     autoFocus
@@ -3063,7 +3071,7 @@ const TestaFaktura = () => {
                     {modalEmailState === 'submitting' ? 'Skickar…' : <>{UNDERLAGET_TEXT.skicka} <Icon name="arrow" size={16} /></>}
                   </Button>
                   {modalEmailState === 'error' && (
-                    <p className="fine-print" role="alert" style={{ color: 'red' }}>Vi kunde inte ta emot beställningen. Försök igen om en stund.</p>
+                    <p className="fine-print" role="alert" style={{ color: 'red' }}>Något gick fel. Försök igen om en stund.</p>
                   )}
                 </form>
 
@@ -3075,9 +3083,9 @@ const TestaFaktura = () => {
       )}
 
       {downloadModalOpen && result && (
-        <ModalOverlay onClick={(e) => { if (e.target === e.currentTarget) { setDownloadModalOpen(false); setDownloadEmailState('idle'); } }}>
+        <ModalOverlay onClick={(e) => { if (e.target === e.currentTarget) { setDownloadModalOpen(false); nollstallNedladdning(); } }}>
           <ModalCard>
-            <button className="close" onClick={() => { setDownloadModalOpen(false); setDownloadEmailState('idle'); }} aria-label="Stäng">×</button>
+            <button className="close" onClick={() => { setDownloadModalOpen(false); nollstallNedladdning(); }} aria-label="Stäng">×</button>
             {downloadEmailState === 'sent' ? (
               <div className="sent-state">
                 <span className="sent-icon"><Icon name="check" size={20} stroke={2.5} /></span>
@@ -3098,6 +3106,7 @@ const TestaFaktura = () => {
                     type="email"
                     placeholder="din@epost.se"
                     value={downloadEmail}
+                    readOnly={downloadEmailState === 'submitting'}
                     onChange={(e) => setDownloadEmail(e.target.value)}
                     required
                     autoFocus
@@ -3175,6 +3184,7 @@ const TestaFaktura = () => {
                       type="email"
                       placeholder="er@foretag.se"
                       value={activationEmail}
+                      readOnly={activationStatus === 'submitting'}
                       onChange={(e) => setActivationEmail(e.target.value)}
                       required
                       autoComplete="email"

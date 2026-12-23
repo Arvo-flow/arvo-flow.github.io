@@ -14,6 +14,17 @@
 Byggaren skriver om det här blocket vid varje kontrollpunkt (rutinen, avsnitt 5). En session som
 startar om läser blocket först.
 
+- **Underlag för ett kort Fable-pass, formulärens grundform (Fable kunde inte anropas 23 dec, kontots krediter slut;
+  utlösare 4: PR #96 fälld två varv i rad, `ops/GRANSKNING-utskick-forsta.md` och `-andra.md`):**
+  *Problemet:* åtta formulär har var sin kopia av «skicka, läs svaret, visa beskedet», och båda varven fann fel i den förra
+  lagningen av dem. *Alternativen:* A strykning: fältet låses medan det skickas, feltexten säger bara det vi vet, varje
+  sida läser svaret; B en delad ren funktion som alla åtta använder, prövad med beteende i sviten; C A eller B, och
+  webbläsarsonden (`scripts/screenshot-utskick.mjs`) in i Grinden. *Beslutat under CTO-mandatet:* A i den här PR:en, och
+  sonden in i Grinden som en egen PR direkt efter. B löser inte det som föll: felen satt i vad skärmen visar medan
+  svaret dröjer, och en ren funktion ser inte skärmen. *Mätt:* sonden med dröjande och tappade svar fäller just de fem
+  [KUND]-fynden på den fällda commiten och är grön på lagningen. En dubbel beställning efter ett tappat svar får ske:
+  den ger två larm till oss om samma adress, och ingen siffra eller avgift. *Frågan till Fable:* håller A, eller är åtta kopior i
+  sig skäl nog för B?
 - **Underlag för ett kort Fable-pass, rummets dom över omätta rader (Fable kunde inte anropas 22 dec, kontots krediter
   slut; utlösare 4: PR #95 fälld två varv i rad, `ops/GRANSKNING-fortnoxpriser-andra.md` och `-tredje.md`):**
   *Problemet:* rummet satte en samlad poäng och sa «Allt är under kontroll. Era priser står sig» över de rader det kunnat

@@ -39,6 +39,7 @@ export default function Aktivera() {
   const [email, setEmail]     = useState('');
   const [status, setStatus]   = useState('idle'); // idle | submitting | sent | error
   const [errMsg, setErrMsg]   = useState('');
+  const [utanMejl, setUtanMejl] = useState(false); // anmälan togs emot, men mejlet till kunden avvisades (U2-3)
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -63,6 +64,7 @@ export default function Aktivera() {
         const d = await res.json().catch(() => ({}));
         throw new Error(d.error ?? 'server_error');
       }
+      setUtanMejl((await res.json()).bekraftelseSkickad !== true);
       setStatus('sent');
     } catch (err) {
       setErrMsg('Något gick fel — försök igen.');
@@ -101,6 +103,7 @@ export default function Aktivera() {
                 <SuccessHeadline>Anmälan mottagen.</SuccessHeadline>
                 <SuccessSub>{LOFTEN_TEXT.intelligenceAnmalan}</SuccessSub>
                 <SuccessEmail>{email}</SuccessEmail>
+                {utanMejl && <SuccessSub>Mejlet gick inte att skicka till adressen.</SuccessSub>}
 
                 <UpgradeLabel>Koppla er inkorg</UpgradeLabel>
                 <OAuthBtn href={outlookUrl}>
@@ -131,6 +134,7 @@ export default function Aktivera() {
                     type="email"
                     placeholder="er@foretag.se"
                     value={email}
+                    readOnly={status === 'submitting'}
                     onChange={e => setEmail(e.target.value)}
                     required
                     autoComplete="email"
