@@ -753,8 +753,10 @@ Var och en byggs i en egen PR, med egen granskning.
   *Loggat, egna PR:er:*
   · **[KUND] U3-3 och U3-4, förexisterande, egen PR efter den här:** ett fel som kommer medan rutan är stängd når aldrig kunden,
     och anmälans knapp sticker ut ur kortet på telefoner.
-  · **[VAKT] U2-6, nästa PR:** sviten matchar källrader och var grön med 18 fel inlagda i formulären. Sonden ser dem, så den
-    ska in i Grinden. · [VAKT] U2-7: ett kastat svar på samma rad som ett satt `true` syns inte i UT-02.
+  · **[VAKT] U2-6, lagat i den egna PR:en «Skärmen»:** sviten matchar källrader och var grön med 18 fel inlagda i
+    formulären. Sexton renderingssonder körs nu i Grinden på varje PR (`scripts/skarmen.mjs`, SM-01..03). Tre av dem var
+    röda utan att någon sett det: `tystnaden` (webbläsarens sökväg, och den läste aldrig skärmen), `lagesregister` (ett
+    passerat datum) och `saasfinance-rightsizing` (krävde Fortnoxkortet som ströks 22 dec). · [VAKT] U2-7: ett kastat svar på samma rad som ett satt `true` syns inte i UT-02.
   · [KUND] U1-5: en avvisad månadsbrief skickas aldrig om, eftersom raden i `briefing_reports` skrivs före mejlet. Och
     `api/briefing.mjs` säger «Beställt» också när larmet till oss föll. Båda hör till briefens egen PR. Ingen får briefen i dag.
   · [KUND] U1-6: ett avvisat svarsmejl eller bulkkvitto i intaget räknas som besvarat. Vägvalet är öppet: en omleverans kör om

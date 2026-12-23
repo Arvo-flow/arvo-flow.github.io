@@ -118,6 +118,7 @@ import './svarskontrakt.mjs';
 import './rattstorleksfynd.mjs';
 import './paminnelse.mjs';
 import './utskick.mjs';
+import './skarmen.mjs';                // SM-01..03: renderingssonderna körs i Grinden, och ingen ny sond glöms (scripts/skarmen.mjs)
 import './knapp.mjs';                  // KN-01: hover-lagret i Button.js låg ovanpå knappens text
 import './lagesregister.mjs';
 import './rumsnyckel.mjs';

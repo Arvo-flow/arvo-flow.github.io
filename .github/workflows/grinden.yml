@@ -4,11 +4,12 @@ name: Grinden
 # ingen körde sviten — varje vakt var en lokal git-hook, som kringgås med --no-verify och inte finns
 # i en klon där ingen kört `npm install`. Här körs samma vakter där ingen flagga finns.
 #
-# Fyra kontroller, var för sig ett obligatoriskt statusbesked i grenskyddet för main:
+# Fem kontroller. De fyra första är obligatoriska statusbesked i grenskyddet för main; Skärmen läggs till där av grundaren:
 #   Grinden / Sviten         node --test tests/run.mjs
 #   Grinden / Vakterna       pre-commit-kedjan, mot PR:ens intervall (lib/diffintervall.js)
 #   Grinden / Commitkravet   syskonfall + sabotage med tal, per commit (lib/commitkrav.js)
 #   Grinden / Andra blicken  ops/GRANSKNING-*.md med dom: MERGAS täcker mekaniken (lib/granskningsgrind.js)
+#   Grinden / Skärmen        renderingssonderna mot den byggda sajten i en riktig webbläsare (scripts/skarmen.mjs)
 #
 # På push till main körs samma kontroller i efterhand: de kan inte stoppa en direktpush, men de gör
 # den synlig. Stoppet är grenskyddet.
@@ -51,6 +52,35 @@ jobs:
         run: git config --global user.email grinden@arvoflow.se && git config --global user.name Grinden
       - name: node --test tests/run.mjs
         run: node --test tests/run.mjs
+
+  skarmen:
+    name: Skärmen
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.HEAD_SHA }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - name: webbläsaren
+        run: npm install --no-save playwright@1.63.0 && npx playwright install chromium --with-deps
+      # Bygget har varningar sedan tidigare, och CI=true hade gjort dem till fel.
+      - name: bygg sajten
+        run: CI=false npm run build
+      - name: sonderna
+        run: node scripts/skarmen.mjs
+      - name: bilderna från en röd körning
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: grinden-skarmen-${{ github.run_id }}-${{ github.run_attempt }}
+          path: results/screenshots
+          if-no-files-found: error
+          retention-days: 7
 
   vakter:
     name: Vakterna

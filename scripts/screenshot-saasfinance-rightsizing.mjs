@@ -14,10 +14,9 @@
 // produktionsdata; det enda som inte är äkta är transporten.
 //
 // ══ MOTPROV (Noll-inferens, amendemang 1) ══════════════════════════════════════════════════
-// Efter fotot letar sonden upp kortets text i den renderade DOM:en och kräver att leverantörens
-// namn står där. Körningen görs TVÅ gånger — Fortnox och Spiris — och namnen måste SKILJA SIG.
-// Vore proveniensen hårdkodad igen (den löd «mot Fortnox publika listpris» till 2026-09-22) skulle
-// båda körningarna ge samma sträng, och sonden fäller. Ett foto ingen läser är ingen verifiering.
+// Kortet ska synas för Spiris och bära Spiris namn. Samma väg med ett Fortnoxpaket ska INTE visa något kort: rådet «gå
+// ner till Mellan» ströks 22 dec 2026, för paketet säljs inte längre. Till dess krävde sonden ett Fortnoxkort, och den
+// blev röd den dagen utan att någon såg det (rättat 23 dec, när sonderna kom in i Grinden).
 //
 // ══ UTTALAD BLINDFLÄCK ═════════════════════════════════════════════════════════════════════
 // Nätverket är stubbat, alltså bevisas inte att servern SKICKAR payloaden — det gör
@@ -51,10 +50,10 @@ const faktura = (beskrivning, belopp, leverantor) => ({
                  lineItems: [{ type: 'recurring_subscription', description: beskrivning, amount: belopp }] },
 });
 
-async function payload(beskrivning, belopp, leverantor) {
+async function payload(beskrivning, belopp, leverantor, kort) {
   const r = await recommend(faktura(beskrivning, belopp, leverantor));
-  if (!r?.saasFinanceRightsizing) {
-    console.error(`✗ recommend() gav inget saasFinanceRightsizing för ${beskrivning} — inget att fotografera.`);
+  if (Boolean(r?.saasFinanceRightsizing) !== kort) {
+    console.error(`✗ ${beskrivning}: recommend() ${kort ? 'gav inget rätt-storlekskort' : 'gav ett rätt-storlekskort som är struket'}`);
     process.exit(1);
   }
   return {
@@ -102,13 +101,13 @@ await mkdir(UT, { recursive: true });
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN || undefined });
 
 const FALL = [
-  { tagg: 'fortnox', leverantor: 'Fortnox', beskrivning: 'Fortnox Paket Stor', belopp: 710 },
-  { tagg: 'spiris',  leverantor: 'Spiris',  beskrivning: 'Visma eEkonomi Skala', belopp: 549 },
+  { tagg: 'spiris',  leverantor: 'Spiris',  beskrivning: 'Visma eEkonomi Skala', belopp: 549, kort: true },
+  { tagg: 'fortnox', leverantor: 'Fortnox', beskrivning: 'Fortnox Paket Stor', belopp: 739, kort: false },
 ];
 
 const provenienser = [];
 for (const f of FALL) {
-  const svar = await payload(f.beskrivning, f.belopp, f.leverantor);
+  const svar = await payload(f.beskrivning, f.belopp, f.leverantor, f.kort);
   for (const [bredd, storlek] of [[390, 'mobil'], [1600, 'desktop']]) {
     const page = await browser.newPage({ viewport: { width: bredd, height: 1200 } });
     // ⚠️ ORDNINGEN ÄR LASTBÄRANDE. Playwright matchar rutter i OMVÄND registreringsordning, så
@@ -128,6 +127,15 @@ for (const f of FALL) {
     // Den verkliga vägen in: en riktig PDF på det riktiga file-inputet, sedan appens egen knapp.
     await page.setInputFiles('input[type="file"]', join(ROT, 'test-pdfs/microsoft.pdf'));
     await page.getByRole('button', { name: /Analysera fakturan/i }).first().click();
+    if (!f.kort) {
+      await page.getByText('Vi har inget byte att lägga fram för det.').first().waitFor({ timeout: 45000 });
+      const oppna = page.getByRole('button', { name: /Hur vi räknar/i }).first();
+      if (await oppna.count()) await oppna.click();
+      const traff = /.{0,60}(?:Rätt-storlek —|Verifierad prisskillnad mot).{0,60}/.exec(await page.innerText('body'));
+      if (traff) { console.error(`✗ ${f.tagg}/${storlek}: ett kort visas för ett paket som inte säljs («${traff[0]}»)`); process.exitCode = 1; }
+      else console.log(`✓ ${f.tagg} · ${storlek}: inget kort`);
+      await page.close(); continue;
+    }
     // ⚠️ UNDERLAGET ÄR HOPFÄLLT SOM STANDARD. Kortet ligger bakom «↓ Hur vi räknar», och utan
     // den här klicken svarar sonden «kortet syntes aldrig» — ett utfall som är omöjligt att skilja
     // från «kortet renderas inte». Att stanna vid den första timeouten hade gett en falsk dom om
@@ -205,19 +213,7 @@ for (const f of FALL) {
 await browser.close();
 server.close();
 
-// ── MOTPROVET: två leverantörer måste ge två proveniensmeningar ─────────────────────────────
-console.log('\n═══ MOTPROV · är proveniensen leverantörsberoende? ═══\n');
-for (const p of provenienser) {
-  const rad = p.text.split('\n').find((l) => /publika listpris/.test(l)) ?? '(hittade ingen proveniensrad)';
-  console.log(`  ${p.tagg.padEnd(8)} ${rad.trim().slice(-90)}`);
-}
-// Genitivet är numera korrekt svenska (`genitiv()` i src/utils/format.js): Fortnox och Spiris
-// slutar på s respektive x och tar INGEN ändelse. Mönstret får därför inte kräva ett `s`.
-const meningar = provenienser.map((p) => (p.text.match(/mot\s+(\S+) publika listpris/) ?? [])[1]);
-if (meningar.length !== 2 || !meningar[0] || meningar[0] === meningar[1]) {
-  console.error(`\n✗ MOTPROVET FÖLL: proveniensen gav ${JSON.stringify(meningar)} — `
-    + 'den är inte leverantörsberoende, alltså bevisar fotot ingenting om källangivelsen.');
-  process.exit(1);
-}
-console.log(`\n  ✓ olika leverantörer, olika källa: ${meningar.join(' vs ')}`);
+// ── Källan: kortet säger vems listpris talet kommer ur ─────────────────────────────────────
+const kallor = provenienser.map((p) => (p.text.match(/mot\s+(\S+) publika listpris/) ?? [])[1]);
+if (kallor.length !== 1 || kallor[0] !== 'Spiris') { console.error(`✗ kortets källa: ${JSON.stringify(kallor)}, ska vara Spiris`); process.exitCode = 1; }
 console.log('\n[screenshot-saasfinance-rightsizing] klar\n');
