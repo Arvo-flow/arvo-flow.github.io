@@ -48,6 +48,7 @@ import { validateSeatPrice, prisprovningensIndata } from '../lib/supplier-price-
 import { detectPriceAlert, getMarketIntelligence } from '../lib/price-alert.js';
 import { verifySession } from '../lib/session.js';
 import { arRumsnyckel } from '../lib/rumsnyckel.js';
+import { kravSkickat } from '../lib/utskick.js';
 
 const FROM_ALERT     = process.env.RESEND_FROM      ?? 'Arvo Flow <analys@arvoflow.se>';
 const ALERT_TO       = process.env.ARVO_ALERT_EMAIL ?? 'team@arvoflow.se';
@@ -290,12 +291,12 @@ async function notifyReviewQueue(extracted, reason) {
     ? `${Math.round(extracted.confidenceScore * 100)} %` : '–';
   try {
     const resend = new Resend(process.env.RESEND_API_KEY);
-    await resend.emails.send({
+    kravSkickat(await resend.emails.send({
       from:    FROM_ALERT,
       to:      ALERT_TO,
       subject: `[Review Queue] ${extracted.supplier ?? 'Okänd'} — confidence ${pct}`,
       html:    buildAlertHtml(extracted, reason),
-    });
+    }));
   } catch (err) {
     console.error('[test-invoice] notifyReviewQueue failed:', err.message);
   }

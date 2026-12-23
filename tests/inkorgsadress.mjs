@@ -348,16 +348,10 @@ describe('IA · rummets egen adress', () => {
   test('IA-19 · varje utskick i intaget läser Resends felsvar; dagsgränsen räknas bara som varnad när mejlet gick', async () => {
     process.env.RESEND_API_KEY ??= 're_test';
     process.env.INBOUND_WEBHOOK_SECRET ??= 'test';
-    const { skicka } = await import('../api/inbound-email.mjs');
-    const fel = console.error; console.error = () => {};
-    try {
-      assert.equal(await skicka({ emails: { send: async () => ({ data: { id: 'x' }, error: null }) } }, {}, 't'), true);
-      assert.equal(await skicka({ emails: { send: async () => ({ data: null, error: { message: 'domain not verified' } }) } }, {}, 't'), false,
-        'ett avvisat mejl räknades som skickat');
-      assert.equal(await skicka({ emails: { send: async () => { throw new Error('nät'); } } }, {}, 't'), false);
-    } finally { console.error = fel; }
+    // skicka() bor i lib/utskick.js sedan 22 dec 2026 och prövas i UT-01.
     const k = las('api/inbound-email.mjs').split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
-    assert.equal((k.match(/resend\.emails\.send\(/g) ?? []).length, 1, 'ett utskick går förbi skicka() och kan avvisas tyst');
+    assert.equal((k.match(/emails\.send\(/g) ?? []).length, 0, 'ett utskick går förbi skicka() och kan avvisas tyst');
+    assert.match(k, /import \{ skicka \} from '\.\.\/lib\/utskick\.js';/);
     assert.ok((k.match(/await skicka\(resend, \{/g) ?? []).length >= 4);
     assert.match(k, /\}, 'varning om dagsgränsen'\)\) varnad = true;/, 'dagsgränsen räknas som varnad även när mejlet avvisades');
   });

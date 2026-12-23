@@ -31,10 +31,10 @@ function filerUnder(dir) {
   return ut;
 }
 
-/** Upptäckten: varje fil som anropar emails.send( i kod (inte i en kommentar). */
+/** Upptäckten: varje fil som skickar mejl, direkt eller genom skicka() (inte i en kommentar). */
 function upptackMejlytor() {
   return ['api', 'lib', 'agents', 'scripts'].flatMap(filerUnder)
-    .filter((p) => /emails\.send\(/.test(utanKommentarer(las(p))))
+    .filter((p) => p !== 'lib/utskick.js' && /emails\.send\(|\bskicka\((?:resend|new Resend)/.test(utanKommentarer(las(p))))
     .sort();
 }
 

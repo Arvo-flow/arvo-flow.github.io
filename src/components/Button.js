@@ -24,16 +24,19 @@ const variants = {
     box-shadow: ${({ theme }) => theme.shadow.brand};
     position: relative;
     overflow: hidden;
+    isolation: isolate;
 
+    /* Lagret ligger UNDER innehållet. Förut låg det över knappens text, som inte är ett eget element: hölls pekaren över
+       knappen försvann texten och bara pilen syntes. KN-01. */
     &::after {
       content: '';
       position: absolute;
       inset: 0;
+      z-index: -1;
       background: ${({ theme }) => theme.color.brandGradientHover};
       opacity: 0;
       transition: opacity ${({ theme }) => theme.motion.fast};
     }
-    & > * { position: relative; z-index: 1; }
     &:hover { transform: translateY(-1px); box-shadow: 0 16px 40px rgba(27, 122, 110, 0.36); }
     &:hover::after { opacity: 1; }
     &:active { transform: translateY(0); }

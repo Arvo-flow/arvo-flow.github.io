@@ -29,6 +29,7 @@ import { computeImpactKr, parseCheckPrice } from '../../lib/price-impact.js';
 import { netOf } from '../../lib/fee.js';
 import { extractSupplierKeyword } from '../../lib/supplier-keyword.js';
 import { catLabel } from '../../lib/format.js';
+import { kravSkickat } from '../../lib/utskick.js';
 
 export const config = { maxDuration: 60 };
 
@@ -202,8 +203,7 @@ export default async function handler(req, res) {
       // enskilda mailet — motsatsen kostade oss allt när `category` kastade.
       try {
         const html = buildAlertEmail({ supplierName, groupAlerts, segStats, impact, briefingUrl, date: reportDate, category });
-        const { error } = await resend.emails.send({ from: FROM, to: customer.email, subject, html });
-        if (error) throw new Error(JSON.stringify(error));
+        kravSkickat(await resend.emails.send({ from: FROM, to: customer.email, subject, html }));
         groupSent++;
         totalSent++;
       } catch (emailErr) {

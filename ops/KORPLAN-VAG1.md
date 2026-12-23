@@ -14,6 +14,17 @@
 Byggaren skriver om det här blocket vid varje kontrollpunkt (rutinen, avsnitt 5). En session som
 startar om läser blocket först.
 
+- **Underlag för ett kort Fable-pass, formulärens grundform (Fable kunde inte anropas 23 dec, kontots krediter slut;
+  utlösare 4: PR #96 fälld tre varv i rad, `ops/GRANSKNING-utskick-forsta.md`, `-andra.md` och `-tredje.md`):**
+  *Problemet:* åtta formulär har var sin kopia av «skicka, läs svaret, visa beskedet», och båda varven fann fel i den förra
+  lagningen av dem. *Alternativen:* A strykning: fältet låses medan det skickas, feltexten säger bara det vi vet, varje
+  sida läser svaret; B en delad ren funktion som alla åtta använder, prövad med beteende i sviten; C A eller B, och
+  webbläsarsonden (`scripts/screenshot-utskick.mjs`) in i Grinden. *Beslutat under CTO-mandatet:* A i den här PR:en, och
+  sonden in i Grinden som en egen PR direkt efter. B löser inte det som föll: felen satt i vad skärmen visar medan
+  svaret dröjer, och en ren funktion ser inte skärmen. *Mätt:* sonden med dröjande och tappade svar fäller just de fem
+  [KUND]-fynden på den fällda commiten och är grön på lagningen. En dubbel beställning efter ett tappat svar får ske:
+  den ger två larm till oss om samma adress, och ingen siffra eller avgift. *Frågan till Fable:* håller A, eller är åtta kopior i
+  sig skäl nog för B?
 - **Underlag för ett kort Fable-pass, rummets dom över omätta rader (Fable kunde inte anropas 22 dec, kontots krediter
   slut; utlösare 4: PR #95 fälld två varv i rad, `ops/GRANSKNING-fortnoxpriser-andra.md` och `-tredje.md`):**
   *Problemet:* rummet satte en samlad poäng och sa «Allt är under kontroll. Era priser står sig» över de rader det kunnat
@@ -658,9 +669,9 @@ När grinden är grön skriver byggaren en rapport och ändrar `Nu` till «Våg 
 
 Det här kan inte göras härifrån. Inget av det stoppar bygget. G5 och G7 kan kräva det.
 
-0. **Anthropic-saldot är slut (avläst 25 nov): analysmotorn är nere i produktionen.** Fyll på saldot och slå gärna på
-   automatisk påfyllning: platform.claude.com → Organization settings → Billing. Säg till efteråt; byggaren kör
-   live-sonden igen och bekräftar att motorn svarar.
+0. **Anthropic-saldot:** påfyllt av grundaren i december. Krediterna för Fable tog slut 22 dec, så eskaleringsregeln kan inte
+   användas; underlagen ligger i «Nu». Slå gärna på automatisk påfyllning: platform.claude.com → Organization settings →
+   Billing.
 1. **`ARVO_ALERT_EMAIL` i Vercel** ska peka på en inkorg som finns. Mätt 29 sep: `arvoflow.se` har ingen
    MX-post, så varje notis till `team@arvoflow.se` studsade. Dagens läge läses av i S8.
 2. **En kontaktadress som tar emot mejl**, för integritetstexten och villkoren (samma rot som punkt 1).
@@ -670,6 +681,9 @@ Det här kan inte göras härifrån. Inget av det stoppar bygget. G5 och G7 kan 
 6. **«Allow auto-merge» i repots inställningar** (Settings → General → Pull Requests), om PR:erna ska mergas av GitHub
    när Grinden är grön. Avläst 18 nov: GitHub nekade auto-merge på PR #89 med «Auto-merge is not enabled for this
    repository». Stoppar inget: byggaren mergar själv när Grindens fyra kontroller är gröna (CTO-mandatet, punkt 3).
+7. **Regeln `main-2` i repots inställningar** (Settings → Rules → Rulesets) kräver fortfarande en godkänd review, avläst 22 dec,
+   trots grundarordern 11 nov. Mergarna går igenom för att kontot får gå förbi regeln. Sätt «Required approvals» till 0 så
+   att inställningen säger samma sak som ordern. De fyra kontrollerna i samma regel ska vara kvar.
 
 ## Till arkitekten
 

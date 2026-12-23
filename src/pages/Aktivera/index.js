@@ -3,6 +3,7 @@ import { LOFTEN_TEXT, PRISBESKED_TEXT } from '../../lib/loften';
 import { useSearchParams } from 'react-router-dom';
 import Nav from '../../components/Nav';
 import Footer from '../../components/Footer';
+import { tidsgrans } from '../../lib/tidsgrans';
 import {
   Page, Section, Inner,
   Eyebrow, EyebrowDot, EyebrowText,
@@ -39,6 +40,7 @@ export default function Aktivera() {
   const [email, setEmail]     = useState('');
   const [status, setStatus]   = useState('idle'); // idle | submitting | sent | error
   const [errMsg, setErrMsg]   = useState('');
+  const [utanMejl, setUtanMejl] = useState(false); // anmälan togs emot, men mejlet till kunden avvisades (U2-3)
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -50,6 +52,7 @@ export default function Aktivera() {
     try {
       const res = await fetch('/api/activate-intelligence', {
         method: 'POST',
+        signal: tidsgrans(),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           email: trimmed,
@@ -63,6 +66,7 @@ export default function Aktivera() {
         const d = await res.json().catch(() => ({}));
         throw new Error(d.error ?? 'server_error');
       }
+      setUtanMejl((await res.json()).bekraftelseSkickad !== true);
       setStatus('sent');
     } catch (err) {
       setErrMsg('Något gick fel — försök igen.');
@@ -101,6 +105,7 @@ export default function Aktivera() {
                 <SuccessHeadline>Anmälan mottagen.</SuccessHeadline>
                 <SuccessSub>{LOFTEN_TEXT.intelligenceAnmalan}</SuccessSub>
                 <SuccessEmail>{email}</SuccessEmail>
+                {utanMejl && <SuccessSub>Mejlet till adressen kan ha uteblivit.</SuccessSub>}
 
                 <UpgradeLabel>Koppla er inkorg</UpgradeLabel>
                 <OAuthBtn href={outlookUrl}>
@@ -131,6 +136,7 @@ export default function Aktivera() {
                     type="email"
                     placeholder="er@foretag.se"
                     value={email}
+                    readOnly={status === 'submitting'}
                     onChange={e => setEmail(e.target.value)}
                     required
                     autoComplete="email"

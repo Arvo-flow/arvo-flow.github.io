@@ -16,6 +16,7 @@ import { getDb } from '../../lib/db.js';
 import { deadlineReminderDecision } from '../../lib/deadline-reminder.js';
 import { underlagFranRad, paminnelseBeslut, paminnelseMejl } from '../../lib/paminnelse.js';
 import { cronAnropTillatet } from '../../lib/cronvakt.js';
+import { kravSkickat } from '../../lib/utskick.js';
 import { lagratByte } from '../../lib/lagesregister.js';
 import { PRISBESKED } from '../../lib/kundmeningar.js';
 
@@ -154,7 +155,7 @@ export default async function handler(req, res) {
         const { typ, marker } = paminnelseBeslut({ klocka: underlag.klocka, marker: row.deadline_reminder_json });
         if (!typ) continue;
         const { subject, html } = paminnelseMejl({ typ, underlag, baseUrl: BASE_URL });
-        await resend.emails.send({ from: FROM, to: underlag.till, subject, html });
+        kravSkickat(await resend.emails.send({ from: FROM, to: underlag.till, subject, html }));
         await db`UPDATE invoice_analyses SET deadline_reminder_json = ${JSON.stringify(marker)}::jsonb WHERE id = ${row.id}`;
         stats.fakturaklocka[typ] = (stats.fakturaklocka[typ] ?? 0) + 1;
       } catch (err) {
@@ -197,14 +198,14 @@ export default async function handler(req, res) {
         if (!send30 && !send7) continue;
         const supplier = row.normalized_supplier || row.supplier || 'leverantören';
         const d = view.clock;
-        await resend.emails.send({
+        kravSkickat(await resend.emails.send({
           from:    FROM,
           to:      row.user_email,
           subject: send7
             ? `⏳ ${d.daysToDeadline} dagar kvar: sista uppsägningsdag för ${supplier}-avtalet`
             : `${d.daysToDeadline} dagar till sista uppsägningsdag för ${supplier}-avtalet`,
           html:    deadlineReminderHtml({ supplier, view, analysisId: row.id }),
-        });
+        }));
         await db`
           UPDATE invoice_analyses SET deadline_reminder_json = ${JSON.stringify(marker)}::jsonb WHERE id = ${row.id}
         `;
@@ -232,7 +233,7 @@ export default async function handler(req, res) {
     `;
     for (const row of rows) {
       try {
-        await resend.emails.send({
+        kravSkickat(await resend.emails.send({
           from:    FROM,
           to:      row.user_email,
           subject: `Hände det något med ert ${row.supplier}-avtal?`,
@@ -240,7 +241,7 @@ export default async function handler(req, res) {
           // `netSaving` — besparingen föll tyst bort (mätt 2026-09-23, samma form som NaN-felet).
           // Besparingen är det byte rummet visar, inte det som lagrades (LB-02).
           html:    outcomeEmailHtml({ supplier: row.supplier, netSaving: Number(lagratByte(row).net_saving), analysisId: row.id }),
-        });
+        }));
         await db`
           UPDATE invoice_analyses SET outcome_email_sent_at = NOW() WHERE id = ${row.id}
         `;

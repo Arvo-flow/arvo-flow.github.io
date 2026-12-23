@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router-dom';
 import Logo from './Logo';
 import Button from './Button';
 import { useAuth } from '../contexts/AuthContext';
+import { tidsgrans } from '../lib/tidsgrans';
 
 const Bar = styled.header`
   position: sticky;
@@ -267,12 +268,13 @@ const Nav = ({ variant = 'public' }) => {
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
     setAuthState('submitting');
     try {
-      await fetch('/api/auth/request-magic-link', {
+      const r = await fetch('/api/auth/request-magic-link', {
         method:  'POST',
+        signal:  tidsgrans(),
         headers: { 'Content-Type': 'application/json' },
         body:    JSON.stringify({ email }),
       });
-      setAuthState('sent');
+      setAuthState(r.ok ? 'sent' : 'error');
     } catch {
       setAuthState('error');
     }
@@ -314,7 +316,7 @@ const Nav = ({ variant = 'public' }) => {
                 <Button $variant="ghost" $size="sm" onClick={logout}>Logga ut</Button>
               </AuthChip>
             ) : (
-              <Button $variant="ghost" $size="sm" onClick={() => { setAuthForm(EMPTY_AUTH); setAuthState('idle'); setAuthModal(true); }}>
+              <Button $variant="ghost" $size="sm" onClick={() => { if (authState !== 'submitting') { setAuthForm(EMPTY_AUTH); setAuthState('idle'); } setAuthModal(true); }}>
                 Logga in
               </Button>
             )}
@@ -353,6 +355,7 @@ const Nav = ({ variant = 'public' }) => {
                     type="email"
                     placeholder="anna@acme.se"
                     value={authForm.email}
+                    readOnly={authState === 'submitting'}
                     onChange={(e) => setAuthForm({ email: e.target.value })}
                     autoComplete="email"
                     autoFocus

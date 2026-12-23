@@ -117,6 +117,8 @@ import './triage-kategori.mjs';
 import './svarskontrakt.mjs';
 import './rattstorleksfynd.mjs';
 import './paminnelse.mjs';
+import './utskick.mjs';
+import './knapp.mjs';                  // KN-01: hover-lagret i Button.js låg ovanpå knappens text
 import './lagesregister.mjs';
 import './rumsnyckel.mjs';
 import './diagnosmening.mjs';

@@ -7,6 +7,7 @@
 import { LOFTEN, ANSVARSGRANS, UNDERLAGET } from '../lib/kundmeningar.js';
 import { Resend } from 'resend';
 import { feeOf, netOf } from '../lib/fee.js';
+import { skicka } from '../lib/utskick.js';
 
 const ALERT_TO = process.env.ARVO_ALERT_EMAIL ?? 'team@arvoflow.se';
 const FROM = process.env.RESEND_FROM ?? 'Arvo Flow <analys@arvoflow.se>';
@@ -288,25 +289,23 @@ export default async function handler(req, res) {
 
     // MEKANISMEN BAKOM LÖFTET går FÖRST: utan larmet vet ingen på Arvo att en kund bett om ett
     // byte, och då får kunden inte heller ett mejl som lovar att en grundare hör av sig.
-    // Resend kastar inte — den svarar `{ error }` (resend 6.x). Ett osvarat fel var förut `ok: true`.
-    const larm = await resend.emails.send({
+    // Ett avvisat mejl var förut `ok: true`; lib/utskick.js läser svaret.
+    const larm = await skicka(resend, {
       from:    FROM,
       to:      ALERT_TO,
       subject: `[Underlagsbeställning] ${supplier} · ${email}`,
       html:    `<p>Underlagsbeställning från <strong>${esc(email)}</strong> för ${esc(supplier)}.</p><p>Uppgifter ur klientens POST, inte ur databasen — kontrollera mot analysen. Kategori: ${esc(result.categorized?.category ?? '?')} · föreslaget: ${esc(result.recommendation.suggestedSupplier ?? '—')} · brutto ${esc(result.recommendation.grossSaving ?? '—')} kr/år.</p><p>Kunden har lovats: ett besparingsunderlag med utkast, svar från en grundare. Uppsägning och nyteckning gör kunden själv.</p>`,
-    });
-    if (larm?.error) {
-      console.error('[send-confirmation] internt larm misslyckades:', larm.error?.message ?? larm.error);
+    }, 'larmet om underlagsbeställning');
+    if (!larm) {
       return send(res, 502, { error: 'Vi kunde inte ta emot begäran just nu — försök igen om en stund.' });
     }
-    const kvitto = await resend.emails.send({
+    const kvitto = await skicka(resend, {
       from:    FROM,
       to:      email,
       subject,
       html:    buildHtml(result),
-    });
-    if (kvitto?.error) {
-      console.error('[send-confirmation] kundens bekräftelse misslyckades:', kvitto.error?.message ?? kvitto.error);
+    }, 'kundens bekräftelse');
+    if (!kvitto) {
       // Begäran NÅDDE oss (larmet gick) — det är bara kvittot som saknas. Säg precis det.
       return send(res, 200, { ok: true, bekraftelseSkickad: false });
     }

@@ -9,6 +9,7 @@
 import { getDb } from '../lib/db.js';
 import { granskaLagradText, PRISBESKED } from '../lib/kundmeningar.js';
 import { Resend } from 'resend';
+import { skicka } from '../lib/utskick.js';
 
 const FROM     = process.env.RESEND_FROM       ?? 'Arvo Flow <analys@arvoflow.se>';
 const ALERT_TO = process.env.ARVO_ALERT_EMAIL  ?? 'team@arvoflow.se';
@@ -156,7 +157,7 @@ export default async function handler(req, res) {
       if (process.env.RESEND_API_KEY) {
         const fmtKr = (n) => Math.round(n ?? 0).toLocaleString('sv-SE');
         const ts    = new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Stockholm' });
-        new Resend(process.env.RESEND_API_KEY).emails.send({
+        await skicka(new Resend(process.env.RESEND_API_KEY), {
           from: FROM,
           to:   ALERT_TO,
           subject: `[Arvo Intelligence] Kund aktiverade: ${insight.action?.type} · ${insight.supplier}`,
@@ -188,7 +189,7 @@ export default async function handler(req, res) {
 </td></tr>
 </table>
 </body></html>`,
-        }).catch(err => console.error('[briefing] alert email failed:', err.message));
+        }, 'internt larm om kundåtgärd');
       }
 
       return send(res, 200, { ok: true, actionsTaken: updated });

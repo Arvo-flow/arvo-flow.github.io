@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { tidsgrans } from '../../lib/tidsgrans';
 import { LOFTEN_TEXT, ANSVARSGRANS_TEXT, UNDERLAGET_TEXT, PRISBESKED_TEXT } from '../../lib/loften';
 import { hamtaRumsnyckel } from '../../utils/rumsnyckel';
 import { Link } from 'react-router-dom';
@@ -369,18 +370,19 @@ const TestaFaktura = () => {
   const [emailState, setEmailState] = useState('idle'); // idle | submitting | sent
   const [modalOpen, setModalOpen] = useState(false);
   const [modalEmail, setModalEmail] = useState('');
-  const [modalEmailState, setModalEmailState] = useState('idle'); // idle | submitting | sent
+  const [modalEmailState, setModalEmailState] = useState('idle'); // idle | submitting | sent | mottagen | error
   const [apiToken, setApiToken] = useState(null);
   const [gateOpen, setGateOpen] = useState(false);
   const [tierOptOpen, setTierOptOpen] = useState(false);
   const [gateReason, setGateReason] = useState('quota'); // 'saving' | 'quota'
   const [gateEmail, setGateEmail] = useState('');
   const [gateSubmitting, setGateSubmitting] = useState(false);
+  const [gateFel, setGateFel] = useState(false);
   const [quoteName, setQuoteName] = useState('');
   const [quoteCompany, setQuoteCompany] = useState('');
   const [quoteEmail, setQuoteEmail] = useState('');
   const [quoteMandateAccepted, setQuoteMandateAccepted] = useState(false);
-  const [quoteState, setQuoteState] = useState('idle'); // idle | submitting | sent
+  const [quoteState, setQuoteState] = useState('idle'); // idle | submitting | sent | mottagen | error
   const [downloadModalOpen, setDownloadModalOpen] = useState(false);
   const [downloadEmail, setDownloadEmail] = useState('');
   const [downloadEmailState, setDownloadEmailState] = useState('idle'); // idle | submitting | sent
@@ -391,7 +393,7 @@ const TestaFaktura = () => {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [activationOpen, setActivationOpen] = useState(false);
   const [activationEmail, setActivationEmail] = useState('');
-  const [activationStatus, setActivationStatus] = useState('idle'); // idle | submitting | sent | error
+  const [activationStatus, setActivationStatus] = useState('idle'); // idle | submitting | sent | mottagen | error
   const [oauthBanner, setOauthBanner] = useState(null); // null | { type: 'connected'|'pending'|'error', provider, invoices, email, errorCode }
 
   // Licensrevision (shelfware): kundens svar på revisorsfrågan → live omräkning via API.
@@ -730,12 +732,17 @@ const TestaFaktura = () => {
     e.preventDefault();
     if (!gateEmail || gateSubmitting) return;
     setGateSubmitting(true);
+    setGateFel(false);
     const addr = gateEmail.trim().toLowerCase();
     localStorage.setItem('arvo_gate_email', addr);
 
     if (gateReason === 'saving') {
-      try { if (result) await sendAnalysisMail(addr); } catch { /* non-fatal */ }
-      setGateOpen(false);
+      try {
+        if (result) await sendAnalysisMail(addr);
+        setGateOpen(false);
+      } catch {
+        setGateFel(true);   // förut stängdes grinden utan ett ord, och kunden väntade på ett mejl som aldrig kom (U1-4)
+      }
       setGateSubmitting(false);
     } else {
       setGateSubmitting(false);
@@ -743,27 +750,37 @@ const TestaFaktura = () => {
     }
   };
 
-  const submitQuoteLead = (e) => {
+  const submitQuoteLead = async (e) => {
     e.preventDefault();
-    if (!quoteEmail || !quoteMandateAccepted || quoteState !== 'idle') return;
-    setQuoteState('sent');
+    if (!quoteEmail || !quoteMandateAccepted || !['idle', 'error'].includes(quoteState)) return;
+    // «Tack! Bekräftelse är skickad» visades förut innan svaret kommit. Nu väntar vi på det (22 dec 2026).
+    setQuoteState('submitting');
+    try {
+      const r = await fetch('/api/quote-request', {
+        method: 'POST',
+        signal: tidsgrans(),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contactEmail:     quoteEmail.trim().toLowerCase(),
+          contactName:      quoteName.trim() || undefined,
+          contactCompany:   quoteCompany.trim() || undefined,
+          mandateAccepted:  true,
+          extractedData:    result?.extracted,
+          categorized:      result?.categorized,
+        }),
+      });
+      if (!r.ok) throw new Error(`quote-request ${r.status}`);
+      setQuoteState((await r.json()).bekraftelseSkickad ? 'sent' : 'mottagen');
+    } catch (err) {
+      console.error('[quote-request]', err);
+      setQuoteState('error');
+      return;
+    }
     setTimeout(() => {
       if (!resultRef.current) return;
       const top = resultRef.current.getBoundingClientRect().top + window.pageYOffset - 16;
       window.scrollTo({ top, behavior: 'smooth' });
     }, 50);
-    fetch('/api/quote-request', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contactEmail:     quoteEmail.trim().toLowerCase(),
-        contactName:      quoteName.trim() || undefined,
-        contactCompany:   quoteCompany.trim() || undefined,
-        mandateAccepted:  true,
-        extractedData:    result?.extracted,
-        categorized:      result?.categorized,
-      }),
-    }).catch((err) => console.error('[quote-request]', err));
   };
 
   const reset = () => {
@@ -778,6 +795,7 @@ const TestaFaktura = () => {
     setModalEmailState('idle');
     setGateOpen(false);
     setGateEmail('');
+    setGateFel(false);
     setGateSubmitting(false);
     setQuoteName('');
     setQuoteCompany('');
@@ -793,6 +811,7 @@ const TestaFaktura = () => {
   const sendAnalysisMail = async (emailAddr) => {
     const res = await fetch('/api/send-analysis', {
       method: 'POST',
+      signal: tidsgrans(),
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: emailAddr, result }),
     });
@@ -801,7 +820,7 @@ const TestaFaktura = () => {
 
   const submitDownload = async (e) => {
     e.preventDefault();
-    if (!downloadEmail || downloadEmailState !== 'idle') return;
+    if (!downloadEmail || !['idle', 'error'].includes(downloadEmailState)) return;   // ett fel går att försöka igen (U1-2)
     setDownloadEmailState('submitting');
     try {
       await sendAnalysisMail(downloadEmail);
@@ -811,28 +830,32 @@ const TestaFaktura = () => {
     }
   };
 
+  // Ett formulär som skickar nollställs inte när det stängs eller öppnas igen: svaret hör till adressen som skickades.
+  const nollstallNedladdning = () => setDownloadEmailState((lage) => (lage === 'submitting' ? lage : 'idle'));
+
   const sendConfirmationMail = async (emailAddr) => {
     const res = await fetch('/api/send-confirmation', {
       method: 'POST',
+      signal: tidsgrans(),
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: emailAddr, result }),
     });
     if (!res.ok) throw new Error('send-confirmation ' + res.status);
+    return (await res.json()).bekraftelseSkickad === true;
   };
 
   const submitModalEmail = async (e) => {
     e?.preventDefault?.();
-    const email = (modalEmail || gateEmail || '').trim();
-    if (!email || modalEmailState !== 'idle') return;
+    const email = modalEmail.trim();
+    if (!email || !['idle', 'error'].includes(modalEmailState)) return;
     setModalEmailState('submitting');
     try {
-      await Promise.all([
-        sendConfirmationMail(email),
-        sendAnalysisMail(email),
-      ]);
-      setModalEmailState('sent');
+      // Beställningen avgör beskedet. Analysmejlet är ett tillägg som texten inte nämner, så ett nej på det ändrar inget
+      // och får aldrig leda till en andra beställning (U1-1).
+      setModalEmailState(await sendConfirmationMail(email) ? 'sent' : 'mottagen');
+      sendAnalysisMail(email).catch((err) => console.warn('[bestallning] analysmejlet gick inte:', err.message));
     } catch {
-      setModalEmailState('idle');
+      setModalEmailState('error');
     }
   };
 
@@ -886,6 +909,7 @@ const TestaFaktura = () => {
     try {
       const res = await fetch('/api/activate-intelligence', {
         method: 'POST',
+        signal: tidsgrans(),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           email,
@@ -906,7 +930,7 @@ const TestaFaktura = () => {
         }),
       });
       if (!res.ok) throw new Error();
-      setActivationStatus('sent');
+      setActivationStatus((await res.json()).bekraftelseSkickad ? 'sent' : 'mottagen');
     } catch {
       setActivationStatus('error');
     }
@@ -1791,10 +1815,11 @@ const TestaFaktura = () => {
                           : result.recommendation.reasoning}
                   </p>
                   <QuoteLeadForm onSubmit={submitQuoteLead}>
-                    {quoteState === 'sent' ? (
+                    {quoteState === 'sent' || quoteState === 'mottagen' ? (
                       <div className="qlf-sent">
                         <Icon name="check" size={16} stroke={2.5} />
-                        Tack! Bekräftelse är skickad till din e-post. Vi återkommer med offerter inom 1–2 arbetsdagar.
+                        {quoteState === 'sent' ? 'Tack! Bekräftelse är skickad till din e-post.' : 'Tack! Vi har tagit emot förfrågan. Bekräftelsen till din e-post kan ha uteblivit.'}{' '}
+                        Vi återkommer med offerter inom 1–2 arbetsdagar.
                       </div>
                     ) : (
                       <>
@@ -1817,6 +1842,7 @@ const TestaFaktura = () => {
                             placeholder="Din e-post (dit skickar vi offertsammanställningen)"
                             required
                             value={quoteEmail}
+                            readOnly={quoteState === 'submitting'}
                             onChange={(e) => setQuoteEmail(e.target.value)}
                           />
                         </div>
@@ -1840,6 +1866,9 @@ const TestaFaktura = () => {
                         >
                           {quoteState === 'submitting' ? 'Startar...' : 'Starta offertprocessen →'}
                         </Button>
+                        {quoteState === 'error' && (
+                          <p className="fine-print" style={{ color: 'red' }}>Något gick fel. Försök igen om en stund.</p>
+                        )}
                       </>
                     )}
                   </QuoteLeadForm>
@@ -2743,7 +2772,7 @@ const TestaFaktura = () => {
                 $variant="gradient"
                 $size="lg"
                 style={{ width: '100%', justifyContent: 'center' }}
-                onClick={() => { setModalEmail(gateEmail || ''); setModalEmailState('idle'); setModalOpen(true); }}
+                onClick={() => { if (modalEmailState !== 'submitting') { setModalEmail(gateEmail || ''); setModalEmailState('idle'); } setModalOpen(true); }}
               >
                 {_switchCtaLabel} <Icon name="arrow" size={16} />
               </Button>
@@ -2826,8 +2855,7 @@ const TestaFaktura = () => {
               $size="lg"
               style={{ width: '100%', justifyContent: 'center' }}
               onClick={() => {
-                setActivationEmail(gateEmail ?? '');
-                setActivationStatus('idle');
+                if (activationStatus !== 'submitting') { setActivationEmail(gateEmail ?? ''); setActivationStatus('idle'); }
                 setActivationOpen(true);
               }}
             >
@@ -2933,6 +2961,7 @@ const TestaFaktura = () => {
                 type="email"
                 placeholder="din@epost.se"
                 value={gateEmail}
+                readOnly={gateSubmitting}
                 onChange={(e) => setGateEmail(e.target.value)}
                 required
                 autoFocus
@@ -2950,6 +2979,14 @@ const TestaFaktura = () => {
                     ? <>Skicka analysen <Icon name="arrow" size={16} /></>
                     : <>Koppla Fortnox / Visma <Icon name="arrow" size={16} /></>}
               </Button>
+              {gateFel && (
+                <p className="fine-print" role="alert" style={{ color: 'red' }}>
+                  Något gick fel. Försök igen, eller{' '}
+                  <button type="button" onClick={() => setGateOpen(false)} style={{ background: 'none', border: 0, padding: 0, font: 'inherit', color: 'inherit', textDecoration: 'underline', cursor: 'pointer' }}>
+                    läs den här
+                  </button>.
+                </p>
+              )}
               <p className="fine-print">
                 {gateReason === 'saving'
                   ? `Ingen spam. Inga bindningstider. Besparingsarvodet är ${PRISBESKED_TEXT.arvodeKort}.`
@@ -2970,7 +3007,7 @@ const TestaFaktura = () => {
           <ModalCard>
             <button className="close" onClick={() => { setModalOpen(false); }} aria-label="Stäng">×</button>
 
-            {modalEmailState === 'sent' ? (
+            {modalEmailState === 'sent' || modalEmailState === 'mottagen' ? (
               <div className="sent-state">
                 <span className="sent-icon"><Icon name="check" size={20} stroke={2.5} /></span>
                 <p className="sent-title">
@@ -2979,6 +3016,9 @@ const TestaFaktura = () => {
                 <p className="sent-sub">
                   {LOFTEN_TEXT.bytesunderlag} {LOFTEN_TEXT.personligtSvar}
                 </p>
+                {modalEmailState === 'mottagen' && (
+                  <p className="sent-sub">Bekräftelsen till {modalEmail.trim()} kan ha uteblivit.</p>
+                )}
               </div>
             ) : (
               <>
@@ -3011,41 +3051,34 @@ const TestaFaktura = () => {
                   </p>
                 </div>
 
-                {(gateEmail || modalEmail) ? (
-                  <>
-                    <p className="bk-email-confirm">Bekräftelse till: <strong>{gateEmail || modalEmail}</strong></p>
-                    <Button
-                      type="button"
-                      $variant="gradient"
-                      $size="lg"
-                      $full
-                      disabled={modalEmailState === 'submitting'}
-                      onClick={submitModalEmail}
-                    >
-                      {modalEmailState === 'submitting' ? 'Skickar…' : <>{UNDERLAGET_TEXT.skicka} <Icon name="arrow" size={16} /></>}
-                    </Button>
-                  </>
-                ) : (
-                  <form className="modal-form" onSubmit={submitModalEmail}>
-                    <input
-                      type="email"
-                      placeholder="din@epost.se"
-                      value={modalEmail}
-                      onChange={(e) => setModalEmail(e.target.value)}
-                      required
-                      autoFocus
-                    />
-                    <Button
-                      type="submit"
-                      $variant="gradient"
-                      $size="lg"
-                      $full
-                      disabled={modalEmailState === 'submitting'}
-                    >
-                      {modalEmailState === 'submitting' ? 'Skickar…' : <>{UNDERLAGET_TEXT.skicka} <Icon name="arrow" size={16} /></>}
-                    </Button>
-                  </form>
-                )}
+                {/* Fältet är alltid ett fält, ifyllt med adressen från e-postgrinden. Förut byttes det mot en text så snart
+                    det inte var tomt, alltså efter kundens första tecken, och beställningen gick med adressen «k» (U1-3).
+                    Det är låst medan det skickas, i alla fakturavyns formulär: beskedet nämner adressen i fältet, och den
+                    ska vara den som skickades (U2-1). Feltexten säger inte att beställningen uteblev, för svaret kan ha
+                    tappats på vägen (U2-2). */}
+                <form className="modal-form" onSubmit={submitModalEmail}>
+                  <input
+                    type="email"
+                    placeholder="din@epost.se"
+                    value={modalEmail}
+                    readOnly={modalEmailState === 'submitting'}
+                    onChange={(e) => setModalEmail(e.target.value)}
+                    required
+                    autoFocus
+                  />
+                  <Button
+                    type="submit"
+                    $variant="gradient"
+                    $size="lg"
+                    $full
+                    disabled={modalEmailState === 'submitting'}
+                  >
+                    {modalEmailState === 'submitting' ? 'Skickar…' : <>{UNDERLAGET_TEXT.skicka} <Icon name="arrow" size={16} /></>}
+                  </Button>
+                  {modalEmailState === 'error' && (
+                    <p className="fine-print" role="alert" style={{ color: 'red' }}>Något gick fel. Försök igen om en stund.</p>
+                  )}
+                </form>
 
                 <p className="bk-fine-print">{ANSVARSGRANS_TEXT.inteAvtal}</p>
               </>
@@ -3055,9 +3088,9 @@ const TestaFaktura = () => {
       )}
 
       {downloadModalOpen && result && (
-        <ModalOverlay onClick={(e) => { if (e.target === e.currentTarget) { setDownloadModalOpen(false); setDownloadEmailState('idle'); } }}>
+        <ModalOverlay onClick={(e) => { if (e.target === e.currentTarget) { setDownloadModalOpen(false); nollstallNedladdning(); } }}>
           <ModalCard>
-            <button className="close" onClick={() => { setDownloadModalOpen(false); setDownloadEmailState('idle'); }} aria-label="Stäng">×</button>
+            <button className="close" onClick={() => { setDownloadModalOpen(false); nollstallNedladdning(); }} aria-label="Stäng">×</button>
             {downloadEmailState === 'sent' ? (
               <div className="sent-state">
                 <span className="sent-icon"><Icon name="check" size={20} stroke={2.5} /></span>
@@ -3078,6 +3111,7 @@ const TestaFaktura = () => {
                     type="email"
                     placeholder="din@epost.se"
                     value={downloadEmail}
+                    readOnly={downloadEmailState === 'submitting'}
                     onChange={(e) => setDownloadEmail(e.target.value)}
                     required
                     autoFocus
@@ -3108,14 +3142,14 @@ const TestaFaktura = () => {
           <ActivationCard>
             <button className="ac-close" onClick={() => setActivationOpen(false)} aria-label="Stäng">×</button>
 
-            {activationStatus === 'sent' ? (
+            {activationStatus === 'sent' || activationStatus === 'mottagen' ? (
               /* ── Success state ── */
               <div className="ac-success">
                 <div className="ac-check">✓</div>
-                <h3>Briefing på väg</h3>
+                <h3>{activationStatus === 'sent' ? 'Briefing på väg' : 'Anmälan mottagen'}</h3>
                 <p className="ac-email-sent">{activationEmail || gateEmail}</p>
                 <p className="ac-success-sub">
-                  Er Arvo Intelligence-briefing för {result?.extracted?.supplier ?? 'er leverantör'} är skickad.
+                  Er Arvo Intelligence-briefing för {result?.extracted?.supplier ?? 'er leverantör'} {activationStatus === 'sent' ? 'är skickad.' : 'kan ha uteblivit.'}{' '}
                   {LOFTEN_TEXT.inkorgskoppling}
                 </p>
                 <span className="ac-upgrade-label">Koppla er inkorg</span>
@@ -3154,7 +3188,8 @@ const TestaFaktura = () => {
                       className="ac-email-input"
                       type="email"
                       placeholder="er@foretag.se"
-                      value={activationEmail || gateEmail}
+                      value={activationEmail}
+                      readOnly={activationStatus === 'submitting'}
                       onChange={(e) => setActivationEmail(e.target.value)}
                       required
                       autoComplete="email"

@@ -1503,7 +1503,11 @@ export const ModalOverlay = styled.div`
   justify-content: center;
   z-index: 1000;
   padding: 20px;
+  overflow-y: auto;
   animation: ${fadeUp} 0.2s ease both;
+
+  /* Ett kort som är högre än skärmen ska gå att rulla från sin överkant (U2-4). */
+  & > * { margin: auto; }
 `;
 
 export const ModalCard = styled.div`
@@ -1777,13 +1781,6 @@ export const ModalCard = styled.div`
     color: ${({ theme }) => theme.color.muted};
     margin: 0;
     line-height: 1.5;
-  }
-
-  p.bk-email-confirm {
-    font-size: 13px;
-    color: ${({ theme }) => theme.color.muted};
-    margin: 0 0 14px;
-    strong { color: ${({ theme }) => theme.color.ink}; font-weight: 500; }
   }
 
   p.bk-fine-print {

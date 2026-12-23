@@ -3,6 +3,7 @@
 // så kontoret följer kunden mellan enheter och överlever 24h-magic-token. Dossier-tokens (regel 6).
 import React, { useState } from 'react';
 import styled from 'styled-components';
+import { tidsgrans } from '../lib/tidsgrans';
 
 const Bar = styled.div`
   display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
@@ -46,6 +47,7 @@ export default function AccountBar({ email, onLogout }) {
   const [val, setVal] = useState('');
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [fel, setFel] = useState(false);
 
   if (email) {
     return (
@@ -62,12 +64,13 @@ export default function AccountBar({ email, onLogout }) {
     if (!addr || busy) return;
     setBusy(true);
     try {
-      await fetch('/api/auth/request-magic-link', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+      const r = await fetch('/api/auth/request-magic-link', {
+        method: 'POST', signal: tidsgrans(), headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: addr, dest: 'portfolio' }),
       });
-      setSent(true);                 // svaret är alltid ok (soft-fail) — visa neutralt besked
-    } catch { setSent(true); }
+      setSent(r.ok);
+      setFel(!r.ok);                 // förut visades «på väg» också när länken aldrig skickats
+    } catch { setFel(true); }
     finally { setBusy(false); }
   }
 
@@ -84,6 +87,7 @@ export default function AccountBar({ email, onLogout }) {
             <button className="ab-in" type="submit" disabled={busy || !val.trim()}>
               {busy ? 'Skickar…' : 'Skicka länk'}
             </button>
+            {fel && <p className="ab-msg" role="alert">Något gick fel. Försök igen om en stund.</p>}
           </>
         )}
       </form>
