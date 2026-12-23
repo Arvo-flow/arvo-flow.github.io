@@ -3,6 +3,7 @@ import { LOFTEN_TEXT, PRISBESKED_TEXT } from '../../lib/loften';
 import { useSearchParams } from 'react-router-dom';
 import Nav from '../../components/Nav';
 import Footer from '../../components/Footer';
+import { tidsgrans } from '../../lib/tidsgrans';
 import {
   Page, Section, Inner,
   Eyebrow, EyebrowDot, EyebrowText,
@@ -51,6 +52,7 @@ export default function Aktivera() {
     try {
       const res = await fetch('/api/activate-intelligence', {
         method: 'POST',
+        signal: tidsgrans(),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           email: trimmed,
@@ -103,7 +105,7 @@ export default function Aktivera() {
                 <SuccessHeadline>Anmälan mottagen.</SuccessHeadline>
                 <SuccessSub>{LOFTEN_TEXT.intelligenceAnmalan}</SuccessSub>
                 <SuccessEmail>{email}</SuccessEmail>
-                {utanMejl && <SuccessSub>Mejlet gick inte att skicka till adressen.</SuccessSub>}
+                {utanMejl && <SuccessSub>Mejlet till adressen kan ha uteblivit.</SuccessSub>}
 
                 <UpgradeLabel>Koppla er inkorg</UpgradeLabel>
                 <OAuthBtn href={outlookUrl}>

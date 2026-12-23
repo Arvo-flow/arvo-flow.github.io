@@ -106,7 +106,7 @@ describe('UT · utskicken', () => {
     assert.match(faktura, /if \(!r\.ok\) throw new Error\(`quote-request/);
     assert.match(faktura, /setQuoteState\(\(await r\.json\(\)\)\.bekraftelseSkickad \? 'sent' : 'mottagen'\)/);
     assert.equal((faktura.match(/setQuoteState\('sent'\)/g) ?? []).length, 0, '«skickad» sätts utan att svaret lästs');
-    assert.match(faktura, /quoteState === 'sent' \? 'Tack! Bekräftelse är skickad till din e-post\.' : 'Tack! Vi har tagit emot förfrågan, men bekräftelsen gick inte/);
+    assert.match(faktura, /quoteState === 'sent' \? 'Tack! Bekräftelse är skickad till din e-post\.' : 'Tack! Vi har tagit emot förfrågan\. Bekräftelsen till din e-post kan ha uteblivit\./);
     assert.match(konto, /\{fel && /);
     // Beställningen: beskedet kommer ur beställningens svar, aldrig ur analysmejlets, och ett fel går att försöka igen.
     assert.match(faktura, /setModalEmailState\(await sendConfirmationMail\(email\) \? 'sent' : 'mottagen'\)/);
@@ -125,10 +125,16 @@ describe('UT · utskicken', () => {
     assert.match(nav, /if \(authState !== 'submitting'\) \{ setAuthForm\(EMPTY_AUTH\); setAuthState\('idle'\); \}/);
     assert.equal((faktura.match(/setDownloadModalOpen\(false\); nollstallNedladdning\(\);/g) ?? []).length, 2);
     for (const l of ['modalEmailState', 'activationStatus']) assert.match(faktura, new RegExp(`if \\(${l} !== 'submitting'\\) \\{ set`), l);
-    assert.doesNotMatch(faktura, /kunde inte ta emot beställningen|kunde inte skicka analysen/, 'svaret kan ha tappats på vägen (U2-2)');
+    // Ett svar kan tappas på vägen till webbläsaren, och Resends svar på vägen till oss. Då har mejlet gått, så ingen
+    // text får påstå att det inte gjorde det (U2-2, U3-1). Och ett anrop utan svar får inte låsa formuläret för gott (U3-2).
+    const lank = utanKommentarer(las('api/auth/request-magic-link.mjs'));
+    for (const k of [...sidor, konto, lank]) assert.doesNotMatch(k, /gick inte att skicka|kunde inte skicka|kunde inte ta emot/);
+    const skickar = [...sidor, konto].flatMap((k) => [...k.matchAll(/fetch\('\/api\/(auth\/request-magic-link|quote-request|send-\w+|activate-intelligence)', \{\s*([\s\S]*?)body:/g)].map((m) => [m[1], m[2]]));
+    assert.equal(skickar.length, 8, 'premissen: anropen hittas');
+    for (const [vag, huvud] of skickar) assert.match(huvud, /signal:\s+tidsgrans\(\)/, vag);
     for (const k of sidor.slice(1, 3)) {
       assert.match(k, /setUtanMejl\(\(await res\.json\(\)\)\.bekraftelseSkickad !== true\)/);   // U2-3
-      assert.match(k, /\{utanMejl && <\w+>Mejlet gick inte att skicka till adressen\./);
+      assert.match(k, /\{utanMejl && <\w+>Mejlet till adressen kan ha uteblivit\./);
     }
   });
 });

@@ -743,7 +743,16 @@ Var och en byggs i en egen PR, med egen granskning.
     liggande telefon, och både beskedet och stängknappen nås.
   · Sonden kör nu dröjande och tappade svar, stängt och öppnat formulär och en liggande skärm. Den fäller den förra
     versionen på just de fem fynden.
+  *Fjärde varvet, efter den tredje domen (`ops/GRANSKNING-utskick-tredje.md`: BLOCKERAR, en sällsynt [KUND]):*
+  · U3-1: rummets inloggning sa «Vi kunde inte skicka länken» också när bara svaret tappats. Jag sökte den här gången
+    meningen i hela kundytan och inte fyndets rad. Sju texter påstod att något inte skickats. De säger nu «Något gick fel» eller
+    «kan ha uteblivit», och UT-05 fäller den gamla formen i alla åtta.
+  · U3-2: fältet är låst medan det skickas, så ett anrop utan svar låste formuläret för gott. Nu avbryts det efter 45 s
+    (`src/lib/tidsgrans.js`). · U3-5: sonden skriver vidare också när rutan öppnats igen, och prövar menyns nej, tappade svar
+    och uteblivna svar. Fyra planterade fel syns i den, bland dem de två som granskaren fick förbi.
   *Loggat, egna PR:er:*
+  · **[KUND] U3-3 och U3-4, förexisterande, egen PR efter den här:** ett fel som kommer medan rutan är stängd når aldrig kunden,
+    och anmälans knapp sticker ut ur kortet på telefoner.
   · **[VAKT] U2-6, nästa PR:** sviten matchar källrader och var grön med 18 fel inlagda i formulären. Sonden ser dem, så den
     ska in i Grinden. · [VAKT] U2-7: ett kastat svar på samma rad som ett satt `true` syns inte i UT-02.
   · [KUND] U1-5: en avvisad månadsbrief skickas aldrig om, eftersom raden i `briefing_reports` skrivs före mejlet. Och

@@ -15,7 +15,7 @@ Byggaren skriver om det här blocket vid varje kontrollpunkt (rutinen, avsnitt 5
 startar om läser blocket först.
 
 - **Underlag för ett kort Fable-pass, formulärens grundform (Fable kunde inte anropas 23 dec, kontots krediter slut;
-  utlösare 4: PR #96 fälld två varv i rad, `ops/GRANSKNING-utskick-forsta.md` och `-andra.md`):**
+  utlösare 4: PR #96 fälld tre varv i rad, `ops/GRANSKNING-utskick-forsta.md`, `-andra.md` och `-tredje.md`):**
   *Problemet:* åtta formulär har var sin kopia av «skicka, läs svaret, visa beskedet», och båda varven fann fel i den förra
   lagningen av dem. *Alternativen:* A strykning: fältet låses medan det skickas, feltexten säger bara det vi vet, varje
   sida läser svaret; B en delad ren funktion som alla åtta använder, prövad med beteende i sviten; C A eller B, och

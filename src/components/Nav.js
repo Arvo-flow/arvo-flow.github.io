@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router-dom';
 import Logo from './Logo';
 import Button from './Button';
 import { useAuth } from '../contexts/AuthContext';
+import { tidsgrans } from '../lib/tidsgrans';
 
 const Bar = styled.header`
   position: sticky;
@@ -269,6 +270,7 @@ const Nav = ({ variant = 'public' }) => {
     try {
       const r = await fetch('/api/auth/request-magic-link', {
         method:  'POST',
+        signal:  tidsgrans(),
         headers: { 'Content-Type': 'application/json' },
         body:    JSON.stringify({ email }),
       });

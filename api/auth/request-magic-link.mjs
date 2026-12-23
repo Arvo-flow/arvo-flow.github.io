@@ -9,7 +9,7 @@ import { kravSkickat } from '../../lib/utskick.js';
 const FROM     = process.env.RESEND_FROM      ?? 'Arvo Flow <analys@arvoflow.se>';
 const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL ?? 'https://arvoflow.se';
 const NOTERING = 'user-self-service';
-const EJ_SKICKAD = 'Vi kunde inte skicka länken just nu. Försök igen om en stund.';
+const EJ_SKICKAD = 'Något gick fel. Försök igen om en stund.';
 
 function send(res, status, body) {
   res.statusCode = status;

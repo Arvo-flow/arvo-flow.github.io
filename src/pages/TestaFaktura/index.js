@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { tidsgrans } from '../../lib/tidsgrans';
 import { LOFTEN_TEXT, ANSVARSGRANS_TEXT, UNDERLAGET_TEXT, PRISBESKED_TEXT } from '../../lib/loften';
 import { hamtaRumsnyckel } from '../../utils/rumsnyckel';
 import { Link } from 'react-router-dom';
@@ -757,6 +758,7 @@ const TestaFaktura = () => {
     try {
       const r = await fetch('/api/quote-request', {
         method: 'POST',
+        signal: tidsgrans(),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           contactEmail:     quoteEmail.trim().toLowerCase(),
@@ -809,6 +811,7 @@ const TestaFaktura = () => {
   const sendAnalysisMail = async (emailAddr) => {
     const res = await fetch('/api/send-analysis', {
       method: 'POST',
+      signal: tidsgrans(),
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: emailAddr, result }),
     });
@@ -833,6 +836,7 @@ const TestaFaktura = () => {
   const sendConfirmationMail = async (emailAddr) => {
     const res = await fetch('/api/send-confirmation', {
       method: 'POST',
+      signal: tidsgrans(),
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: emailAddr, result }),
     });
@@ -905,6 +909,7 @@ const TestaFaktura = () => {
     try {
       const res = await fetch('/api/activate-intelligence', {
         method: 'POST',
+        signal: tidsgrans(),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           email,
@@ -1813,7 +1818,7 @@ const TestaFaktura = () => {
                     {quoteState === 'sent' || quoteState === 'mottagen' ? (
                       <div className="qlf-sent">
                         <Icon name="check" size={16} stroke={2.5} />
-                        {quoteState === 'sent' ? 'Tack! Bekräftelse är skickad till din e-post.' : 'Tack! Vi har tagit emot förfrågan, men bekräftelsen gick inte att skicka till din e-post.'}{' '}
+                        {quoteState === 'sent' ? 'Tack! Bekräftelse är skickad till din e-post.' : 'Tack! Vi har tagit emot förfrågan. Bekräftelsen till din e-post kan ha uteblivit.'}{' '}
                         Vi återkommer med offerter inom 1–2 arbetsdagar.
                       </div>
                     ) : (
@@ -3012,7 +3017,7 @@ const TestaFaktura = () => {
                   {LOFTEN_TEXT.bytesunderlag} {LOFTEN_TEXT.personligtSvar}
                 </p>
                 {modalEmailState === 'mottagen' && (
-                  <p className="sent-sub">Bekräftelsen gick inte att skicka till {modalEmail.trim()}.</p>
+                  <p className="sent-sub">Bekräftelsen till {modalEmail.trim()} kan ha uteblivit.</p>
                 )}
               </div>
             ) : (
@@ -3144,7 +3149,7 @@ const TestaFaktura = () => {
                 <h3>{activationStatus === 'sent' ? 'Briefing på väg' : 'Anmälan mottagen'}</h3>
                 <p className="ac-email-sent">{activationEmail || gateEmail}</p>
                 <p className="ac-success-sub">
-                  Er Arvo Intelligence-briefing för {result?.extracted?.supplier ?? 'er leverantör'} {activationStatus === 'sent' ? 'är skickad.' : 'gick inte att skicka.'}{' '}
+                  Er Arvo Intelligence-briefing för {result?.extracted?.supplier ?? 'er leverantör'} {activationStatus === 'sent' ? 'är skickad.' : 'kan ha uteblivit.'}{' '}
                   {LOFTEN_TEXT.inkorgskoppling}
                 </p>
                 <span className="ac-upgrade-label">Koppla er inkorg</span>

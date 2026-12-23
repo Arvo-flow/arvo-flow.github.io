@@ -42,6 +42,7 @@ const sida = async (bredd, svar) => {
   await p.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
   await p.route('**/api/token', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"token":"stub"}' }));
   for (const [vag, [status, kropp, drojer = 0]] of Object.entries(svar)) await p.route(`**${vag}`, async (r) => {
+    if (status === 'stum') return;                       // servern svarar aldrig
     if (drojer) await new Promise((k) => setTimeout(k, drojer));
     // Status 0: servern tog emot anropet, men svaret tappades på vägen.
     await (status === 0 ? r.abort('connectionreset') : r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(kropp) })).catch(() => {});
@@ -59,7 +60,7 @@ const granska = async (p, ctx, krav, forbjud) => {
   await p.screenshot({ path: join(UT, `${ctx.replace(/[^a-z0-9]+/gi, '-')}.png`) });
 };
 const LANK = '/api/auth/request-magic-link';
-const JA = [200, { ok: true }]; const NEJ = [502, { error: 'nej' }];
+const JA = [200, { ok: true }]; const NEJ = [502, { error: 'nej' }]; const STUM = ['stum'];
 const rummet = async (b, namn, svar, krav, forbjud) => {
   const p = await sida(b, { [LANK]: svar, '/api/invoice-history**': [200, { analyses: [], watched: [] }] });
   await p.goto(`${bas}/portfolio`, { waitUntil: 'networkidle' });
@@ -136,9 +137,9 @@ const bestall = async (b, namn, svar, krav, forbjud, anrop) => {
 };
 const MOTTAGEN = 'Vi har tagit emot er beställning av ett besparingsunderlag.';
 const formularen = async (b) => {
-  await bestall(b, 'ja', { [BEST]: OKB, [ANALYS]: JA }, [MOTTAGEN], ['gick inte att skicka'], 1);
+  await bestall(b, 'ja', { [BEST]: OKB, [ANALYS]: JA }, [MOTTAGEN], ['uteblivit'], 1);
   await bestall(b, 'analysen nej', { [BEST]: OKB, [ANALYS]: FEM }, [MOTTAGEN], ['kunde inte'], 1);
-  await bestall(b, 'kunden nej', { [BEST]: UTAN, [ANALYS]: FEM }, [MOTTAGEN, 'Bekräftelsen gick inte att skicka till kund@example.se.'], [], 1);
+  await bestall(b, 'kunden nej', { [BEST]: UTAN, [ANALYS]: FEM }, [MOTTAGEN, 'Bekräftelsen till kund@example.se kan ha uteblivit.'], [], 1);
   await bestall(b, 'larmet nej', { [BEST]: NEJ, [ANALYS]: JA }, ['Något gick fel. Försök igen om en stund.'], [MOTTAGEN], 2);
   await bestall(b, 'svaret tappat', { [BEST]: [0], [ANALYS]: JA }, ['Något gick fel. Försök igen om en stund.'], [MOTTAGEN, 'kunde inte ta emot'], 2);
   // Medan svaret dröjer: kunden skriver vidare, stänger och öppnar igen. Beskedet nämner adressen som skickades (U2-1, U2-5).
@@ -149,19 +150,19 @@ const formularen = async (b) => {
     const oppna = p.getByRole('button', { name: /Beställ besparingsunderlaget/ }).first();
     await klick(ctx, oppna); await skriv(ctx, falt(p)); await klick(ctx, p.getByRole('button', { name: /Beställ underlaget/ }).last());
     await skrivVidare(p, falt(p)); await klick(ctx, p.getByRole('button', { name: 'Stäng' }).last()); await klick(ctx, oppna); await p.waitForTimeout(SEN);
-    await granska(p, ctx, [MOTTAGEN, 'Bekräftelsen gick inte att skicka till kund@example.se.'], []); lika(`${ctx} anrop`, p.anrop[BEST], 1); await p.close();
+    await granska(p, ctx, [MOTTAGEN, 'Bekräftelsen till kund@example.se kan ha uteblivit.'], []); lika(`${ctx} anrop`, p.anrop[BEST], 1); await p.close();
   }
   {
     const p = await vy(b, { [ANALYS]: [...JA, SEN] }); const ctx = `mitt i nedladdningen ${b}`;
     await klick(ctx, p.locator('.bh-dl')); await skriv(ctx, falt(p)); await klick(ctx, p.getByRole('button', { name: /Skicka analysen/ }).last());
-    await skrivVidare(p, falt(p)); await klick(ctx, p.getByRole('button', { name: 'Stäng' }).last()); await klick(ctx, p.locator('.bh-dl')); await p.waitForTimeout(SEN);
+    await skrivVidare(p, falt(p)); await klick(ctx, p.getByRole('button', { name: 'Stäng' }).last()); await klick(ctx, p.locator('.bh-dl')); await skrivVidare(p, falt(p)); await p.waitForTimeout(SEN);
     await granska(p, ctx, ['Vi har skickat analysen till kund@example.se.'], []); lika(`${ctx} anrop`, p.anrop[ANALYS], 1); await p.close();
   }
   {
     const p = await vy(b, { [ANMALAN]: [...UTAN, SEN] }); const ctx = `mitt i anmalan ${b}`; const oppna = p.getByRole('button', { name: /Aktivera Arvo Intelligence/ }).first();
     await klick(ctx, oppna); await skriv(ctx, p.locator('.ac-email-input')); await klick(ctx, p.locator('form:has(.ac-email-input) button[type="submit"]'));
     await skrivVidare(p, p.locator('.ac-email-input')); await klick(ctx, p.getByRole('button', { name: 'Stäng' }).last()); await klick(ctx, oppna); await p.waitForTimeout(SEN);
-    await granska(p, ctx, ['Anmälan mottagen', 'kund@example.se', 'gick inte att skicka.'], ['kund@example.seXX']); lika(`${ctx} anrop`, p.anrop[ANMALAN], 1); await p.close();
+    await granska(p, ctx, ['Anmälan mottagen', 'kund@example.se', 'kan ha uteblivit.'], ['kund@example.seXX']); lika(`${ctx} anrop`, p.anrop[ANMALAN], 1); await p.close();
   }
   {
     const p = await sida(b, { [LANK]: [...JA, SEN] }); const ctx = `mitt i menyns inloggning ${b}`; await p.goto(`${bas}/`, { waitUntil: 'networkidle' });
@@ -170,8 +171,18 @@ const formularen = async (b) => {
     await klick(ctx, p.getByRole('button', { name: 'Stäng' }).last()); await klick(ctx, oppna); await p.waitForTimeout(SEN);
     await granska(p, ctx, ['Vi har skickat en inloggningslänk till kund@example.se.'], []); await p.close();
   }
-  for (const vag of ['intelligence', 'aktivera']) for (const [namn, svar, krav, forbjud] of [['ja', OKB, ['Anmälan mottagen.', 'kund@example.se'], ['gick inte att skicka']],
-    ['kunden nej', [...UTAN, 600], ['Anmälan mottagen.', 'Mejlet gick inte att skicka till adressen.', 'kund@example.se'], ['kund@example.seXX']], ['larmet nej', NEJ, ['Något gick fel — försök igen.'], ['Anmälan mottagen.']]]) {
+  // Menyns inloggning vid ett nej, ett tappat svar och inget svar alls: då släpper tidsgränsen formuläret (U3-2).
+  for (const [namn, svar] of [['nej', NEJ], ['svaret tappat', [0]], ['inget svar', STUM]]) {
+    const p = await sida(b, { [LANK]: svar }); const ctx = `menyn ${namn} ${b}`; if (svar === STUM) await p.clock.install();
+    await p.goto(`${bas}/`, { waitUntil: 'networkidle' }); await klick(ctx, p.getByRole('button', { name: 'Logga in' }).first());
+    await skriv(ctx, p.locator('#auth-email')); await klick(ctx, p.getByRole('button', { name: /Skicka inloggningslänk/ }).last());
+    if (svar === STUM) { if (await p.locator('#auth-email').isEditable()) fel(`${ctx}: premissen: fältet är låst medan svaret dröjer`); await p.clock.fastForward(46000); }
+    await granska(p, ctx, ['Något gick fel — försök igen.'], ['Vi har skickat', 'kunde inte skicka']);
+    if (!(await p.locator('#auth-email').isEditable().catch(() => false))) fel(`${ctx}: fältet är låst efter felet`);
+    await p.close();
+  }
+  for (const vag of ['intelligence', 'aktivera']) for (const [namn, svar, krav, forbjud] of [['ja', OKB, ['Anmälan mottagen.', 'kund@example.se'], ['uteblivit']],
+    ['kunden nej', [...UTAN, 600], ['Anmälan mottagen.', 'Mejlet till adressen kan ha uteblivit.', 'kund@example.se'], ['kund@example.seXX']], ['larmet nej', NEJ, ['Något gick fel — försök igen.'], ['Anmälan mottagen.']]]) {
     const p = await sida(b, { [ANMALAN]: svar }); const ctx = `${vag} ${namn} ${b}`; await p.goto(`${bas}/${vag}`, { waitUntil: 'networkidle' });
     const l = p.getByPlaceholder('er@foretag.se').last(); await skriv(ctx, l); await klick(ctx, p.getByRole('button', { name: /Anmäl intresse/ }).last());
     if (svar[2]) { await skrivVidare(p, l); await p.waitForTimeout(svar[2]); }
@@ -213,7 +224,7 @@ const formularen = async (b) => {
     if ((await text(p)).includes('vi skickar analysen direkt')) fel(`${ctx}: grinden står kvar`);
     await p.close();
   }
-  for (const [namn, svar, krav, forbjud] of [['ja', OKB, ['Briefing på väg', 'är skickad.'], ['gick inte att skicka']], ['kunden nej', UTAN, ['Anmälan mottagen', 'gick inte att skicka.'], ['Briefing på väg']], ['larmet nej', NEJ, ['Något gick fel — försök igen.'], ['Anmälan mottagen']]]) {
+  for (const [namn, svar, krav, forbjud] of [['ja', OKB, ['Briefing på väg', 'är skickad.'], ['uteblivit']], ['kunden nej', UTAN, ['Anmälan mottagen', 'kan ha uteblivit.'], ['Briefing på väg']], ['larmet nej', NEJ, ['Något gick fel — försök igen.'], ['Anmälan mottagen']]]) {
     const p = await vy(b, { [ANMALAN]: svar }); const ctx = `anmalan ${namn} ${b}`;
     await klick(ctx, p.getByRole('button', { name: /Aktivera Arvo Intelligence/ }).first()); await skriv(ctx, p.locator('.ac-email-input'));
     await klick(ctx, p.locator('form:has(.ac-email-input) button[type="submit"]')); await granska(p, ctx, krav, forbjud); await p.close();
@@ -222,10 +233,12 @@ const formularen = async (b) => {
 await Promise.all([390, 1600].map(async (b) => {
   await formularen(b);
   await rummet(b, 'ja', JA, ['en inloggningslänk är på väg till kund@example.se'], ['kunde inte skicka']);
-  await rummet(b, 'nej', NEJ, ['Vi kunde inte skicka länken just nu. Försök igen om en stund.'], ['är på väg']);
+  await rummet(b, 'nej', NEJ, ['Något gick fel. Försök igen om en stund.'], ['är på väg', 'kunde inte skicka']);
+  await rummet(b, 'svaret tappat', [0], ['Något gick fel. Försök igen om en stund.'], ['är på väg', 'kunde inte skicka']);
   await offert(b, 'ja', [200, { ok: true, bekraftelseSkickad: true }], ['Tack! Bekräftelse är skickad till din e-post. Vi återkommer'], []);
-  await offert(b, 'utan kvitto', [200, { ok: true, bekraftelseSkickad: false }], ['Tack! Vi har tagit emot förfrågan, men bekräftelsen gick inte att skicka till din e-post. Vi återkommer'], ['Bekräftelse är skickad']);
+  await offert(b, 'utan kvitto', [200, { ok: true, bekraftelseSkickad: false }], ['Tack! Vi har tagit emot förfrågan. Bekräftelsen till din e-post kan ha uteblivit. Vi återkommer'], ['Bekräftelse är skickad']);
   await offert(b, 'nej', NEJ, ['Något gick fel. Försök igen om en stund.'], ['Tack!'], true);
+  await offert(b, 'svaret tappat', [0], ['Något gick fel. Försök igen om en stund.'], ['Tack!', 'kunde inte'], true);
 }));
 await browser.close(); server.close();
 console.log(process.exitCode ? '✗ röda kontroller ovan' : '✓ rummets inloggning, offerten, fakturavyns fyra andra formulär och de två anmälningssidorna vid 390 och 1600 px');

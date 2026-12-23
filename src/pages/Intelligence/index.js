@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import Nav from '../../components/Nav';
 import Footer from '../../components/Footer';
 import { LOFTEN_TEXT, PRISBESKED_TEXT } from '../../lib/loften';
+import { tidsgrans } from '../../lib/tidsgrans';
 import {
   Page,
   HeroSection, HeroInner,
@@ -118,6 +119,7 @@ export default function Intelligence() {
     try {
       const res = await fetch('/api/activate-intelligence', {
         method: 'POST',
+        signal: tidsgrans(),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           email: trimEmail,
@@ -238,7 +240,7 @@ export default function Intelligence() {
               <ActivationSuccessTitle>Anmälan mottagen.</ActivationSuccessTitle>
               <ActivationSuccessSub>{LOFTEN_TEXT.intelligenceAnmalan}</ActivationSuccessSub>
               {email && <ActivationSuccessEmail>{email}</ActivationSuccessEmail>}
-              {utanMejl && <ActivationSuccessSub>Mejlet gick inte att skicka till adressen.</ActivationSuccessSub>}
+              {utanMejl && <ActivationSuccessSub>Mejlet till adressen kan ha uteblivit.</ActivationSuccessSub>}
             </ActivationSuccess>
           ) : (
             <>
