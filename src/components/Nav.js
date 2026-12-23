@@ -267,12 +267,12 @@ const Nav = ({ variant = 'public' }) => {
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
     setAuthState('submitting');
     try {
-      await fetch('/api/auth/request-magic-link', {
+      const r = await fetch('/api/auth/request-magic-link', {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
         body:    JSON.stringify({ email }),
       });
-      setAuthState('sent');
+      setAuthState(r.ok ? 'sent' : 'error');
     } catch {
       setAuthState('error');
     }

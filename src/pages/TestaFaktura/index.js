@@ -380,7 +380,7 @@ const TestaFaktura = () => {
   const [quoteCompany, setQuoteCompany] = useState('');
   const [quoteEmail, setQuoteEmail] = useState('');
   const [quoteMandateAccepted, setQuoteMandateAccepted] = useState(false);
-  const [quoteState, setQuoteState] = useState('idle'); // idle | submitting | sent
+  const [quoteState, setQuoteState] = useState('idle'); // idle | submitting | sent | mottagen | error
   const [downloadModalOpen, setDownloadModalOpen] = useState(false);
   const [downloadEmail, setDownloadEmail] = useState('');
   const [downloadEmailState, setDownloadEmailState] = useState('idle'); // idle | submitting | sent
@@ -743,27 +743,36 @@ const TestaFaktura = () => {
     }
   };
 
-  const submitQuoteLead = (e) => {
+  const submitQuoteLead = async (e) => {
     e.preventDefault();
-    if (!quoteEmail || !quoteMandateAccepted || quoteState !== 'idle') return;
-    setQuoteState('sent');
+    if (!quoteEmail || !quoteMandateAccepted || !['idle', 'error'].includes(quoteState)) return;
+    // «Tack! Bekräftelse är skickad» visades förut innan svaret kommit. Nu väntar vi på det (22 dec 2026).
+    setQuoteState('submitting');
+    try {
+      const r = await fetch('/api/quote-request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contactEmail:     quoteEmail.trim().toLowerCase(),
+          contactName:      quoteName.trim() || undefined,
+          contactCompany:   quoteCompany.trim() || undefined,
+          mandateAccepted:  true,
+          extractedData:    result?.extracted,
+          categorized:      result?.categorized,
+        }),
+      });
+      if (!r.ok) throw new Error(`quote-request ${r.status}`);
+      setQuoteState((await r.json()).bekraftelseSkickad ? 'sent' : 'mottagen');
+    } catch (err) {
+      console.error('[quote-request]', err);
+      setQuoteState('error');
+      return;
+    }
     setTimeout(() => {
       if (!resultRef.current) return;
       const top = resultRef.current.getBoundingClientRect().top + window.pageYOffset - 16;
       window.scrollTo({ top, behavior: 'smooth' });
     }, 50);
-    fetch('/api/quote-request', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contactEmail:     quoteEmail.trim().toLowerCase(),
-        contactName:      quoteName.trim() || undefined,
-        contactCompany:   quoteCompany.trim() || undefined,
-        mandateAccepted:  true,
-        extractedData:    result?.extracted,
-        categorized:      result?.categorized,
-      }),
-    }).catch((err) => console.error('[quote-request]', err));
   };
 
   const reset = () => {
@@ -1791,10 +1800,11 @@ const TestaFaktura = () => {
                           : result.recommendation.reasoning}
                   </p>
                   <QuoteLeadForm onSubmit={submitQuoteLead}>
-                    {quoteState === 'sent' ? (
+                    {quoteState === 'sent' || quoteState === 'mottagen' ? (
                       <div className="qlf-sent">
                         <Icon name="check" size={16} stroke={2.5} />
-                        Tack! Bekräftelse är skickad till din e-post. Vi återkommer med offerter inom 1–2 arbetsdagar.
+                        {quoteState === 'sent' ? 'Tack! Bekräftelse är skickad till din e-post.' : 'Tack! Vi har tagit emot förfrågan, men bekräftelsen gick inte att skicka till din e-post.'}{' '}
+                        Vi återkommer med offerter inom 1–2 arbetsdagar.
                       </div>
                     ) : (
                       <>
@@ -1840,6 +1850,9 @@ const TestaFaktura = () => {
                         >
                           {quoteState === 'submitting' ? 'Startar...' : 'Starta offertprocessen →'}
                         </Button>
+                        {quoteState === 'error' && (
+                          <p className="fine-print" style={{ color: 'red' }}>Något gick fel. Försök igen om en stund.</p>
+                        )}
                       </>
                     )}
                   </QuoteLeadForm>

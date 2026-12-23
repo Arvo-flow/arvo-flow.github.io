@@ -8,6 +8,7 @@ import { kundensMotivering, ANSVARSGRANS, LOFTEN, PRISBESKED } from '../lib/kund
 import { Resend } from 'resend';
 import { getDb } from '../lib/db.js';
 import { diagnosEtikett } from '../lib/lagesregister.js';
+import { kravSkickat, skicka } from '../lib/utskick.js';
 
 export const config = { maxDuration: 15 };
 
@@ -308,19 +309,18 @@ export default async function handler(req, res) {
     : `Arvo Intelligence · ${companyName ?? 'Er leverantörsanalys'}`;
 
   try {
-    await resend.emails.send({ from: FROM, to: email, subject, html });
+    kravSkickat(await resend.emails.send({ from: FROM, to: email, subject, html }));
   } catch (err) {
     console.error('[activate-intelligence] Resend failed:', err.message);
     return send(res, 500, { error: 'Kunde inte skicka bekräftelse — försök igen.' });
   }
 
   // ── Internal alert ────────────────────────────────────────────────────────
-  try {
-    await resend.emails.send({
-      from:    FROM,
-      to:      INTERNAL,
-      subject: `[Intelligence] ${isColdSignup ? 'Ny prenumerant' : 'Ny aktivering'}: ${email}${companyName ? ` — ${companyName}` : ''}${netSaving ? ` +${fmt(netSaving)} kr netto ${PRISBESKED.nettoPeriod}` : ''}`,
-      html: `<p style="font-family:sans-serif;font-size:14px;line-height:1.8;">
+  await skicka(resend, {
+    from:    FROM,
+    to:      INTERNAL,
+    subject: `[Intelligence] ${isColdSignup ? 'Ny prenumerant' : 'Ny aktivering'}: ${email}${companyName ? ` — ${companyName}` : ''}${netSaving ? ` +${fmt(netSaving)} kr netto ${PRISBESKED.nettoPeriod}` : ''}`,
+    html: `<p style="font-family:sans-serif;font-size:14px;line-height:1.8;">
         <b>Typ:</b> ${isColdSignup ? 'Kald anmälan (Intelligence-sidan)' : 'Post-analys aktivering'}<br>
         <b>E-post:</b> ${email}<br>
         <b>Bolag:</b> ${companyName ?? '–'}<br>
@@ -330,10 +330,7 @@ export default async function handler(req, res) {
         <b>K&auml;lla:</b> ${source}<br>
         <b>ID:</b> ${activationId ?? '–'}
       </p>`,
-    });
-  } catch {
-    // Non-critical
-  }
+  }, 'internt larm om anmälan');
 
   send(res, 200, { ok: true, id: activationId });
 }

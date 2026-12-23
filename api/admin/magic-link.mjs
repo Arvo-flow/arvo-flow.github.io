@@ -3,6 +3,7 @@
 import { randomBytes } from 'node:crypto';
 import { Resend } from 'resend';
 import { getDb } from '../../lib/db.js';
+import { kravSkickat } from '../../lib/utskick.js';
 
 const FROM    = process.env.RESEND_FROM      ?? 'Arvo Flow <analys@arvoflow.se>';
 const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL ?? 'https://arvoflow.se';
@@ -59,10 +60,11 @@ export default async function handler(req, res) {
     return send(res, 500, { error: 'DB-fel: ' + err.message });
   }
 
+  let mejlat = false;
   if (process.env.RESEND_API_KEY) {
     try {
       const resend = new Resend(process.env.RESEND_API_KEY);
-      await resend.emails.send({
+      kravSkickat(await resend.emails.send({
         from:    FROM,
         to:      email,
         subject: 'Din demo-länk till Arvo Flow',
@@ -87,11 +89,12 @@ export default async function handler(req, res) {
             </p>
           </div>
         `,
-      });
+      }));
+      mejlat = true;
     } catch (err) {
-      console.warn('[magic-link] E-post misslyckades (non-fatal):', err.message);
+      console.error('[magic-link] demolänken mejlades inte:', err.message);
     }
   }
 
-  return send(res, 200, { ok: true, link: magicLink, expiresAt });
+  return send(res, 200, { ok: true, mejlat, link: magicLink, expiresAt });
 }

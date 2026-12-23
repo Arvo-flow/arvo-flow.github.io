@@ -18,6 +18,7 @@ import { cronAnropTillatet } from '../../lib/cronvakt.js';
 import { lasPremiumkrets, premiumFilter } from '../../lib/premiumkrets.js';
 import { loggAdress } from '../../lib/loggadress.js';
 import { PRISBESKED } from '../../lib/kundmeningar.js';
+import { kravSkickat } from '../../lib/utskick.js';
 
 const FROM     = process.env.RESEND_FROM      ?? 'Arvo Flow <analys@arvoflow.se>';
 const BASE_URL = process.env.ARVO_BASE_URL    ?? 'https://arvoflow.se';
@@ -107,7 +108,7 @@ export default async function handler(req, res, { db = getDb() } = {}) {
       // Hook-email
       if (resend) {
         const briefingUrl = `${BASE_URL}/briefing/${token}`;
-        await resend.emails.send({
+        kravSkickat(await resend.emails.send({
           from:    FROM,
           to:      email,
           // «identifierat» bar ett tal som till stor del var påhittade faktorer (×0,85, ×0,7) — KM-10.
@@ -120,7 +121,7 @@ export default async function handler(req, res, { db = getDb() } = {}) {
             period:       periodDisplay,
             briefingUrl,
           }),
-        });
+        }));
       }
 
       results.push({ email, ok: true, insightCount: data.insightCount, totalSaving: data.totalSavingPotential });

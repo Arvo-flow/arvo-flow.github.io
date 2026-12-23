@@ -9,6 +9,7 @@ import { LOFTEN } from '../lib/kundmeningar.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { Resend } from 'resend';
 import { getDb } from '../lib/db.js';
+import { skicka } from '../lib/utskick.js';
 
 const FROM_ALERT = process.env.RESEND_FROM      ?? 'Arvo Flow <analys@arvoflow.se>';
 const ALERT_TO   = process.env.ARVO_ALERT_EMAIL ?? 'team@arvoflow.se';
@@ -430,24 +431,22 @@ export default async function handler(req, res) {
   storeMandateLog({ email: contactEmail, company: contactCompany, ipAddress })
     .catch((err) => console.error('[quote-request] storeMandateLog error:', err.message));
 
-  // Skicka båda emails parallellt
-  if (process.env.RESEND_API_KEY) {
-    const resend = new Resend(process.env.RESEND_API_KEY);
-    await Promise.allSettled([
-      resend.emails.send({
-        from:    FROM_ALERT,
-        to:      contactEmail,
-        subject: `Arvo Flow — offertprocessen för ${supplier} är igång`,
-        html:    buildCustomerEmail({ contactName, supplier, annualCost, variableCharges }),
-      }),
-      resend.emails.send({
-        from:    FROM_ALERT,
-        to:      ALERT_TO,
-        subject: `[Offertlead] ${supplier} · ${annualCost != null ? annualCost.toLocaleString('sv-SE') + ' kr/år' : '?'} fast + ${variableCharges != null ? variableCharges.toLocaleString('sv-SE') + ' kr/mån' : '?'} rörligt`,
-        html:    buildInternalEmail({ contactName, contactEmail, contactCompany, supplier, annualCost, variableCharges, extractedData, rfqDraft }),
-      }),
-    ]);
-  }
+  // Larmet går först, som i send-confirmation: når det inte oss vet ingen att kunden väntar på offerter, och då
+  // får kunden inte heller ett mejl som säger att processen är igång.
+  const resend = new Resend(process.env.RESEND_API_KEY || 'saknas');
+  const larm = await skicka(resend, {
+    from:    FROM_ALERT,
+    to:      ALERT_TO,
+    subject: `[Offertlead] ${supplier} · ${annualCost != null ? annualCost.toLocaleString('sv-SE') + ' kr/år' : '?'} fast + ${variableCharges != null ? variableCharges.toLocaleString('sv-SE') + ' kr/mån' : '?'} rörligt`,
+    html:    buildInternalEmail({ contactName, contactEmail, contactCompany, supplier, annualCost, variableCharges, extractedData, rfqDraft }),
+  }, 'larmet om offertförfrågan');
+  if (!larm) return send(res, 502, { error: 'Vi kunde inte ta emot er förfrågan just nu. Försök igen om en stund.' });
+  const bekraftelseSkickad = await skicka(resend, {
+    from:    FROM_ALERT,
+    to:      contactEmail,
+    subject: `Arvo Flow — offertprocessen för ${supplier} är igång`,
+    html:    buildCustomerEmail({ contactName, supplier, annualCost, variableCharges }),
+  }, 'kundens offertbekräftelse');
 
-  return send(res, 200, { ok: true });
+  return send(res, 200, { ok: true, bekraftelseSkickad });
 }

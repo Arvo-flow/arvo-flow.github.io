@@ -30,6 +30,7 @@ import { enqueueJobs, bokforAvvisade, DAGSGRANS_SKAL } from '../lib/ingest-queue
 import { mottagarnyckel, slaUppAdress, intagsIdentitet, gmailKod, sparaGmailKod, markeraMottagen } from '../lib/inkorgsadress.js';
 import { isTestRecipient, resetTestSurfaceIfStale, TEST_EMAIL, TEST_FINGERPRINT } from '../lib/test-surface.js';
 import { PLANVAL_BESKED } from '../lib/lagesregister.js';
+import { skicka } from '../lib/utskick.js';
 
 export const config = { maxDuration: 60 };
 
@@ -213,21 +214,6 @@ export async function hamtaMottaget(emailId, { fetchImpl = fetch, nyckel = proce
   } catch (err) {
     return { mejl: null, skal: err?.name === 'AbortError' ? 'tidsgrans' : 'natfel', tillfalligt: true };
   } finally { clearTimeout(t); }
-}
-
-/**
- * Ett utskick som vet om det gick. Resend kastar inte vid fel — det svarar { error } — så varje utskick i
- * intaget går hit, och ett avvisat mejl loggas i stället för att se ut som ett skickat (IA-19).
- */
-export async function skicka(resend, meddelande, etikett) {
-  try {
-    const { error } = (await resend.emails.send(meddelande)) ?? {};
-    if (error) { console.error(`[inbound-email] ${etikett} avvisades av Resend:`, error.message ?? JSON.stringify(error)); return false; }
-    return true;
-  } catch (err) {
-    console.error(`[inbound-email] ${etikett} misslyckades:`, err.message);
-    return false;
-  }
 }
 
 async function hamtaMejltext(emailId, { fetchImpl = fetch } = {}) {

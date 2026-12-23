@@ -12,6 +12,7 @@ import { Resend } from 'resend';
 import { createRequire } from 'module';
 import { fakturaLage, PLANVAL_BESKED } from '../lib/lagesregister.js';
 import { RATTSTORLEK_FALT } from '../lib/rattstorleksfynd.js';
+import { kravSkickat } from '../lib/utskick.js';
 
 // ── LÄGET AVGÖR LAYOUTEN (Lägesregistret 2026-09-23) ─────────────────────────────────────────
 // Mätt i översynen: ett resultat UTAN byte gav «Din nettobesparing +0 kr · 12 000 kr → 0 kr/år ·
@@ -516,13 +517,13 @@ export default async function handler(req, res) {
       ? `Du kan spara ${formatKr(net)} ${PRISBESKED.nettoPeriod} på ${result.extracted.supplier} – Arvo`
       : `Din Arvo-analys: ${result.extracted.supplier}`;
 
-    await resend.emails.send({
+    kravSkickat(await resend.emails.send({
       from: FROM,
       to: email,
       subject,
       html: htmlEmail(result),
       attachments: [{ filename: 'Arvo-analys.pdf', content: pdfBuffer }],
-    });
+    }));
 
     return send(res, 200, { ok: true });
   } catch (err) {

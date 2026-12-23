@@ -117,6 +117,7 @@ import './triage-kategori.mjs';
 import './svarskontrakt.mjs';
 import './rattstorleksfynd.mjs';
 import './paminnelse.mjs';
+import './utskick.mjs';
 import './lagesregister.mjs';
 import './rumsnyckel.mjs';
 import './diagnosmening.mjs';

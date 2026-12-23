@@ -5,6 +5,7 @@
 
 import { Resend } from 'resend';
 import { getDb } from '../../lib/db.js';
+import { kravSkickat, skicka } from '../../lib/utskick.js';
 
 export const config = { maxDuration: 30 };
 
@@ -182,33 +183,29 @@ export default async function handler(req, res) {
 </body></html>`;
 
     try {
-      await resend.emails.send({
+      kravSkickat(await resend.emails.send({
         from: FROM,
         to: userEmail,
         subject: 'Arvo Intelligence aktiverat — Outlook kopplat',
         html,
-      });
+      }));
     } catch (err) {
       console.error('[outlook-callback] Confirmation email failed:', err.message);
     }
   }
 
   // ── Internal notification ─────────────────────────────────────────────────
-  try {
-    await resend.emails.send({
-      from: FROM,
-      to: INTERNAL,
-      subject: `[Outlook kopplat] ${userEmail ?? 'okänd'} — ${invoiceCount} fakturor hittade`,
-      html: `<p style="font-family:sans-serif;font-size:14px;line-height:1.6;">
+  await skicka(resend, {
+    from: FROM,
+    to: INTERNAL,
+    subject: `[Outlook kopplat] ${userEmail ?? 'okänd'} — ${invoiceCount} fakturor hittade`,
+    html: `<p style="font-family:sans-serif;font-size:14px;line-height:1.6;">
         <b>E-post:</b> ${userEmail ?? '–'}<br>
         <b>Fakturor hittade:</b> ${invoiceCount}<br>
         <b>Connection ID:</b> ${connectionId ?? '–'}<br>
         <b>Åtgärd:</b> Kör manuell analys via /api/intelligence/process-inbox
       </p>`,
-    });
-  } catch {
-    // Non-critical
-  }
+  }, 'internt larm om kopplad inkorg');
 
   // ── Redirect to success ───────────────────────────────────────────────────
   const params = new URLSearchParams({ intelligence_connected: 'outlook' });

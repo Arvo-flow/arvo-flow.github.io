@@ -16,6 +16,7 @@ import { prospektAnkare } from '../lib/listprisankare.js';
 import { PROSPEKT, granskaLagradText } from '../lib/kundmeningar.js';
 import { swMonthYear, monthsAgo, MX_LABELS } from '../lib/format.js';
 import { fetchBusinessFactsByOrgnr } from '../lib/business-intel.js';
+import { skicka } from '../lib/utskick.js';
 
 export const config = { maxDuration: 20 };
 
@@ -236,15 +237,9 @@ export default async function handler(req, res) {
     // vi har sett varken kostnad eller profil, bara det som syns utifrån.
     const subject = `Det vi ser utifrån — ${companyName}`;
 
-    const { error } = await resend.emails.send({
-      from:    FROM,
-      to:      contactEmail,
-      subject,
-      html,
-    });
+    emailSent = await skicka(resend, { from: FROM, to: contactEmail, subject, html }, 'prospektmejlet');
 
-    if (!error) {
-      emailSent = true;
+    if (emailSent) {
       if (db) {
         await db`
           UPDATE outbound_prospects
@@ -254,12 +249,12 @@ export default async function handler(req, res) {
       }
 
       // Internal alert
-      await resend.emails.send({
+      await skicka(resend, {
         from:    FROM,
         to:      INTERNAL,
         subject: `[Arvo] Prospect-mail skickat till ${companyName}`,
         text:    `${companyName} (${contactEmail})\nIndustri: ${profile.label} | Segment: ${profile.segment} | Bucket: ${sizeBucket} | Anst: ${employees}\nToken: ${token}\nURL: ${prospectUrl}\nEstimates: ${JSON.stringify(estimates, null, 2)}`,
-      }).catch(() => {});
+      }, 'internt larm om prospekt');
     }
   }
 

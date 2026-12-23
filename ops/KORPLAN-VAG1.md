@@ -658,9 +658,9 @@ När grinden är grön skriver byggaren en rapport och ändrar `Nu` till «Våg 
 
 Det här kan inte göras härifrån. Inget av det stoppar bygget. G5 och G7 kan kräva det.
 
-0. **Anthropic-saldot är slut (avläst 25 nov): analysmotorn är nere i produktionen.** Fyll på saldot och slå gärna på
-   automatisk påfyllning: platform.claude.com → Organization settings → Billing. Säg till efteråt; byggaren kör
-   live-sonden igen och bekräftar att motorn svarar.
+0. **Anthropic-saldot:** påfyllt av grundaren i december. Krediterna för Fable tog slut 22 dec, så eskaleringsregeln kan inte
+   användas; underlagen ligger i «Nu». Slå gärna på automatisk påfyllning: platform.claude.com → Organization settings →
+   Billing.
 1. **`ARVO_ALERT_EMAIL` i Vercel** ska peka på en inkorg som finns. Mätt 29 sep: `arvoflow.se` har ingen
    MX-post, så varje notis till `team@arvoflow.se` studsade. Dagens läge läses av i S8.
 2. **En kontaktadress som tar emot mejl**, för integritetstexten och villkoren (samma rot som punkt 1).
@@ -670,6 +670,9 @@ Det här kan inte göras härifrån. Inget av det stoppar bygget. G5 och G7 kan 
 6. **«Allow auto-merge» i repots inställningar** (Settings → General → Pull Requests), om PR:erna ska mergas av GitHub
    när Grinden är grön. Avläst 18 nov: GitHub nekade auto-merge på PR #89 med «Auto-merge is not enabled for this
    repository». Stoppar inget: byggaren mergar själv när Grindens fyra kontroller är gröna (CTO-mandatet, punkt 3).
+7. **Regeln `main-2` i repots inställningar** (Settings → Rules → Rulesets) kräver fortfarande en godkänd review, avläst 22 dec,
+   trots grundarordern 11 nov. Mergarna går igenom för att kontot får gå förbi regeln. Sätt «Required approvals» till 0 så
+   att inställningen säger samma sak som ordern. De fyra kontrollerna i samma regel ska vara kvar.
 
 ## Till arkitekten
 

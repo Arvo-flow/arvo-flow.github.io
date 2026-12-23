@@ -703,6 +703,31 @@ Var och en byggs i en egen PR, med egen granskning.
     - Idé, inte byggd: «ert Fortnox-paket säljs inte längre och höjdes 1 december» är ett verkligt fynd för varje kund med
       ett av de åtta paketen. Det kräver att punkten om kategorin ovan är löst.
 
+- **Avvisat mejl är inte skickat (byggt 22–23 dec, egen PR).** Resend kastar inte när ett mejl avvisas: svaret bär `error`.
+  Mätt genom handlerna med ett avvisande svar, main mot grenen:
+  · [KUND] tre påminnelser (`api/cron/send-reminders.mjs`: fakturaklockan, avtalets sista dag, utfallsenkäten) bokfördes som
+    skickade, så kunden fick aldrig varslet och nästa körning försökte inte igen;
+  · [KUND] inloggningslänken svarade «på väg», och spärren på fem minuter svarade «ok» på nästa försök utan att skicka;
+  · [KUND] offertformuläret visade «Tack! Bekräftelse är skickad» innan servern svarat, också när den svarade nej;
+  · [KUND] analysmejlet och anmälan svarade 200.
+  Nu går alla 27 utskick i `api/`, `lib/` och `agents/` genom `lib/utskick.js`, och bara ett svar med mejl-id räknas som
+  skickat (UT-01…05, sonden `scripts/screenshot-utskick.mjs` med mains bygge som motprov: 12 röda).
+  *Uttalad blindfläck:* id:t betyder att Resend tagit emot mejlet, inte att det kom fram. En studs syns inte här. Larmet om en
+  offertförfrågan går i dag till en adress som studsar (grundarens åtgärd 1), så kunden får «Tack!» fast ingen läser larmet.
+  *Loggat utanför PR:en:*
+  · [VAKT] `api/cron/run-price-alerts.mjs` markerar en körning som behandlad också när alla mejl föll. Antalet skrivs rätt (0),
+    vägen anropas inte av något schema i dag, och den väg som körs (`scripts/notify-price-changes.mjs`) läser felet.
+  · [VAKT] `api/activate-intelligence.mjs` svarar 200 när det interna larmet föll. Anmälan ligger i databasen.
+  · [KUND] förexisterande, litet: Connect-sidans väntelista läser inte svaret. Sidan avroutas i löftessaneringens del 2.
+  · [KUND] förexisterande: offertformuläret lovar offerter «inom 1–2 arbetsdagar» och en manuell genomgång. Löftessaneringens
+    del 2.
+- **PR A är mergad:** PR #95, merge-commit bb636c51 (22 dec), efter fem granskningsvarv. Femte blicken loggade tre [VAKT]
+  (`ops/GRANSKNING-fortnoxpriser-femte.md`): F5-1 (inget test går från lagrad kreditnota via `watchedCard` till `rumLage`),
+  F5-2 (en ny avisering utan årtal blir grön efter årsskiftet) och F5-3 (rubriken i `lugn_omatt` låses bara av sonden).
+- **Avläst 22 dec: GitHubs regel `main-2` kräver fortfarande en godkänd review.** PR #95 gick igenom för att kontot får gå
+  förbi regeln. Grundarordern 11 nov säger att kravet är borttaget. Agenten ändrar inte inställningen; den står under
+  grundarens åtgärder i `ops/KORPLAN-VAG1.md` (punkt 7).
+
 ## Steg b, avläst underlag (22 okt)
 
 `probe-undersokning` (39760703487, main 25682b28): 46 rader i `supplier_prices` står som aktuella,

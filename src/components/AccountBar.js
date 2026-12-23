@@ -46,6 +46,7 @@ export default function AccountBar({ email, onLogout }) {
   const [val, setVal] = useState('');
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [fel, setFel] = useState(false);
 
   if (email) {
     return (
@@ -62,12 +63,13 @@ export default function AccountBar({ email, onLogout }) {
     if (!addr || busy) return;
     setBusy(true);
     try {
-      await fetch('/api/auth/request-magic-link', {
+      const r = await fetch('/api/auth/request-magic-link', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: addr, dest: 'portfolio' }),
       });
-      setSent(true);                 // svaret är alltid ok (soft-fail) — visa neutralt besked
-    } catch { setSent(true); }
+      setSent(r.ok);
+      setFel(!r.ok);                 // förut visades «på väg» också när länken aldrig skickats
+    } catch { setFel(true); }
     finally { setBusy(false); }
   }
 
@@ -84,6 +86,7 @@ export default function AccountBar({ email, onLogout }) {
             <button className="ab-in" type="submit" disabled={busy || !val.trim()}>
               {busy ? 'Skickar…' : 'Skicka länk'}
             </button>
+            {fel && <p className="ab-msg" role="alert">Vi kunde inte skicka länken just nu. Försök igen om en stund.</p>}
           </>
         )}
       </form>
