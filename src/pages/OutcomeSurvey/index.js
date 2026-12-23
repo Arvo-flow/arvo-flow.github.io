@@ -3,6 +3,7 @@ import styled from 'styled-components';
 import { Link } from 'react-router-dom';
 import Logo from '../../components/Logo';
 import Button from '../../components/Button';
+import { tidsgrans } from '../../lib/tidsgrans';
 
 const Wrap = styled.div`
   min-height: 100vh;
@@ -111,38 +112,41 @@ export default function OutcomeSurvey() {
   const analysisId = params.get('id');
   const svarParam  = params.get('svar'); // 'ja' eller 'nej' från e-postlänk
 
-  const [step, setStep]     = useState(svarParam === 'ja' ? 'cost' : svarParam === 'nej' ? 'submitting-no' : 'question');
+  const [step, setStep]     = useState(svarParam === 'ja' ? 'cost' : 'question');
   const [cost, setCost]     = useState('');
-  const [status, setStatus] = useState('idle'); // idle | submitting | done | error
-  const [supplier, setSupplier] = useState('');
+  const [status, setStatus] = useState('idle'); // idle | submitting | done | error | ej_tal
 
   // Om svar=nej kom via URL — skicka direkt
   useEffect(() => {
-    if (svarParam === 'nej' && analysisId) {
-      submit(false, null);
-    }
+    if (svarParam === 'nej') submit(false, '');
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function submit(switched, actualCost) {
-    if (!analysisId) { setStatus('done'); return; }
+  // «Tack» visas bara när servern tagit emot svaret. Förut tackade sidan också vid ett nej, och ett svar som tappades eller
+  // uteblev lämnade kunden på «Registrerar ert svar…» för gott.
+  async function submit(switched, angivet) {
+    // Punkt är tusentalsavgränsare i ett svenskt belopp: «48.000» är inte 48.
+    const siffror = angivet.replace(/[\s.]|kr|:-/gi, '').replace(',', '.');
+    const kostnad = siffror ? Math.round(Number(siffror)) : null;
+    if (kostnad !== null && !(kostnad > 0)) { setStatus('ej_tal'); return; }
     setStatus('submitting');
     try {
       const res = await fetch('/api/outcome-survey', {
         method:  'POST',
+        signal:  tidsgrans(),
         headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({
-          analysisId,
-          switched,
-          actualAnnualCost: actualCost ? Number(String(actualCost).replace(/\s/g, '')) : null,
-        }),
+        body:    JSON.stringify({ analysisId, switched, actualAnnualCost: kostnad }),
       });
-      const data = await res.json();
-      if (data.supplier) setSupplier(data.supplier);
-      setStatus('done');
+      setStatus(res.ok ? 'done' : 'error');
     } catch {
       setStatus('error');
     }
   }
+
+  const felrad = (status === 'error' || status === 'ej_tal') && (
+    <p role="alert" style={{ color: '#B3261E', fontSize: 14, margin: '12px 0 0' }}>
+      {status === 'ej_tal' ? 'Skriv årskostnaden med siffror, till exempel 48 000.' : 'Något gick fel. Försök igen.'}
+    </p>
+  );
 
   if (status === 'done') {
     return (
@@ -150,11 +154,7 @@ export default function OutcomeSurvey() {
         <Card>
           <LogoWrap><Link to="/"><Logo /></Link></LogoWrap>
           <SuccessIcon>✓</SuccessIcon>
-          <Title>Tack — det hjälper oss mycket.</Title>
-          <Sub>
-            Varje svar gör Arvo lite mer precis. Nästa kund som analyserar en{supplier ? ` ${supplier}` : ''}-faktura
-            drar nytta av det ni just berättade.
-          </Sub>
+          <Title>Tack för svaret.</Title>
           <Button as={Link} to="/testa-faktura" $variant="gradient" $size="md">
             Analysera en ny faktura →
           </Button>
@@ -163,7 +163,7 @@ export default function OutcomeSurvey() {
     );
   }
 
-  if (step === 'submitting-no' || (svarParam === 'nej' && status !== 'done')) {
+  if (step === 'question' && status === 'submitting') {
     return (
       <Wrap>
         <Card style={{ textAlign: 'center' }}>
@@ -183,18 +183,16 @@ export default function OutcomeSurvey() {
         {step === 'question' && (
           <>
             <Title>Bytte ni leverantör efter analysen?</Title>
-            <Sub>
-              Det tar 30 sekunder och hjälper oss att bli mer precisa för er och alla
-              kommande kunder.
-            </Sub>
+            <Sub>Det tar 30 sekunder.</Sub>
             <BtnRow>
-              <Button $variant="gradient" $size="md" onClick={() => setStep('cost')}>
+              <Button $variant="gradient" $size="md" onClick={() => { setStatus('idle'); setStep('cost'); }}>
                 Ja, vi bytte →
               </Button>
-              <Button $variant="ghost" $size="md" onClick={() => submit(false, null)}>
+              <Button $variant="ghost" $size="md" onClick={() => submit(false, '')}>
                 Inte än
               </Button>
             </BtnRow>
+            {felrad}
           </>
         )}
 
@@ -202,7 +200,7 @@ export default function OutcomeSurvey() {
           <>
             <Title>Vad betalar ni nu per år?</Title>
             {/* kundmening-ok: en FRÅGA om kundens eget tal — enheten, inget påstående om pris eller besparing */}
-            <Sub>Ange er nya årskostnad (kr/år) — vi jämför med vad vi förutspådde.</Sub>
+            <Sub>Ange er nya årskostnad (kr/år).</Sub>
             <InputLabel htmlFor="actual-cost">Ny årskostnad (kr)</InputLabel>
             <CostInput
               id="actual-cost"
@@ -222,15 +220,11 @@ export default function OutcomeSurvey() {
               >
                 {status === 'submitting' ? 'Sparar…' : 'Skicka →'}
               </Button>
-              <Button $variant="ghost" $size="sm" onClick={() => submit(true, null)}>
+              <Button $variant="ghost" $size="sm" disabled={status === 'submitting'} onClick={() => submit(true, '')}>
                 Hoppa över kostnaden
               </Button>
             </BtnRow>
-            {status === 'error' && (
-              <p style={{ color: '#D94F3C', fontSize: 13, margin: '8px 0 0' }}>
-                Något gick fel — försök igen.
-              </p>
-            )}
+            {felrad}
           </>
         )}
 

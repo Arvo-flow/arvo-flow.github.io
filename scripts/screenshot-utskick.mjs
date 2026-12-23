@@ -252,8 +252,29 @@ const formularen = async (b) => {
     await klick(ctx, p.locator('form:has(.ac-email-input) button[type="submit"]')); await granska(p, ctx, krav, forbjud); await p.close();
   }
 };
+// Utfallsenkäten tackar bara för ett svar som servern tagit emot, och låser sig aldrig (U4-3).
+const enkaten = async (bredd, namn, vag, svar, krav, forbjud, { skriv, skickat, tid } = {}) => {
+  const p = await sida(bredd, { '/api/outcome-survey': svar });
+  const anrop = []; p.on('request', (r) => { if (r.url().endsWith('/api/outcome-survey')) anrop.push(r.postDataJSON()); });
+  if (tid) await p.clock.install();
+  await p.goto(`${bas}/utfall?id=a1${vag}`, { waitUntil: 'load' });
+  if (skriv !== undefined) { await p.fill('#actual-cost', skriv); await p.click('button:has-text("Skicka")'); }
+  if (tid) { await p.waitForTimeout(300); await p.clock.fastForward(60000); }
+  await granska(p, `${bredd} enkäten ${namn}`, krav, forbjud);
+  const kostnad = anrop.at(-1)?.actualAnnualCost;
+  if (skickat !== undefined && kostnad !== skickat) fel(`${bredd} enkäten ${namn}: skickade ${kostnad}, inte ${skickat}`);
+  await p.close();
+};
 await Promise.all([390, 1600].map(async (b) => {
   await formularen(b);
+  const TACK = 'Tack för svaret.', FEL = 'Något gick fel. Försök igen.', LAST = 'Registrerar ert svar';
+  await enkaten(b, 'nej ja', '&svar=nej', JA, [TACK], [FEL, 'har sparat', 'drar nytta']);
+  await enkaten(b, 'nej 500', '&svar=nej', NEJ, [FEL, 'Inte än'], [TACK, LAST]);
+  await enkaten(b, 'nej tappat', '&svar=nej', [0], [FEL, 'Inte än'], [TACK, LAST]);
+  await enkaten(b, 'nej stum', '&svar=nej', ['stum'], [FEL, 'Inte än'], [TACK, LAST], { tid: true });
+  for (const [skriv, skickat] of [['48 000', 48000], ['48.000 kr', 48000], ['48 000,50', 48001], ['', null]])
+    await enkaten(b, `belopp ${skriv || 'tomt'}`, '&svar=ja', JA, [TACK], [FEL], { skriv, skickat });
+  await enkaten(b, 'belopp text', '&svar=ja', JA, ['Skriv årskostnaden med siffror'], [TACK], { skriv: 'vet inte' });
   await rummet(b, 'ja', JA, ['en inloggningslänk är på väg till kund@example.se'], ['kunde inte skicka']);
   await rummet(b, 'nej', NEJ, ['Något gick fel. Försök igen om en stund.'], ['är på väg', 'kunde inte skicka']);
   await rummet(b, 'svaret tappat', [0], ['Något gick fel. Försök igen om en stund.'], ['är på väg', 'kunde inte skicka']);
