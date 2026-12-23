@@ -123,7 +123,7 @@ for (let i = 0; i < toProcess.length; i++) {
       try {
         const cat = await categorize({
           supplier:    extracted.supplier ?? '',
-          description: (extracted.lineItems ?? []).map((l) => l.description).join(', '),
+          description: extracted.description ?? (extracted.lineItems ?? []).map((l) => l.description).join(', '),
           amount:      extracted.amount ?? 0,
         });
         category = cat.category ?? 'okänd';

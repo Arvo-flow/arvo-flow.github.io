@@ -123,7 +123,7 @@ if (fixtures.length === 0) {
 async function runPipeline(extracted, testCustomer) {
   const categorized = await categorize({
     supplier:    extracted.supplier    ?? '',
-    description: (extracted.lineItems ?? []).map(l => l.description).join(', '),
+    description: extracted.description ?? (extracted.lineItems ?? []).map((l) => l.description).join(', '),
     amount:      extracted.amount      ?? 0,
   });
 

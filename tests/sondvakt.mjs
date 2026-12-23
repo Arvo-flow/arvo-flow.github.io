@@ -249,6 +249,16 @@ describe('SONDVAKT · instrumenten hålls till samma krav som produktionen', () 
 describe('SV · Scopvakten — statiska fel fälls före deploy', () => {
   const ROT2 = join(dirname(fileURLToPath(import.meta.url)), '..');
 
+  // Produktionen skickar fakturans egen beskrivning till kategoriseraren. Åtta skript skickade radtexterna ihopslagna, och
+  // E2E-körningen larmade 13 veckor i rad om en faktura som produktionen klassade rätt (23 dec 2026).
+  test('SV-22 · ett skript som kategoriserar skickar samma beskrivning som produktionen', () => {
+    const anrop = readdirSync(join(ROOT, 'scripts')).filter((f) => f.endsWith('.mjs')).flatMap((f) => [
+      ...readFileSync(join(ROOT, 'scripts', f), 'utf8').matchAll(/categorize\(\{[\s\S]*?description:\s*([^\n]+)/g)].map((m) => [f, m[1]]));
+    assert.ok(anrop.length >= 10, `hittade bara ${anrop.length} anrop`);
+    for (const [fil, varde] of anrop) assert.match(varde, /^(extracted|ex)\.description/, fil);
+    assert.match(readFileSync(join(ROOT, 'api/test-invoice.mjs'), 'utf8'), /categorize\(\{[\s\S]*?description: extracted\.description,/);
+  });
+
   test('SV-12 · vakten är INKOPPLAD i pre-commit-kedjan', () => {
     // En vakt som finns men inte körs är ingen vakt — och tystnaden ser identisk ut med «allt är
     // bra» (bibeln, svitens tysta hål 2026-08-04).

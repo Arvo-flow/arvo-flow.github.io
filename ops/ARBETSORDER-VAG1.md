@@ -751,8 +751,9 @@ Var och en byggs i en egen PR, med egen granskning.
     (`src/lib/tidsgrans.js`). · U3-5: sonden skriver vidare också när rutan öppnats igen, och prövar menyns nej, tappade svar
     och uteblivna svar. Fyra planterade fel syns i den, bland dem de två som granskaren fick förbi.
   *Loggat, egna PR:er:*
-  · **[KUND] U3-3 och U3-4, förexisterande, egen PR efter den här:** ett fel som kommer medan rutan är stängd når aldrig kunden,
-    och anmälans knapp sticker ut ur kortet på telefoner.
+  · **[KUND] U3-3 och U3-4, förexisterande, lagade i den egna PR:en «Formulären»:** ett fel som kom medan rutan var stängd
+    nådde aldrig kunden, och anmälans knapp stack ut ur kortet på telefoner. Rutorna nollställs nu när de stängs, aldrig när de
+    öppnas. Sonden prövar båda.
   · **[VAKT] U2-6, lagat i den egna PR:en «Skärmen»:** sviten matchar källrader och var grön med 18 fel inlagda i
     formulären. Sexton renderingssonder körs nu i Grinden på varje PR (`scripts/skarmen.mjs`, SM-01..03). Tre av dem var
     röda utan att någon sett det: `tystnaden` (webbläsarens sökväg, och den läste aldrig skärmen), `lagesregister` (ett

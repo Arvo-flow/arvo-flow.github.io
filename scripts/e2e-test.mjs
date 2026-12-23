@@ -38,7 +38,8 @@ if (!process.env.ANTHROPIC_API_KEY) {
 
 const { extractInvoice, routeExtraction } = await import(join(ROOT, 'agents/test-invoice/extract.js'));
 const { categorize }            = await import(join(ROOT, 'agents/categorizer/categorize.js'));
-const { recommend }             = await import(join(ROOT, 'agents/recommender/recommend.js'));
+const { recommend, computeLikeForLikeSaasTarget } = await import(join(ROOT, 'agents/recommender/recommend.js'));
+const { BRANCHINDEX }           = await import(join(ROOT, 'agents/recommender/branchindex.js'));
 const { computeInvoiceMetrics } = await import(join(ROOT, 'lib/invoice-metrics.js'));
 
 // ── Färger ─────────────────────────────────────────────────────────────────────
@@ -163,7 +164,9 @@ const FIXTURE_ASSERTIONS = {
     { path: 'categorized.category',          op: 'eq',  val: 'saas-productivity' },
     { path: 'recommendation.shouldSwitch',   op: 'eq',  val: true },
     { path: 'recommendation.requiresQuote',  op: 'eq',  val: false },
-    { path: 'recommendation.licenseOverage', op: 'gt',  val: 0,    label: 'seatCount=57 > employees=45 → overage' },
+    // 57 licenser på 45 anställda är en fråga till kunden, aldrig ett belopp (granskningsläget i lib/shelfware.js).
+    { path: 'recommendation.shelfware.needsReview', op: 'eq', val: true, label: '57 licenser på 45 anställda → frågan ställs' },
+    { path: 'recommendation.licenseOverage', op: 'eq',  val: null, label: 'och inget överskott räknas i kronor' },
   ],
   'microsoft-new': [
     { path: 'categorized.category',         op: 'eq', val: 'saas-productivity' },
@@ -179,7 +182,8 @@ const FIXTURE_ASSERTIONS = {
   ],
   'telia': [
     { path: 'categorized.category',         op: 'eq', val: 'mobil' },
-    { path: 'recommendation.shouldSwitch',  op: 'eq', val: true },
+    // Grundarbeslut 4 nov: inget mobilbyte räknas förrän abonnemanget är bekräftat (planvalsgrinden, PG-01).
+    { path: 'recommendation.shouldSwitch',  op: 'eq', val: false, label: 'mobil utan bekräftat abonnemang → inget byte' },
     { path: 'recommendation.requiresQuote', op: 'eq', val: false },
   ],
   'telia-mobil': [
@@ -213,13 +217,13 @@ const FIXTURE_ASSERTIONS = {
 
   'konica-lag-klick': [
     { path: 'categorized.category',         op: 'eq', val: 'skrivarleasing' },
-    { path: 'recommendation.requiresQuote', op: 'eq', val: false,
-      label: 'klick-ratio 12 % UNDER 35 %-gränsen → ska INTE ge requiresQuote=true' },
+    { path: 'recommendation.requiresQuote', op: 'eq', val: true,
+      label: 'skrivarleasing är oreviderad sedan 14 juni → offertläge utan siffror (lib/revision-gate.js)' },
   ],
   'salesforce-enterprise': [
     { path: 'categorized.category', op: 'eq', val: 'saas-crm',
       label: 'Salesforce ska kategoriseras som saas-crm, inte saas-other' },
-    { path: 'recommendation.requiresQuote', op: 'eq', val: false },
+    { path: 'recommendation.requiresQuote', op: 'eq', val: true, label: 'saas-crm är oreviderad → offertläge utan siffror' },
   ],
   'adobe-arsbetalning': [
     { path: 'categorized.category', op: 'eq', val: 'saas-creative',
@@ -303,6 +307,12 @@ function runAssertions(assertions, softAssertions = [], ctx) {
 }
 
 // ── Kör pipeline ───────────────────────────────────────────────────────────────
+/** Antal och à-pris så som de står tryckta. Snapshotarna togs innan extraktionen läste kolumnerna, och utan antal
+ *  finns inget per-licenspris att pröva. Avläst ur test-pdfs/microsoft.pdf och microsoft-new.pdf (samma faktura). */
+const IT_PARTNER = [{ quantity: 57, unitPrice: 270 }, { quantity: 57, unitPrice: 40 }];
+const PAPPRET = { microsoft: IT_PARTNER, 'microsoft-new': IT_PARTNER };
+const medPappret = (slug, ex) => (PAPPRET[slug] ? { ...ex, lineItems: ex.lineItems.map((l, i) => ({ ...l, ...PAPPRET[slug][i] })) } : ex);
+
 async function runPipeline(extracted, customer) {
   const { route } = routeExtraction(extracted);
 
@@ -310,7 +320,7 @@ async function runPipeline(extracted, customer) {
   if (route !== 'unsupported') {
     categorized = await categorize({
       supplier:    extracted.supplier ?? '',
-      description: (extracted.lineItems ?? []).map(l => l.description).join(', '),
+      description: extracted.description ?? (extracted.lineItems ?? []).map((l) => l.description).join(', '),
       amount:      extracted.amount ?? 0,
     });
   }
@@ -346,7 +356,10 @@ async function runPipeline(extracted, customer) {
           saasIncludedFeatures: extracted.saasIncludedFeatures ?? null,
           description: extracted.description ?? null,
           lineItems: extracted.lineItems ?? null,
-          likeForLikeTarget: null,
+          // Samma anrop som api/test-invoice.mjs. Här stod null, ett läge produktionen aldrig är i (12 aug-läxan).
+          likeForLikeTarget: categorized.category === 'saas-productivity'
+            ? computeLikeForLikeSaasTarget(extracted.lineItems ?? [], BRANCHINDEX['saas-productivity'].licenseTierBenchmarks, extracted.annualCost)
+            : null,
         },
         categorized,
       });
@@ -392,7 +405,7 @@ if (FROM_FIXTURES) {
     const t0 = Date.now();
     let ctx;
     try {
-      ctx = await runPipeline(fx.extracted, customer);
+      ctx = await runPipeline(medPappret(fx.slug, fx.extracted), customer);
     } catch (err) {
       console.log(`  ${RED}✗ PIPELINE-FEL: ${err.message}${R}\n`);
       totalFailed++;
@@ -400,6 +413,9 @@ if (FROM_FIXTURES) {
     }
     const elapsed = Date.now() - t0;
     console.log(`  ${DIM}Route: ${ctx.route}  |  Category: ${ctx.categorized.category}  |  Switch: ${ctx.recommendation.shouldSwitch}  |  Quote: ${ctx.recommendation.requiresQuote}  (${elapsed} ms)${R}`);
+
+    // Texten kunden läser. Utan den gick det inte att avgöra om ett flaggat tal var påhittat eller avrundat (23 dec).
+    if (ctx.recommendation.reasoning) console.log(`  ${DIM}Text: «${ctx.recommendation.reasoning.replace(/\s+/g, ' ')}»${R}`);
 
     // Hoppa över universal-assertions för unsupported (annualCost-check gäller ej)
     const assertions = ctx.route === 'unsupported' ? specific : [...UNIVERSAL, ...specific];

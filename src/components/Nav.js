@@ -269,6 +269,9 @@ const Nav = ({ variant = 'public' }) => {
     }
   };
 
+  // Nollställs när rutan stängs, aldrig medan den skickar. Då syns ett svar som kom medan rutan var stängd (U3-3).
+  const stangInloggning = () => { setAuthModal(false); setAuthState((lage) => (lage === 'submitting' ? lage : 'idle')); };
+
   const handleAuthSubmit = async (e) => {
     e.preventDefault();
     const email = authForm.email.trim();
@@ -316,7 +319,7 @@ const Nav = ({ variant = 'public' }) => {
                 <Button $variant="ghost" $size="sm" onClick={logout}>Logga ut</Button>
               </AuthChip>
             ) : (
-              <Button $variant="ghost" $size="sm" onClick={() => { if (authState !== 'submitting') { setAuthForm(EMPTY_AUTH); setAuthState('idle'); } setAuthModal(true); }}>
+              <Button $variant="ghost" $size="sm" onClick={() => setAuthModal(true)}>
                 Logga in
               </Button>
             )}
@@ -330,9 +333,9 @@ const Nav = ({ variant = 'public' }) => {
       </Bar>
 
       {authModal && (
-        <Overlay onClick={(e) => { if (e.target === e.currentTarget) setAuthModal(false); }}>
+        <Overlay onClick={(e) => { if (e.target === e.currentTarget) stangInloggning(); }}>
           <Modal role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
-            <ModalClose onClick={() => setAuthModal(false)} aria-label="Stäng">✕</ModalClose>
+            <ModalClose onClick={stangInloggning} aria-label="Stäng">✕</ModalClose>
             {authState === 'sent' ? (
               <ModalSuccess>
                 <SuccessIcon>✉</SuccessIcon>
