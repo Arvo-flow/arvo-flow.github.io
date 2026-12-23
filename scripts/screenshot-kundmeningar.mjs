@@ -128,8 +128,8 @@ for (const [bredd, namn] of [[390, 'mobil'], [1600, 'desktop']]) {
   // 3–5 · sidorna
   for (const [vag, forbjudet, kravs, etikett] of [
     ['/intelligence', /8 av 14 bolag|jämförbara bolag i nätverket|mot känt avtalspris/, /Exempel ·/, '3. /intelligence'],
-    // Kopplingen är pausad: sidan säger det, och ingen sida ber kunden att koppla (23 dec 2026).
-    ['/connect', /[Kk]oppla (din|er|Fortnox|Visma)|lanseras inom kort|noterat ert intresse|60 sekunder/i, /Vi har ingen koppling till Fortnox eller Visma i dag/, '4. /connect'],
+    // Kopplingen är pausad och sidan borta: en gammal länk leder till startsidan (23 dec 2026).
+    ['/connect', /[Kk]oppla (din|er|Fortnox|Visma)|lanseras inom kort|Skicka fakturorna direkt/i, /Uppsägning och nyteckning gör ni själva, direkt med leverantörerna/, '4. /connect'],
     ['/villkor', /[Kk]oppla (Fortnox|Visma)|Integrationer/, /Testa en faktura/, '4b. /villkor'],
     ['/aktivera?savings=99999&supplier=Telia', /99\s?999|identifierade redan/, /./, '5. /aktivera'],
     // Andra blicken 2026-09-24: Nivå 1 lovade «Arvo genomför bytet (BankID)» — rälsen är mode:stub.

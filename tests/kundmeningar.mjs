@@ -96,6 +96,8 @@ describe('KM · kundmeningsregistret', () => {
       // Premiumgrinden (2026-09-24): anmälan är ett öppet formulär och slår inte på någon bevakning.
       'Arvo börjar bevaka er imorgon bitti.', 'Arvo börjar bevaka er inom 24 timmar.', 'Arvo startar bevakningen inom 24h',
       'Bevakningen börjar inom 24 timmar', 'Arvo aktiverar er bevakning inom 24h',
+      // Kopplingen är pausad (2026-12-23): sju ytor bad kunden att koppla ett system vi inte läser.
+      'Koppla Fortnox / Visma så jämför vi hela er leverantörsreskontra.', 'Koppla er Fortnox för en komplett analys.',
       // Registergranskningen (2026-09-24): motdrag Arvo aldrig köat, en bok vakten inte ser, «identifierat».
       'Se Arvos förberedda motdrag', 'Köade ett motdrag inför en trolig höjning', 'Vi köar motdraget och agerar i fönstret.',
       'Maktkalendern · motdraget ligger klart', 'Motdraget ligger färdigt.', 'med motdraget förberett',

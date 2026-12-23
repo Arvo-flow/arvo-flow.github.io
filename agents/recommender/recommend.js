@@ -359,7 +359,6 @@ export function formatPrompt({ customer, invoice, categorized, benchmark, elCont
             }
           }
         }
-        lines.push(`    → Arvo saknar Atlassian-återförsäljaravtal — rekommendera advisory med uppmaning att koppla Fortnox/Visma`);
       }
 
       // E3/E5 → Business Premium-nedförsäljningen är INTE en AI-uppmaning längre (AI får aldrig
@@ -1403,7 +1402,7 @@ export function analyzeClickRates(lineItems, supplierName, invoiceData = null) {
     if (leaseBits.length) parts.push(leaseBits.join(' '));
   }
 
-  parts.push(`Klickpriset är ett kontraktspris och gäller oberoende av volym. Koppla Fortnox/Visma eller ladda upp fler månaders fakturor för att beräkna er exakta besparing per år.`);
+  parts.push(`Klickpriset är ett kontraktspris och gäller oberoende av volym.`);
 
   // Besparingsband per år, deterministiskt ur fakturans egna rader:
   // rad-besparing = radbelopp × (rate − mål) / rate, mål = bandtopp (low-änden) resp. bandbotten (high-änden).
