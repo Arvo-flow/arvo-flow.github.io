@@ -53,6 +53,12 @@ const Right = styled.div`
   display: flex;
   align-items: center;
   gap: 10px;
+  /* Knappen klipptes i kanten på varje sida i mobilen. scripts/screenshot-kundmeningar.mjs mäter 320–430 px. */
+  @media (max-width: 480px) {
+    gap: 2px;
+    flex-shrink: 0;
+    button, a { padding-left: 10px; padding-right: 10px; }
+  }
 `;
 
 const FoundingBtn = styled.span`
@@ -215,6 +221,7 @@ const AuthAvatar = styled.span`
   justify-content: center;
   flex-shrink: 0;
   letter-spacing: 0;
+  @media (max-width: 380px) { display: none; }
 `;
 
 const MagicToast = styled.div`
@@ -302,13 +309,6 @@ const Nav = ({ variant = 'public' }) => {
               <Item to="/#faq" $active={false} onClick={(e) => scrollTo(e, 'faq')}>FAQ</Item>
             </Links>
           )}
-          {variant === 'app' && (
-            <Links>
-              <Item to="/insights" $active={pathname === '/insights'}>Insikter</Item>
-              <Item to="/insights" $active={false}>Historik</Item>
-              <Item to="/insights" $active={false}>Inställningar</Item>
-            </Links>
-          )}
           <Right>
             {authEmail ? (
               <AuthChip>
@@ -322,7 +322,7 @@ const Nav = ({ variant = 'public' }) => {
             )}
             {variant === 'public' && (
               <Button as={Link} to="/testa-faktura" $variant="gradient" $size="sm">
-                <CtaText><span className="full">Se mina besparingar →</span><span className="short">Se besparingar →</span></CtaText>
+                <CtaText><span className="full">Se mina besparingar →</span><span className="short">Testa →</span></CtaText>
               </Button>
             )}
           </Right>

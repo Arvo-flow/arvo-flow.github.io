@@ -2178,10 +2178,6 @@ export const TierOptAccordion = styled.div`
     font-feature-settings: "tnum";
     letter-spacing: -0.015em;
   }
-  .acc-cta {
-    margin-top: 18px;
-    text-align: center;
-  }
 `;
 
 // P2.1 — Beräkningskedja

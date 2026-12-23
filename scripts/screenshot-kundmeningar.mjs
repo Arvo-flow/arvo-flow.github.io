@@ -6,7 +6,7 @@
 //   1. bytesmodalen: inget låtsas-BankID, inget «aktiverat»; ber om ett förberett byte; mottagen-läget
 //   2. valutan: en USD-faktura redovisar omräkningen
 //   3. /intelligence: citaten märkta Exempel, ingen nätverksmening
-//   4. /connect: inget raderingslöfte
+//   4. /connect och /villkor: ingen koppling lovas
 //   5. /aktivera?savings=: talet ur URL:en visas inte
 //   6. mejlen: bytesbekräftelsen, offertsvaret, månadsbriefen — renderade och fotograferade
 import { chromium } from 'playwright';
@@ -23,7 +23,7 @@ const { buildCustomerEmail: offert } = await import('../api/quote-request.mjs');
 const { buildHookEmail: brief } = await import('../api/cron/generate-briefings.mjs');
 
 const ROT = new URL('..', import.meta.url).pathname;
-const BUILD = join(ROT, 'build');
+const BUILD = join(process.env.SONDENS_ROT ?? ROT, 'build');   // motprovet kör ett annat bygge
 const UT = join(ROT, 'results/screenshots/kundmeningar');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.map': 'application/json' };
@@ -128,7 +128,9 @@ for (const [bredd, namn] of [[390, 'mobil'], [1600, 'desktop']]) {
   // 3–5 · sidorna
   for (const [vag, forbjudet, kravs, etikett] of [
     ['/intelligence', /8 av 14 bolag|jämförbara bolag i nätverket|mot känt avtalspris/, /Exempel ·/, '3. /intelligence'],
-    ['/connect', /raderar Fortnox-kopplingen|redan optimerat/, /Kopplingen tar du bort när du vill/, '4. /connect'],
+    // Kopplingen är pausad: sidan säger det, och ingen sida ber kunden att koppla (23 dec 2026).
+    ['/connect', /[Kk]oppla (din|er|Fortnox|Visma)|lanseras inom kort|noterat ert intresse|60 sekunder/i, /Vi har ingen koppling till Fortnox eller Visma i dag/, '4. /connect'],
+    ['/villkor', /[Kk]oppla (Fortnox|Visma)|Integrationer/, /Testa en faktura/, '4b. /villkor'],
     ['/aktivera?savings=99999&supplier=Telia', /99\s?999|identifierade redan/, /./, '5. /aktivera'],
     // Andra blicken 2026-09-24: Nivå 1 lovade «Arvo genomför bytet (BankID)» — rälsen är mode:stub.
     ['/bias', /genomför bytet|BankID|förbereder bytet/, /Arvo tar fram underlaget, ni byter själva/, '7. /bias'],
@@ -208,5 +210,17 @@ for (const [n, html] of Object.entries(mejl)) {
 }
 if (!mejl.bekraftelse.includes(ANSVARSGRANS.inteOmbud) || !mejl.bekraftelse.includes(ANSVARSGRANS.niAgerar)) fel('6. bekräftelsen bär inte ansvarsgränsen');
 if (!/tre månader efter att det nya avtalet aktiverats/.test(mejl.bekraftelse)) fel('6. bekräftelsens arvode följer inte villkoren §3.2');
+
+// 12 · menyn: inget klipps i kanten. Sidan döljer överskottet, så `scrollWidth` säger inget; elementens högerkant mäts.
+for (const [bredd, inloggad] of [320, 360, 390, 430, 1600].flatMap((b) => [[b, false], [b, true]])) {
+  const p = await sida(bredd);
+  if (inloggad) await p.addInitScript(() => { localStorage.setItem('arvo_user_email', 'anna@exempel.se'); });
+  await p.goto(`${bas}/villkor`, { waitUntil: 'networkidle' });
+  const kant = await p.evaluate(() => Math.max(...[...document.querySelectorAll('header a, header button, nav a, nav button')]
+    .filter((e) => e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().top < 80).map((e) => e.getBoundingClientRect().right)));
+  if (inloggad && !/Logga ut/.test(await p.evaluate(() => document.querySelector('header').innerText))) fel(`12. premissen: menyn är inte inloggad`);
+  if (!(kant > bredd / 2 && kant <= bredd)) fel(`12. menyn ${bredd} px${inloggad ? ' inloggad' : ''}: slutar på ${kant.toFixed(0)}`); else ok(`12. menyn ${bredd} px${inloggad ? ' inloggad' : ''}: slutar på ${kant.toFixed(0)}`);
+  await p.close();
+}
 
 await browser.close(); server.close();

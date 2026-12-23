@@ -76,6 +76,17 @@ describe('YI · ytinventeringen', () => {
     assert.deepEqual(Object.keys(SIDYTOR).filter((p) => !(p in sidor)), [], 'klassad sida som inte är routad');
   });
 
+  test('YI-12 · varje intern länk leder till en sida som finns', () => {
+    // «Koppla Fortnox» ledde till en koppling som är pausad, och menyn till en sida som avroutades i juni. Reservrutten
+    // skickar en död länk till startsidan, så felet syns varken som krasch eller som tom sida.
+    const rutter = [...las('src/ArvoFlow.js').matchAll(/<Route path="([^"*]+)"/g)].map((m) => m[1]);
+    const lankar = [...new Set(Object.values(sidor).filter(Boolean)), ...filerUnder('src/components'), ...filerUnder('src/lib')]
+      .flatMap((f) => [...utanKommentarer(las(f)).matchAll(/\b(?:to|href)=(?:"|\{["'`])(\/[^"'`]*)/g)].map((m) => [f, m[1].split(/[?#$]/)[0] || '/']));
+    assert.ok(lankar.length >= 25, `hittade bara ${lankar.length} länkar`);
+    // /api/ är serverns adresser (inkorgens samtycke); de prövas av YI-09.
+    assert.deepEqual(lankar.filter(([, l]) => !l.startsWith('/api/') && !rutter.includes(l)), []);
+  });
+
   test('YI-03 · varje yta har en giltig klass och sitt skäl skrivet', () => {
     for (const [namn, y] of [...Object.entries(MEJLYTOR), ...Object.entries(SIDYTOR)]) {
       assert.ok(KLASSER.includes(y.klass), `${namn}: okänd klass ${y.klass}`);
