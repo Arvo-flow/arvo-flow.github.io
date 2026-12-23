@@ -8,7 +8,7 @@ import { kundensMotivering, ANSVARSGRANS, LOFTEN, PRISBESKED } from '../lib/kund
 import { Resend } from 'resend';
 import { getDb } from '../lib/db.js';
 import { diagnosEtikett } from '../lib/lagesregister.js';
-import { kravSkickat, skicka } from '../lib/utskick.js';
+import { skicka } from '../lib/utskick.js';
 
 export const config = { maxDuration: 15 };
 
@@ -299,24 +299,9 @@ export default async function handler(req, res) {
     }
   }
 
-  // ── Customer email ────────────────────────────────────────────────────────
-  const html    = isColdSignup
-    ? buildWelcomeHtml(email, companyName)
-    : buildBriefingHtml({ supplier: companyName, annualCost, suggestedAnnualCost, netSaving, arvoFee, reasoning, diagScore, diagLabel, diagInsight });
-
-  const subject = isColdSignup
-    ? 'Vi har tagit emot er anmälan till Arvo Intelligence'
-    : `Arvo Intelligence · ${companyName ?? 'Er leverantörsanalys'}`;
-
-  try {
-    kravSkickat(await resend.emails.send({ from: FROM, to: email, subject, html }));
-  } catch (err) {
-    console.error('[activate-intelligence] Resend failed:', err.message);
-    return send(res, 500, { error: 'Kunde inte skicka bekräftelse — försök igen.' });
-  }
-
   // ── Internal alert ────────────────────────────────────────────────────────
-  await skicka(resend, {
+  // Larmet går först: utan det hör ingen av sig, och då får kunden inget mejl som säger att någon gör det (U1-9).
+  const larm = await skicka(resend, {
     from:    FROM,
     to:      INTERNAL,
     subject: `[Intelligence] ${isColdSignup ? 'Ny prenumerant' : 'Ny aktivering'}: ${email}${companyName ? ` — ${companyName}` : ''}${netSaving ? ` +${fmt(netSaving)} kr netto ${PRISBESKED.nettoPeriod}` : ''}`,
@@ -331,6 +316,19 @@ export default async function handler(req, res) {
         <b>ID:</b> ${activationId ?? '–'}
       </p>`,
   }, 'internt larm om anmälan');
+  if (!larm) return send(res, 502, { error: 'Vi kunde inte ta emot anmälan just nu — försök igen om en stund.' });
 
-  send(res, 200, { ok: true, id: activationId });
+  // ── Customer email ────────────────────────────────────────────────────────
+  const html    = isColdSignup
+    ? buildWelcomeHtml(email, companyName)
+    : buildBriefingHtml({ supplier: companyName, annualCost, suggestedAnnualCost, netSaving, arvoFee, reasoning, diagScore, diagLabel, diagInsight });
+
+  const subject = isColdSignup
+    ? 'Vi har tagit emot er anmälan till Arvo Intelligence'
+    : `Arvo Intelligence · ${companyName ?? 'Er leverantörsanalys'}`;
+
+  // Anmälan har nått oss. Faller kundens mejl är det bara det som saknas, och svaret säger det.
+  const kvitto = await skicka(resend, { from: FROM, to: email, subject, html }, 'kundens mejl om anmälan');
+
+  send(res, 200, { ok: true, id: activationId, bekraftelseSkickad: kvitto });
 }

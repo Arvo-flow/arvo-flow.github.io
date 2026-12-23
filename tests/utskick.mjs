@@ -36,13 +36,18 @@ describe('UT · utskicken', () => {
 
   test('UT-02 · varje utskick i api/, lib/ och agents/ läser svaret', () => {
     const rena = Object.fromEntries(['api', 'lib', 'agents'].flatMap(filer).map((p) => [p, utanKommentarer(las(p))]));
-    const raa = (kod) => [...kod.matchAll(/emails\.send\(/g)].filter((m) => !/kravSkickat\(await (resend|new Resend\([^)]*\))\.$/.test(kod.slice(0, m.index))).length;
+    const raa = (kod) => [...kod.matchAll(/(emails|batch)\.(send|create)\(|fetch\w*\([^)]*api\.resend\.com\/(emails|batch)['"`]/g)].filter((m) => !/kravSkickat\(await (resend|new Resend\([^)]*\))\.$/.test(kod.slice(0, m.index))).length;
     assert.deepEqual(Object.entries(rena).filter(([, k]) => raa(k) > 0).map(([p, k]) => `${p}: ${raa(k)}`), []);
     // Motprov: mönstret hittar formen som stod i koden förut, och det finns utskick att pröva.
-    assert.equal(raa("await resend.emails.send({ to })"), 1);
+    for (const form of ['await resend.emails.send({ to })', 'await resend.batch.send([m])', 'await resend.emails.create({ to })', "await fetch('https://api.resend.com/emails', { method: 'POST' })"]) assert.equal(raa(form), 1, form);
     assert.equal(raa("kravSkickat(await resend.emails.send({ to }))"), 0);
-    const antal = Object.values(rena).reduce((n, k) => n + (k.match(/emails\.send\(|\bskicka\((resend|new Resend)/g) ?? []).length, 0);
-    assert.equal(antal, 27, `${antal} utskick hittades`);
+    const { 'lib/utskick.js': _, ...anropare } = rena;
+    const antal = Object.values(anropare).reduce((n, k) => n + (k.match(/emails\.send\(|\bskicka\((resend|new Resend)/g) ?? []).length, 0);
+    assert.equal(antal, 25, `${antal} utskick hittades`);
+    // Ett `skicka()` vars svar kastas loggar felet men låter koden gå vidare som om mejlet gått. De här sex är kända och
+    // loggade i arbetsordern (intagets tre är U1-6). En sjunde fäller testet.
+    const kastade = Object.fromEntries(Object.entries(anropare).map(([p, k]) => [p, (k.match(/^\s*await skicka\(/gm) ?? []).length]).filter(([, n]) => n > 0));
+    assert.deepEqual(kastade, { 'api/auth/outlook-callback.mjs': 1, 'api/briefing.mjs': 1, 'api/generate-prospect.mjs': 1, 'api/inbound-email.mjs': 3 });
   });
 
   const r = spawnSync(process.execPath, ['--import', './tests/fakturakedjan/register.mjs', 'tests/utskick/kor.mjs'], { cwd: ROT, encoding: 'utf8' });
@@ -62,17 +67,28 @@ describe('UT · utskicken', () => {
   });
 
   test('UT-04 · kunden får veta när mejlet inte gick iväg', () => {
-    for (const namn of ['inloggning', 'offert', 'anmalan', 'analys']) {
+    for (const namn of ['inloggning', 'offert', 'anmalan', 'analys', 'bestallning']) {
       assert.equal(ut[namn].ja.status, 200, `motprov ${namn}`);
       assert.ok(ut[namn].ja.till.includes(KUND), `motprov ${namn}: inget mejl till kunden`);
       assert.ok(ut[namn].nej.status >= 500, `${namn} svarade ${ut[namn].nej.status} fast mejlet avvisades`);
     }
-    // Raden tas bort, annars svarar femminutersspärren «ok» på nästa försök utan att skicka något.
-    assert.equal(ut.inloggning.nej.skrivet.filter((t) => /^DELETE FROM magic_tokens WHERE token = \$$/.test(t)).length, 1);
-    assert.deepEqual(ut.inloggning.ja.skrivet, []);
-    // Offerten: når larmet inte oss får kunden inget mejl som säger att processen är igång.
-    assert.ok(!ut.offert.nej.till.includes(KUND), 'kunden fick ett löfte trots att larmet till oss inte gick');
-    assert.deepEqual([ut.offert['nej till kunden'].status, ut.offert['nej till kunden'].kropp.bekraftelseSkickad, ut.offert.ja.kropp.bekraftelseSkickad], [200, false, true]);
+    // Offerten, beställningen och anmälan lovar att någon hör av sig. När larmet inte når oss får kunden inget sådant mejl,
+    // och när bara kundens mejl faller har begäran ändå kommit fram: larmet gick, och svaret säger vad som saknas.
+    for (const namn of ['offert', 'bestallning', 'anmalan']) {
+      assert.ok(!ut[namn].nej.till.includes(KUND), `${namn}: kunden fick ett löfte trots att larmet till oss inte gick`);
+      const utan = ut[namn]['nej till kunden'];
+      assert.deepEqual([utan.status, utan.kropp.bekraftelseSkickad, ut[namn].ja.kropp.bekraftelseSkickad], [200, false, true], namn);
+      assert.notEqual(utan.till[0], KUND, `${namn}: larmet till oss går först`);
+    }
+  });
+
+  test('UT-06 · inloggningen: spärren räknar bara länkar den själv skickat, och ett fel svarar aldrig «på väg»', () => {
+    const { efterSvarsmejl, efterNej, databasfel, utanDatabas } = ut.foljd;
+    // Länken i svarsmejlet på en faktura är ingen inloggningslänk. Motprov: den andra begäran stoppas av spärren.
+    assert.deepEqual(efterSvarsmejl.map((f) => [f.status, f.mejl]), [[200, 1], [200, 0]]);
+    // Efter ett nej skickar nästa försök. Länken finns kvar, för mejlet kan ha kommit fram fast svaret tappades.
+    assert.deepEqual(efterNej.map((f) => [f.status, f.mejl, f.lankenFinns]), [[502, 1, true], [200, 1, true]]);
+    assert.deepEqual([...databasfel, ...utanDatabas].map((f) => [f.status, f.mejl]), [[502, 0], [502, 0]]);
   });
 
   test('UT-05 · formulären läser svaret innan de säger «skickat»', () => {
@@ -86,5 +102,14 @@ describe('UT · utskicken', () => {
     assert.match(faktura, /if \(!r\.ok\) throw new Error\(`quote-request/);
     assert.match(faktura, /setQuoteState\(\(await r\.json\(\)\)\.bekraftelseSkickad \? 'sent' : 'mottagen'\)/);
     assert.equal((faktura.match(/setQuoteState\('sent'\)/g) ?? []).length, 0, '«skickad» sätts utan att svaret lästs');
+    assert.match(faktura, /quoteState === 'sent' \? 'Tack! Bekräftelse är skickad till din e-post\.' : 'Tack! Vi har tagit emot förfrågan, men bekräftelsen gick inte/);
+    assert.match(konto, /\{fel && /);
+    // Beställningen: beskedet kommer ur beställningens svar, aldrig ur analysmejlets, och ett fel går att försöka igen.
+    assert.match(faktura, /setModalEmailState\(await sendConfirmationMail\(email\) \? 'sent' : 'mottagen'\)/);
+    assert.match(faktura, /return \(await res\.json\(\)\)\.bekraftelseSkickad === true/);
+    for (const lage of ['downloadEmailState', 'modalEmailState']) assert.match(faktura, new RegExp(`\\['idle', 'error'\\]\\.includes\\(${lage}\\)`), lage);
+    assert.match(faktura, /setActivationStatus\(\(await res\.json\(\)\)\.bekraftelseSkickad \? 'sent' : 'mottagen'\)/);
+    assert.match(faktura, /catch \{\s*setGateFel\(true\);/);
+    assert.doesNotMatch(faktura, /Bekräftelse till:/, 'adressfältet byts mot en text medan kunden skriver (U1-3)');
   });
 });

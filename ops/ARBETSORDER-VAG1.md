@@ -710,17 +710,36 @@ Var och en byggs i en egen PR, med egen granskning.
   · [KUND] inloggningslänken svarade «på väg», och spärren på fem minuter svarade «ok» på nästa försök utan att skicka;
   · [KUND] offertformuläret visade «Tack! Bekräftelse är skickad» innan servern svarat, också när den svarade nej;
   · [KUND] analysmejlet och anmälan svarade 200.
-  Nu går alla 27 utskick i `api/`, `lib/` och `agents/` genom `lib/utskick.js`, och bara ett svar med mejl-id räknas som
+  Nu går alla 25 utskick i `api/`, `lib/` och `agents/` genom `lib/utskick.js` (17 av dem läste inte svaret på main; talen
+  27 och tolv i den första versionen var fel, U1-10), och bara ett svar med mejl-id räknas som
   skickat (UT-01…05, sonden `scripts/screenshot-utskick.mjs` med mains bygge som motprov: 12 röda).
   *Uttalad blindfläck:* id:t betyder att Resend tagit emot mejlet, inte att det kom fram. En studs syns inte här. Larmet om en
   offertförfrågan går i dag till en adress som studsar (grundarens åtgärd 1), så kunden får «Tack!» fast ingen läser larmet.
   *Loggat utanför PR:en:*
   · [VAKT] `api/cron/run-price-alerts.mjs` markerar en körning som behandlad också när alla mejl föll. Antalet skrivs rätt (0),
     vägen anropas inte av något schema i dag, och den väg som körs (`scripts/notify-price-changes.mjs`) läser felet.
-  · [VAKT] `api/activate-intelligence.mjs` svarar 200 när det interna larmet föll. Anmälan ligger i databasen.
   · [KUND] förexisterande, litet: Connect-sidans väntelista läser inte svaret. Sidan avroutas i löftessaneringens del 2.
   · [KUND] förexisterande: offertformuläret lovar offerter «inom 1–2 arbetsdagar» och en manuell genomgång. Löftessaneringens
     del 2.
+  *Andra blicken (`ops/GRANSKNING-utskick-forsta.md`): BLOCKERAR. Lagat i samma PR 23 dec:*
+  · U1-1 och U1-3, «Beställ underlaget»: beskedet kommer ur beställningens svar, aldrig ur analysmejlets, så ett klick är
+    en beställning. Adressfältet är alltid ett fält. Förut byttes det mot en text efter första tecknet, och adressen blev «k».
+  · U1-2: nedladdningen går att försöka igen efter ett fel. · U1-4: e-postgrinden säger att mejlet inte gick, och analysen
+    går att läsa ändå.
+  · U1-7 och U1-8, inloggningen: spärren räknar bara länkar den själv skickat, och en länk vars mejl kan ha kommit fram tas
+    inte bort (UT-06). · U1-9: anmälan larmar oss först, som offerten, och faller larmet får kunden inget löfte.
+  · U1-11: UT-02 ser också `batch.send`, `emails.create` och direkta anrop, och räknar de sex svar som kastas.
+  U1-3, U1-4 och U1-7 fanns före PR:en. De lagades här för att de står i samma formulär och samma spärr, och felläget från
+  U1-1 hade annars ingen väg ut: adressen gick inte att rätta.
+  · Hittat i skärmbilden: **varje grön knapp på sajten blev tom under pekaren.** Hover-lagret i `src/components/Button.js`
+    låg ovanpå texten, sedan den visuella identiteten byttes. Pixlar i knappens mitt: 365 i vila och 0 under pekaren på main.
+    Två rader CSS, egen commit (KN-01 och sonden).
+  *Loggat, egna PR:er:*
+  · [KUND] U1-5: en avvisad månadsbrief skickas aldrig om, eftersom raden i `briefing_reports` skrivs före mejlet. Och
+    `api/briefing.mjs` säger «Beställt» också när larmet till oss föll. Båda hör till briefens egen PR. Ingen får briefen i dag.
+  · [KUND] U1-6: ett avvisat svarsmejl eller bulkkvitto i intaget räknas som besvarat. Vägvalet är öppet: en omleverans kör om
+    analysen, och en adress som alltid avvisas får inte ge en evig slinga.
+  · [KUND] liten: två samtidiga inloggningsförsök när Resend säger nej ger ett 502 och ett 200 på ett mejlförsök.
 - **PR A är mergad:** PR #95, merge-commit bb636c51 (22 dec), efter fem granskningsvarv. Femte blicken loggade tre [VAKT]
   (`ops/GRANSKNING-fortnoxpriser-femte.md`): F5-1 (inget test går från lagrad kreditnota via `watchedCard` till `rumLage`),
   F5-2 (en ny avisering utan årtal blir grön efter årsskiftet) och F5-3 (rubriken i `lugn_omatt` låses bara av sonden).

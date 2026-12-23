@@ -39,6 +39,7 @@ const FALL = {
   inloggning: ['api/auth/request-magic-link.mjs', { method: 'POST', headers: {}, body: { email: 'kund@example.se', dest: 'portfolio' } }],
   offert: ['api/quote-request.mjs', { method: 'POST', headers: {}, body: { contactEmail: 'kund@example.se', mandateAccepted: true, extractedData: { supplier: 'Ricoh', annualCost: 48000 } } }],
   anmalan: ['api/activate-intelligence.mjs', { method: 'POST', headers: {}, body: { email: 'kund@example.se', companyName: 'Exempel AB' } }],
+  bestallning: ['api/send-confirmation.mjs', { method: 'POST', headers: {}, body: { email: 'kund@example.se', result: ANALYS } }],
   analys: ['api/send-analysis.mjs', { method: 'POST', headers: {}, body: { email: 'kund@example.se', result: ANALYS } }],
 };
 /** Vilka utskick Resend säger nej till: inget, alla, eller bara de till kunden. */
@@ -58,4 +59,35 @@ for (const [namn, [fil, req]] of Object.entries(FALL)) {
       skrivet: globalThis.__SQL.map((s) => s.text.replace(/\s+/g, ' ').trim()).filter((t) => /^(UPDATE|DELETE)/i.test(t)) };
   }
 }
+
+// Inloggningen i följd mot en liten länktabell: spärren ska räkna inloggningens egna, skickade länkar och inget annat.
+const { default: logga } = await imp('api/auth/request-magic-link.mjs');
+const LANKAR = { lankar: [], db: 'ok' };
+globalThis.__SVARA = (text, v) => {
+  if (/INSERT INTO magic_tokens/.test(text)) {
+    if (LANKAR.db === 'fel') throw new Error('databasen svarar inte');
+    LANKAR.lankar.push({ token: v[0], email: v[1], note: v[2] }); return [];
+  }
+  if (/^\s*SELECT id FROM magic_tokens/.test(text)) return LANKAR.lankar.filter((l) => l.email === v[0] && (!/note = \$/.test(text) || l.note === v[1]));
+  if (/^\s*UPDATE magic_tokens SET note/.test(text)) for (const l of LANKAR.lankar) if (l.token === v[1]) l.note = v[0];
+  if (/^\s*DELETE FROM magic_tokens/.test(text)) LANKAR.lankar = LANKAR.lankar.filter((l) => l.token !== v[0]);
+  return [];
+};
+const forsok = async (svar) => {
+  globalThis.__MEJL = []; globalThis.__MEJLSVAR = SVAR[svar];
+  let status = 200; const res = { setHeader() {}, set statusCode(x) { status = x; }, get statusCode() { return status; }, end() {} };
+  await logga(structuredClone(FALL.inloggning[1]), res);
+  const lank = /magic=([0-9a-f]{64})/.exec(globalThis.__MEJL[0]?.html ?? '')?.[1];
+  return { status, mejl: globalThis.__MEJL.length, lankenFinns: LANKAR.lankar.some((l) => l.token === lank) };
+};
+ut.foljd = {};
+LANKAR.lankar = [{ token: 'x', email: 'kund@example.se', note: 'inbound-email-reply' }];
+ut.foljd.efterSvarsmejl = [await forsok('ja'), await forsok('ja')];
+LANKAR.lankar = [];
+ut.foljd.efterNej = [await forsok('nej'), await forsok('ja')];
+LANKAR.lankar = []; LANKAR.db = 'fel';
+ut.foljd.databasfel = [await forsok('ja')];
+const url = process.env.DATABASE_URL; delete process.env.DATABASE_URL;
+ut.foljd.utanDatabas = [await forsok('ja')];
+process.env.DATABASE_URL = url;
 process.stdout.write(`UTSKICK:${JSON.stringify(ut)}\n`);

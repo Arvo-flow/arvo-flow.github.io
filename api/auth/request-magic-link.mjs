@@ -8,6 +8,7 @@ import { kravSkickat } from '../../lib/utskick.js';
 
 const FROM     = process.env.RESEND_FROM      ?? 'Arvo Flow <analys@arvoflow.se>';
 const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL ?? 'https://arvoflow.se';
+const NOTERING = 'user-self-service';
 const EJ_SKICKAD = 'Vi kunde inte skicka länken just nu. Försök igen om en stund.';
 
 function send(res, status, body) {
@@ -35,11 +36,13 @@ export default async function handler(req, res) {
   const db = getDb();
   if (!db) return send(res, 502, { error: EJ_SKICKAD });   // utan databas finns ingen länk att skicka
 
-  // Rate-limit: blocka om ett outgånget token skickades de senaste 5 min
+  // Rate-limit: blocka om en inloggningslänk skickades de senaste 5 min. Bara rader härifrån räknas: svarsmejlet, briefen
+  // och prislarmet skapar också länkar, och då svarade spärren «på väg» utan att något skickats (U1-7).
   try {
     const recent = await db`
       SELECT id FROM magic_tokens
       WHERE email = ${email}
+        AND note = ${NOTERING}
         AND created_at > NOW() - INTERVAL '5 minutes'
         AND used_at IS NULL
         AND expires_at > NOW()
@@ -60,7 +63,7 @@ export default async function handler(req, res) {
   try {
     await db`
       INSERT INTO magic_tokens (token, email, note, expires_at)
-      VALUES (${token}, ${email}, ${'user-self-service'}, ${expiresAt})
+      VALUES (${token}, ${email}, ${NOTERING}, ${expiresAt})
     `;
   } catch (err) {
     console.error('[auth/request-magic-link] DB-fel:', err.message);
@@ -98,8 +101,9 @@ export default async function handler(req, res) {
     }));
   } catch (err) {
     console.error('[auth/request-magic-link] länken skickades inte:', err.message);
-    // Raden tas bort: annars svarar spärren ovan «ok» på nästa försök inom fem minuter, utan att skicka något.
-    await db`DELETE FROM magic_tokens WHERE token = ${token}`.catch((e) => console.error('[auth/request-magic-link] raden står kvar:', e.message));
+    // Raden märks om, så att spärren ovan inte räknar den och nästa försök skickar. Den tas inte bort: tappas Resends svar
+    // på vägen kan mejlet ha kommit fram, och då ska länken i det fungera (U1-8).
+    await db`UPDATE magic_tokens SET note = ${`${NOTERING}:ej-skickad`} WHERE token = ${token}`.catch((e) => console.error('[auth/request-magic-link] raden märktes inte om:', e.message));
     return send(res, 502, { error: EJ_SKICKAD });
   }
 

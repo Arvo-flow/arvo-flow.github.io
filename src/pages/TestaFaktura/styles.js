@@ -1779,13 +1779,6 @@ export const ModalCard = styled.div`
     line-height: 1.5;
   }
 
-  p.bk-email-confirm {
-    font-size: 13px;
-    color: ${({ theme }) => theme.color.muted};
-    margin: 0 0 14px;
-    strong { color: ${({ theme }) => theme.color.ink}; font-weight: 500; }
-  }
-
   p.bk-fine-print {
     font-size: 12px;
     color: ${({ theme }) => theme.color.mutedSoft};
