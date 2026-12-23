@@ -15,9 +15,22 @@ Byggaren skriver om det här blocket vid varje kontrollpunkt (rutinen, avsnitt 5
 startar om läser blocket först.
 
 - **Läget 23 dec.** Mergade i dag: #96 (utskicken), #97 (ingen koppling lovas, menyn ryms), #98 (Skärmen, Grindens femte
-  kontroll) och #99 (formulären och E2E-larmet). Kön, en PR i taget: Spärren (den här, i andra granskningsvarvet), modellens
-  tal och text (byggd), fakturans period, Tele2 mobil och bredbandspriserna, löftessaneringen del 2, ekonomisystemens kategori,
+  kontroll) och #99 (formulären och E2E-larmet). Kön, en PR i taget: Spärren (den här, inför tredje granskningen), bredbandet och
+  modellens tal och text (tillsammans, se nedan), fakturans period, Tele2 mobil och bredbandspriserna, löftessaneringen del 2, ekonomisystemens kategori,
   avtals- och integritetstexten. Sedan CTO-beslutets punkt 2–4. Privatspåret utreds i en egen chatt (`ops/PRIVATSPARET.md`).
+- **Bredbandspriserna i boken är privatpriser (avläst 23 dec, probe-bredband-direct 51381411640).** Tele2:s katalog har två
+  värden, `REGULAR` och `STUDENT`, och privatsidan läser `REGULAR`. Priset är dessutom en kampanj: «249 kr/mån i 12 mån,
+  tidigare pris 449». Telias, Telenors, Tele2:s, Bredband2:s och Bahnhofs företagssidor visar inget fast fiberpris per
+  hastighet; Telia visar «från 745» och «från 1 195». *Beslut:* bredband räknar ingen besparing förrän vi har ett företagspris
+  per hastighet. PR:en tar modellens tal och text i samma steg, annars når modellens egna tal kunden oftare.
+- **Underlag för ett kort Fable-pass, inloggningen och rummet (Fable kunde inte anropas 23 dec, kontots krediter slut;
+  utlösare 4: PR #100 fälld två varv i rad, `ops/GRANSKNING-sparren.md` och `-andra.md`):** *Problemet:* när en kund loggar in
+  efter att ha analyserat utan inloggning ska rummet och öppna flikar säga vems analyser och vilken adress som visas. *Alternativen:*
+  A stryk räkningen och lyssnaren, en fast mening i rummet och omladdning vid byte; B räkna rader utan ägare på servern och
+  erbjud att flytta in dem med ett klick; C stryk allt och logga. *Verkställt enligt byggregeln:* A. *Skälen:* räkningen kan
+  inte veta vems analyserna är på en delad dator, och B är en ny skrivväg som en blockerande granskning inte ska lagas med.
+  C lämnar en kund som loggat in framför ett tomt rum utan förklaring. *Frågan till Fable:* är B värt en egen PR när de första
+  kunderna finns?
 - **Underlag för ett kort Fable-pass, rummets dom över omätta rader (Fable kunde inte anropas 22 dec, kontots krediter
   slut; utlösare 4: PR #95 fälld två varv i rad, `ops/GRANSKNING-fortnoxpriser-andra.md` och `-tredje.md`):**
   *Problemet:* rummet satte en samlad poäng och sa «Allt är under kontroll. Era priser står sig» över de rader det kunnat

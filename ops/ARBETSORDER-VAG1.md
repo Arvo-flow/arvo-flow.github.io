@@ -804,6 +804,21 @@ Var och en byggs i en egen PR, med egen granskning.
   · V1 och V2: sonden öppnar nu en riktig länk i en andra flik och väljer en fil i rummet, och KV-stubben döljer inte längre räknaren.
   · Loggat, [KUND] liten, förexisterande: på en delad dator tar den som laddar upp samma PDF över raden, eftersom raden är unik per
     enhet och fil och adressen skrivs över (`lib/invoice-store.js`, tre `ON CONFLICT`). Den första ägaren ser den då inte längre.
+  *Andra blicken blockerade också (`ops/GRANSKNING-sparren-andra.md`, d6f95eb2). Fem av sju fel kom ur två tillägg i lagningen
+  ovan, och tilläggen är strukna 23 dec (beslutet står i körplanen, «Nu»):*
+  · G1, G5, G6: rummet frågar åter bara efter kontot, som på main. Räkningen av datorns analyser visas inte för en inloggad. I
+    stället står en fast mening utan tal: fakturor som laddats upp utan inloggning syns inte i rummet.
+  · G2, G7: ingen flik byter identitet av sig själv. Fakturasidan tar emot en inloggning när ingen är inloggad där. Rummet laddas
+    om när någon loggar in eller ut i en annan flik, efter att filerna är skickade.
+  · G3: ett anrop som inte når fram, eller ger en felsida, förklaras på svenska.
+  · G4: taket för alla går igenom rummets uppladdning som ett tak, inte som ett serverfel (GK-13).
+  · V1–V4: globaltaket i svensk tid, två anonyma besökare med samma fil och räknarens livslängd har tester (GK-11..13).
+    KV-stubben har fått utgångstider, och sonden prövar inloggning, kontobyte och utloggning med rummet öppet.
+  · *Loggat, förexisterande, egna PR:er:*
+    1. [KUND]: globaltaket räknas före biljetten, så 200 ogiltiga anrop stänger analysen för alla till midnatt. Går först.
+    2. [KUND]: en inloggad kund har inget eget tak, varken på fakturasidan eller i rummet. Ett konto kan ta hela dygnets utrymme.
+    3. [KUND] liten: när inloggningen gått ut (90 dagar) står kundens namn kvar i rummet, och rummet är tomt utan förklaring.
+    4. [KUND] liten: vid taket för alla svarar mejlvägen inte att det gäller till i morgon. Tas med punkt 1.
   *Kvar:* V3 (formen «koppla Fortnox» stryker sanna meningar ur modellens text; den vägen stängs av nästa PR) och V4
   (`api/fortnox/callback.mjs` skickar fel till `/connect`; ingen sida länkar dit).
 

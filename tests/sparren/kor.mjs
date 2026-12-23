@@ -1,4 +1,4 @@
-// tests/sparren/kor.mjs — barnprocessen bakom GK-07, GK-08 och GK-10..12 (tests/sparren.mjs). Hela handlern i api/test-invoice.mjs
+// tests/sparren/kor.mjs — barnprocessen bakom GK-07, GK-08 och GK-10..13 (tests/sparren.mjs). Hela handlern i api/test-invoice.mjs
 // körs med nätverket stubbat (samma laddarkrok som tests/fakturakedjan), som en besökare utan intern nyckel.
 // Utdata: en JSON-rad efter markören SPARREN:.
 import { createHash } from 'node:crypto';
@@ -8,7 +8,7 @@ import { MOTPROV } from '../fakturakedjan/fall.mjs';
 
 const ROT = new URL('../..', import.meta.url).pathname;
 Object.assign(process.env, { ANTHROPIC_API_KEY: 'stub', ARVO_BYPASS_SECRET: 'serverns-nyckel', KV_REST_API_URL: 'http://kv.invalid',
-  KV_REST_API_TOKEN: 'stub', DATABASE_URL: 'postgres://stub.invalid/db', SESSION_SECRET: 'sessionens-hemlighet' });
+  KV_REST_API_TOKEN: 'stub', DATABASE_URL: 'postgres://stub.invalid/db', SESSION_SECRET: 'sessionens-hemlighet', ANALYSIS_DAILY_CAP: '13' });
 for (const k of ['ARVO_HMAC_SECRET', 'VERCEL_GIT_COMMIT_SHA', 'WHITELISTED_IPS']) delete process.env[k];
 for (const niva of ['log', 'info', 'warn', 'error']) console[niva] = () => {};
 globalThis.fetch = async () => { throw new TypeError('nätet är stängt'); };
@@ -48,14 +48,27 @@ nytt(10); ut.falskSession = await anrop({ session: `${session.slice(0, -2)}xx` }
 const nyFaktura = async (extra = {}) => { for (const k of [...globalThis.__KV.keys()]) if (k.startsWith('pdf:result')) globalThis.__KV.delete(k); return anrop(extra); };
 const tio = async (tid) => { nytt(0); nu = Klocka.parse(tid); const s = []; for (let i = 0; i < 10; i++) s.push((await nyFaktura()).status); return s; };
 ut.tio = await tio('2026-12-23T15:00:00Z');
-ut.taket = await nyFaktura(); ut.taketInloggad = await nyFaktura({ session: issueSession('kund@example.se') });
+ut.taket = await nyFaktura(); nu += 3 * 3600e3; ut.sammaKvall = (await nyFaktura()).status; ut.taketInloggad = await nyFaktura({ session: issueSession('kund@example.se') });
 nu = Klocka.parse('2026-12-24T08:00:00Z'); ut.nastaMorgon = (await nyFaktura()).status;
 await tio('2026-12-23T22:50:00Z'); ut.foreMidnatt = (await nyFaktura()).status;
 nu = Klocka.parse('2026-12-23T23:05:00Z'); ut.efterMidnatt = (await nyFaktura()).status;
+// Taket för alla (GK-13), genom rummets egen uppladdning. Fakturan går genom den riktiga handlern också där.
+const { default: rummet } = await import(`${ROT}api/kontor-ingest.mjs`);
+globalThis.fetch = async (_url, { body }) => { let kod = 200, kropp = null;
+  await analysera({ method: 'POST', headers: { 'x-forwarded-for': '203.0.113.7' }, socket: {}, body: JSON.parse(body) },
+    { headersSent: false, setHeader() {}, set statusCode(k) { kod = k; }, get statusCode() { return kod; }, end(s) { kropp = JSON.parse(s); } });
+  return { status: kod, json: async () => kropp }; };
+const tillRummet = async () => { let kropp = null; const res = { setHeader() {}, end(s) { kropp = JSON.parse(s); } };
+  await rummet({ method: 'POST', body: { pdfBase64: pdf, session, fingerprint: 'a'.repeat(32) } }, res); return { status: res.statusCode, ok: kropp.ok, fel: kropp.error ?? null }; };
+nytt(0); nu = Klocka.parse('2026-12-23T22:50:00Z'); ut.rummetFore = await tillRummet();
+for (let i = 1; i < 13; i++) await nyFaktura({ session });
+ut.rummetVidTaket = await tillRummet();
+nu = Klocka.parse('2026-12-23T23:05:00Z'); ut.rummetEfterMidnatt = await tillRummet();
 nu = null;
 
 // Samma faktura, två besökare (GK-12): bindningen slutar om fyra månader, så avtalsklockan säger om vi kan mejla.
 fall.extraktion.service_period_end = new Klocka(Klocka.now() + 120 * 864e5).toISOString().slice(0, 10);
 fall.extraktion.uppsagningstid_varde = 1; fall.extraktion.uppsagningstid_enhet = 'manader';
 nytt(0); ut.klockaAnonym = await anrop({}); ut.klockaInloggad = await anrop({ session }); ut.klockaAnonymIgen = await anrop({});
+ut.klockaGrannen = await anrop({ fingerprint: 'b'.repeat(32) });
 process.stdout.write(`SPARREN:${JSON.stringify(ut)}\n`);

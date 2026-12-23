@@ -45,6 +45,8 @@ function truncateReasoning(text, maxSentences = 2) {
   return sentences.slice(0, maxSentences).join(' ').trim();
 }
 
+// Webbläsarens egna fel är på engelska («Failed to fetch») och säger inget till kunden.
+const natfel = () => { throw new Error('Vi nådde inte servern. Kontrollera nätet och försök igen.'); };
 // Talet kommer från servern, aldrig härifrån; saknas det nämns inget tal.
 const takBesked = (data) => (data?.takPerDygn
   ? `Taket på ${data.takPerDygn} analyser per dygn är nått här på sidan. Försök igen i morgon. ${LOFTEN_TEXT.vidarebefordran}`
@@ -359,7 +361,7 @@ function ContractWatchCard({ analysisId, supplier, email: initEmail, onSaved }) 
 const TestaFaktura = () => {
   const fileInputRef = useRef(null);
   const resultRef    = useRef(null);
-  const { sessionToken } = useAuth();
+  const { sessionToken, hamtaInloggning } = useAuth();
   const [file, setFile] = useState(null);
   const [industry, setIndustry] = useState('konsult');
   const [employees, setEmployees] = useState(5);
@@ -548,8 +550,8 @@ const TestaFaktura = () => {
             session: sessionToken || undefined,
             bypass,
           }),
-        });
-        const data = await res.json();
+        }).catch(natfel);
+        const data = await res.json().catch(() => ({}));   // en felsida är inte JSON
 
         if (data.route) {
           done++;
@@ -582,8 +584,16 @@ const TestaFaktura = () => {
     setBatchLoading(false);
   };
 
-  // Den som loggar in i en annan flik kommer tillbaka till en öppen ruta med fakturan vald.
-  React.useEffect(() => { if (sessionToken) setGateOpen(false); }, [sessionToken]);
+  // Den som loggar in i en annan flik kommer tillbaka till en öppen ruta med fakturan vald. Är någon redan inloggad här byts
+  // ingen identitet.
+  React.useEffect(() => {
+    if (sessionToken) { setGateOpen(false); return undefined; }
+    hamtaInloggning();
+    window.addEventListener('storage', hamtaInloggning);
+    return () => window.removeEventListener('storage', hamtaInloggning);
+  }, [sessionToken, hamtaInloggning]);
+  /** Svaret kan komma efter en inloggning i en annan flik. Då finns ingen spärr att visa. */
+  const oppnaSparren = () => { try { if (localStorage.getItem('arvo_session')) return; } catch {} setGateOpen(true); };
 
   const runAnalysis = async () => {
     if (!file) { setError('Välj en PDF-faktura först.'); return; }
@@ -651,7 +661,7 @@ const TestaFaktura = () => {
           // Adressen bevisas av den signerade sessionen — servern tar aldrig en uppgiven adress.
           session: sessionToken || undefined,
         }),
-      });
+      }).catch(natfel);
 
       clearTimeout(t1);
       clearTimeout(t2);
@@ -663,14 +673,7 @@ const TestaFaktura = () => {
         setPhase('done');
         setResult(data);
         setGateReason('saving_limit');
-        setGateOpen(true);
-        return;
-      }
-
-      // E-postgate aktiverad av servern (legacy fingerprint-gate)
-      if (data.gate) {
-        setPhase(null);
-        setGateOpen(true);
+        oppnaSparren();
         return;
       }
 
@@ -709,7 +712,7 @@ const TestaFaktura = () => {
           const stillUnlocked = !!sessionToken || !!(sessionStorage.getItem('arvo_bypass') ?? localStorage.getItem('arvo_bypass') ?? localStorage.getItem('arvo_gate_passed'));
           if (!stillUnlocked) {
             setGateReason('saving');
-            setGateOpen(true);
+            oppnaSparren();
           }
         }
       }

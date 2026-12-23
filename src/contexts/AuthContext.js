@@ -60,13 +60,10 @@ export function AuthProvider({ children }) {
       });
   }, []);
 
-  // Inloggningslänken öppnas i en ny flik. Fliken där fakturan är vald ska märka det (sonden sparren).
-  useEffect(() => {
-    const las = () => {
-      try { setEmail(localStorage.getItem(STORAGE_KEY) || null); setSessionToken(localStorage.getItem(SESSION_KEY) || null); } catch {}
-    };
-    window.addEventListener('storage', las);
-    return () => window.removeEventListener('storage', las);
+  // Inloggningslänken öppnas i en ny flik. En sida som vill märka det frågar själv: fakturasidan tar emot inloggningen, rummet
+  // laddas om. Ingen annan flik byter identitet av sig själv (sonden sparren).
+  const hamtaInloggning = useCallback(() => {
+    try { setEmail(localStorage.getItem(STORAGE_KEY) || null); setSessionToken(localStorage.getItem(SESSION_KEY) || null); } catch {}
   }, []);
 
   const login = useCallback((e, session) => {
@@ -82,7 +79,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ email, sessionToken, login, logout, magicState }}>
+    <AuthContext.Provider value={{ email, sessionToken, login, logout, magicState, hamtaInloggning }}>
       {children}
     </AuthContext.Provider>
   );

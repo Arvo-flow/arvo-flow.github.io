@@ -42,7 +42,8 @@ await Promise.all(SIDOR.map(async ([namn, adr]) => {
     await p.waitForTimeout(3000);
     const falt = p.locator('input[role="combobox"], input[placeholder*="dress" i], input[aria-label*="dress" i]').first();
     if (await falt.isVisible().catch(() => false)) {
-      await falt.click().catch(() => {}); await falt.pressSequentially('Götgatan 92B', { delay: 60 }).catch(() => {}); await p.waitForTimeout(3000);
+      const nej = (vad) => (e) => ut.push(`  ${vad} gick inte: ${e.name}`);
+      await falt.click().catch(nej('klicket')); await falt.pressSequentially('Götgatan 92B', { delay: 60 }).catch(nej('adressen')); await p.waitForTimeout(3000);
       ut.push(`adressfält: ja · förslag klickat: ${await p.locator('[role="option"]').first().click({ timeout: 3000 }).then(() => 'ja', () => 'nej')}`); await p.waitForTimeout(5000);
     } else ut.push('adressfält: inget');
     const t = rent(await p.evaluate(() => document.body.innerText)); ut.push(`tecken: ${t.length}`);

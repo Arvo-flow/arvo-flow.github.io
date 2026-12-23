@@ -217,15 +217,30 @@ export default function Portfolio() {
 
   const magic = useMemo(() => new URLSearchParams(window.location.search).get('magic'), []);
   const { email: authEmail, sessionToken, logout: authLogout } = useAuth();
+  // Loggar någon in eller ut i en annan flik laddas rummet om, när det som pågår är klart. Rader, adress och kvitton hör till
+  // den som var inloggad när rummet öppnades, och ska inte stå kvar under ett nytt namn (sonden sparren).
+  const [identitetByttes, setIdentitetByttes] = useState(false);
+  useEffect(() => {
+    const byte = (e) => { if (e.key === null || e.key === 'arvo_user_email' || e.key === 'arvo_session') setIdentitetByttes(true); };
+    window.addEventListener('storage', byte);
+    return () => window.removeEventListener('storage', byte);
+  }, []);
+  useEffect(() => {
+    if (!identitetByttes || uploading || retrying || Object.values(avtalStatus).some((a) => a.phase === 'work')) return;
+    window.history.replaceState({}, '', window.location.pathname);   // en gammal inloggningslänk i adressen prövas inte igen
+    window.location.reload();
+  }, [identitetByttes, uploading, retrying, avtalStatus]);
 
   const loadOffice = useCallback(async (fp) => {
-    // Inloggad (varaktig session) → kontoret laddas e-postnycklat, på vilken enhet som helst. Enhetens nyckel följer med
-    // så att servern kan räkna analyserna som gjordes före inloggningen; de slås aldrig in i rummet (RI-01, RI-03).
-    // Anonym → enhetens nyckel ensam. Magic bryggar första inloggningen tills sessionen landat.
+    // Inloggad (varaktig session) → kontoret laddas e-postnycklat, på vilken enhet som helst,
+    // utan fingerprint (ren konfidentialitet — ingen kollideande webbläsare kan blöda in).
+    // Anonym → fingerprint som förr. Magic bryggar första inloggningen tills sessionen landat.
     const params = new URLSearchParams();
     if (sessionToken) params.set('session', sessionToken);
-    const effFp = fp || fingerprint || await getBrowserFingerprint();
-    if (effFp) params.set('fingerprint', effFp);
+    else {
+      const effFp = fp || fingerprint || await getBrowserFingerprint();
+      if (effFp) params.set('fingerprint', effFp);
+    }
     if (magic) params.set('magic', magic);
     const res = await fetch(`/api/invoice-history?${params.toString()}`);
     if (!res.ok) {
@@ -840,6 +855,13 @@ export default function Portfolio() {
       <Shell>
         {/* Riktig inloggning: vem är inne, logga ut/byt konto (varaktig session, ej fingerprint-gissning) */}
         <AccountBar email={authEmail} onLogout={handleLogout} />
+        {/* Ingen räkning: vi vet inte vems analyserna på datorn är. Vid 30 rader visar rummet bara de senaste, och då gäller
+            inte rådet säkert. */}
+        {authEmail && apiEmail && (analyses ?? []).length + watched.length < 30 && (
+          <p style={{ margin: '-6px 4px 18px', color: 'rgba(236,244,241,0.62)', fontSize: 12.5, lineHeight: 1.6 }}>
+            Fakturor ni laddade upp utan att vara inloggade syns inte här. Saknar ni någon, ladda upp den igen.
+          </p>
+        )}
         {/* Bortfalls-besked: aldrig tyst tapp. Namnger VILKA föll + Arvo kör om dem på ett klick. */}
         {/* ── DET SOM INTE VISAS SÄGS (2026-08-14) ──────────────────────────────────────────
             Rummet slog tidigare ihop e-postens historik med webbläsarens. En kund som mejlat in
@@ -856,8 +878,8 @@ export default function Portfolio() {
             <strong style={{ color: '#EAF2EF' }}>
               {franDennaEnhet} {franDennaEnhet === 1 ? 'analys' : 'analyser'} till finns på den här datorn
             </strong>{' '}
-            — de hör inte till {apiEmail ?? 'ert konto'} och visas därför inte här. Ladda
-            upp fakturorna igen här, så hamnar de i rummet.
+            — de hör inte till {apiEmail ?? 'ert konto'} och visas därför inte här. Rummet visar
+            det ni delat med oss, inget annat.
           </div>
         )}
 
