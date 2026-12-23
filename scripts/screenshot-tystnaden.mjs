@@ -18,9 +18,10 @@ import { chromium } from 'playwright';
 import http from 'http';
 import { readFileSync, existsSync } from 'fs';
 import path from 'path';
-import { watchedCard } from '../api/invoice-history.mjs';
+import { byggRum, watchedCard } from '../api/invoice-history.mjs';
 import { byggPrisunderlag, scoreUrUnderlag } from '../lib/prisunderlag.js';
 import { tystnadsbesked } from '../lib/tystnadsskal.js';
+import { radLage } from '../lib/lagesregister.js';
 
 const BUILD = path.resolve('build');
 
@@ -80,6 +81,7 @@ for (const a of ANALYSES) {
   });
   a.arvoScore = scoreUrUnderlag(a.prisunderlag);
   a.tystnad = tystnadsbesked(a.category);   // ← samma rad som handlern kör
+  a.lage = radLage(a);
 }
 // Raden i en tyst kategori SKA sakna underlag — den prövar just den grenen. Vakten gäller de
 // rader som har ett ankare och alltså borde få ett.
@@ -97,6 +99,7 @@ const PAYLOAD = {
   branchAnchors: BRANCH_ANCHORS, movements: {}, vakt: VAKT,
   email: 'ekonomi@exempelbolaget.se',
 };
+PAYLOAD.rum = byggRum(ANALYSES, PAYLOAD.watched);   // rummets läge kommer ur API:t, som i produktion
 
 // Kvittot i terminalen: vilka kort som faktiskt byggdes, så ett tomt rum inte kan misstas för
 // «allt ser bra ut». Ett grönt som betyder «jag tittade inte» är farligare än ett rött.
@@ -161,15 +164,22 @@ const server = http.createServer((req, res) => {
 await new Promise((r) => server.listen(4176, r));
 
 const browser = await chromium.launch({
-  executablePath: process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome',
+  executablePath: process.env.CHROMIUM_PATH || process.env.CHROME_BIN || undefined,
 });
 for (const [name, viewport] of [['desktop', { width: 1600, height: 1000 }], ['mobile', { width: 390, height: 844 }]]) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 1.5 });
   await page.goto('http://localhost:4176/flow/portfolio', { waitUntil: 'networkidle' });
   await page.waitForTimeout(1800);
+  // Skärmen läses, inte bara fotograferas (23 dec 2026): varje korts rubrik och motivering, och radarns tal, ska stå där.
+  const ord = (s) => String(s).replace(/\s+/g, ' ').toLowerCase();
+  const sidan = ord(await page.innerText('body'));
+  for (const w of PAYLOAD.watched) for (const falt of ['supplier', 'headline', 'detail']) {
+    if (!sidan.includes(ord(w[falt]))) { console.error(`✗ ${name}: ${w.supplier}s kort saknar «${w[falt]}»`); process.exitCode = 1; }
+  }
+  for (const r of rader) if (!new RegExp(`(?:${ord(r.etikett)} ${r.varde}|${r.varde} ${ord(r.etikett)})(?!\\d)`).test(sidan)) { console.error(`✗ ${name}: radarn saknar «${r.etikett} ${r.varde}»`); process.exitCode = 1; }
   await page.screenshot({ path: `/tmp/tystnaden-${name}.png`, fullPage: true });
   await page.close();
 }
 await browser.close();
 server.close();
-console.log('\nKlart: /tmp/tystnaden-desktop.png + /tmp/tystnaden-mobile.png\n');
+console.log(process.exitCode ? '\n✗ se ovan' : '\nKlart: /tmp/tystnaden-desktop.png + /tmp/tystnaden-mobile.png\n');

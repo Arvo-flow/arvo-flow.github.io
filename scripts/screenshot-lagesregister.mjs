@@ -33,6 +33,12 @@ const BUILD = join(ROT, 'build');
 const UT = join(ROT, 'results/screenshots/lagesregister');
 if (!existsSync(join(BUILD, 'index.html'))) { console.error('✗ build/ saknas — kör `npm run build` först.'); process.exit(1); }
 
+// Datumen räknas från i dag: fasta datum passerade, och då försvann den öppna uppsägningsdag som sonden skulle hitta.
+const forsta = (man) => { const d = new Date(); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + man, 1)); };
+const iso = (d) => d.toISOString().slice(0, 10);
+const [SLUT, SENT] = [iso(forsta(5)), iso(forsta(12))];   // tre månaders uppsägning från SLUT ger första dagen om två månader
+const SISTA = new Intl.DateTimeFormat('sv-SE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(forsta(2));
+
 const klocka = (slut, u, harEpost = true) => contractClockFinding({ servicePeriodEnd: slut, uppsagning: u, supplier: 'Telia',
   paminnelse: planeradePaminnelser(avtalsklocka({ servicePeriodEnd: slut, uppsagning: u }), { harEpost }) });
 const pu = (pct) => ({ perEnhet: 3588 * (1 + pct / 100), golv: 3588, avstandPct: pct, underGolv: pct <= 0, unitLabel: 'per abonnemang/år',
@@ -48,9 +54,9 @@ const rumSvar = (analyses) => ({ ok: true, analyses, watched: [], rum: byggRum(a
 const { detectForensicFindings } = await import('../lib/forensics.js');
 const RUM = {
   omatt: rumSvar([
-    rad(1, 'Telia', 'mobil', { prisunderlag: pu(12), arvoScore: null, contract_end_date: '2027-01-01',
-      uppsagning_json: { uppsagningstidMan: 3 }, contractClock: klocka('2027-01-01', { uppsagningstidMan: 3 }) }),
-    rad(2, 'Tele2', 'mobil', { route: 'monitoring', contract_end_date: '2027-08-01', contractClock: klocka('2027-08-01', null) }),
+    rad(1, 'Telia', 'mobil', { prisunderlag: pu(12), arvoScore: null, contract_end_date: SLUT,
+      uppsagning_json: { uppsagningstidMan: 3 }, contractClock: klocka(SLUT, { uppsagningstidMan: 3 }) }),
+    rad(2, 'Tele2', 'mobil', { route: 'monitoring', contract_end_date: SENT, contractClock: klocka(SENT, null) }),
     rad(3, 'Fortnox', 'saas-finance'),
   ]),
   // Fyndet produceras av den riktiga detektorn (lib/forensics.js), inte skrivet för hand: en handskriven
@@ -65,7 +71,7 @@ const RUM = {
 const fakturaSvar = () => {
   const svar = {
     ok: true, route: 'auto',
-    contractClock: klocka('2027-01-01', { uppsagningstidMan: 3 }),
+    contractClock: klocka(SLUT, { uppsagningstidMan: 3 }),
     extracted: { supplier: 'Telia Sverige AB', amount: 4000, annualCost: 48000, recurringAmount: 2000, variableCharges: 2400,
       billingPeriod: 'monthly', recurring: true, confidenceScore: 0.95, notes: [], roamingZone: null,
       lineItems: [{ type: 'recurring_subscription', description: 'Mobil 10 st', amount: 2000 }] },
@@ -78,10 +84,10 @@ const fakturaSvar = () => {
 
 const bevakningsSvar = () => {
   const svar = {
-    ok: true, route: 'monitoring', contractLocked: true, servicePeriodEnd: '2027-08-01', uppsagning: null,
-    contractClock: klocka('2027-08-01', null),
+    ok: true, route: 'monitoring', contractLocked: true, servicePeriodEnd: SENT, uppsagning: null,
+    contractClock: klocka(SENT, null),
     extracted: { supplier: 'Telia Sverige AB', amount: 4000, annualCost: 48000, recurringAmount: 4000, date: '2026-09-01',
-      recurring: true, servicePeriodEnd: '2027-08-01' },
+      recurring: true, servicePeriodEnd: SENT },
     categorized: { category: 'mobil', normalizedSupplier: 'Telia', confidence: 0.95, reasoning: 'Mobilabonnemang' },
     recommendation: { shouldSwitch: false, reasoning: '' },
   };
@@ -131,7 +137,7 @@ for (const [bredd, namn] of [[390, 'mobil'], [1600, 'desktop']]) {
     if (re.test(t)) fel(`rummet omätt (${namn}) säger ${re}`);
   // Märket skrivs med versaler av CSS och innerText returnerar dem — jämför utan skiftläge.
   if (!/12 % över lägsta pris/i.test(t)) fel(`raden 12 % saknar sitt märke (${namn})`);
-  if (!/Sista uppsägningsdag 1 oktober 2026/.test(t)) fel(`rummets klocka saknar sista uppsägningsdag (${namn})`);
+  if (!t.includes(`Sista uppsägningsdag ${SISTA}`)) fel(`rummets klocka saknar sista uppsägningsdag (${namn})`);
   if (!/står inte på fakturan/.test(t)) fel(`det okända avtalet säger inte att uppsägningstiden är okänd (${namn})`);
   await p.screenshot({ path: `${UT}/rummet-omatt-${namn}.png`, fullPage: true }); await p.close();
 
@@ -159,7 +165,7 @@ for (const [bredd, namn] of [[390, 'mobil'], [1600, 'desktop']]) {
   try { await p.getByRole('button', { name: /Hur vi räknar/i }).first().click({ timeout: 5000 }); } catch { /* inget underlag */ }
   t = await text(p);
   if (/Kritisk/.test(t)) fel(`fakturavyn märker en omätt poäng «Kritisk» (${namn})`);
-  if (!/sista dagen att säga upp är 1 oktober 2026/.test(t)) fel(`fakturavyns klocka saknar sista dagen (${namn})`);
+  if (!t.includes(`sista dagen att säga upp är ${SISTA}`)) fel(`fakturavyns klocka saknar sista dagen (${namn})`);
   if (/bättre EU-datapaket/.test(t)) fel(`roaming med okänd zon lovar ett operatörsbyte (${namn})`);
   if (!/Zonen framgår inte av fakturan/.test(t)) fel(`roaming med okänd zon säger inte att zonen är okänd (${namn})`);
   await p.screenshot({ path: `${UT}/fakturavyn-${namn}.png`, fullPage: true }); await p.close();

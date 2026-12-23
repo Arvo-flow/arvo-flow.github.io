@@ -683,7 +683,8 @@ Det här kan inte göras härifrån. Inget av det stoppar bygget. G5 och G7 kan 
    repository». Stoppar inget: byggaren mergar själv när Grindens fyra kontroller är gröna (CTO-mandatet, punkt 3).
 7. **Regeln `main-2` i repots inställningar** (Settings → Rules → Rulesets) kräver fortfarande en godkänd review, avläst 22 dec,
    trots grundarordern 11 nov. Mergarna går igenom för att kontot får gå förbi regeln. Sätt «Required approvals» till 0 så
-   att inställningen säger samma sak som ordern. De fyra kontrollerna i samma regel ska vara kvar.
+   att inställningen säger samma sak som ordern. De fyra kontrollerna i samma regel ska vara kvar, och «Skärmen» läggs till
+   (den femte sedan 23 dec). Till dess läser agenten av den själv före varje merge.
 
 ## Till arkitekten
 

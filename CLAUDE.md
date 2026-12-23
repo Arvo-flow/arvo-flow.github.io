@@ -94,8 +94,8 @@
 >    Där en äldre text säger «grundarens beslut» om pris, radering eller merge är det nu agentens beslut,
 >    fattat på samma grund. Det agenten inte KAN göra härifrån redovisas som en åtgärd för grundaren, inte
 >    som en fråga: hemligheter, repoinställningar och kontoinställningar hos leverantörer.
-> 3. **Mergen sker utan grundaren, och bara genom Grinden.** En PR mergas när Grindens fyra kontroller är
->    gröna: Sviten, Vakterna, Commitkravet och Andra blicken. Kravet på godkänd review togs bort 22 okt.
+> 3. **Mergen sker utan grundaren, och bara genom Grinden.** En PR mergas när Grindens fem kontroller är
+>    gröna: Sviten, Vakterna, Commitkravet, Andra blicken och Skärmen (sedan 23 dec). Kravet på godkänd review togs bort 22 okt.
 >    Agenten slår på GitHubs auto-merge på de PR:er den själv öppnar, eller mergar själv när kontrollerna
 >    är gröna. Ett arbetsflöde som mergar varje PR med grön Grind byggs inte. Andra blicken-kontrollen ser
 >    en fil med rätt huvud men aldrig vem som skrev den, så ett sådant flöde hade släppt in vem som helst
@@ -283,6 +283,12 @@ Motståndsplikten gäller varje leverans, varje commit, varje gång. Den väger 
 > vinner vid lika, och ingen mekanikfil ändrats efter den granskade commiten. GG-01..12, tio sabotage,
 > alla fällde. **Uttalad blindfläck:** grinden ser en fil med rätt huvud, aldrig vem som skrev den. Det
 > som binder en ANNAN blick är grenskyddets krav på godkänd review — en repoinställning, inte kod.
+> **Femte kontrollen, Skärmen (2026-12-23).** Sviten läser källrader och svar, aldrig skärmen: den var grön med arton fel
+> inlagda i fakturavyns formulär, medan renderingssonden fällde dem (U2-6). `scripts/skarmen.mjs` kör nu sonderna i sin lista mot
+> den byggda sajten på varje PR. Tre av dem var röda utan att någon sett det, och ingen av de tre var ett fel på sajten:
+> en webbläsarsökväg, ett passerat datum och ett kort som strukits. **En sond som bara körs när någon minns den vaktar
+> ingenting.** En ny sond körs eller får ett skrivet skäl (SM-01). En PR mergas först när alla fem är gröna.
+> **Blind:** vyer utan sond, andra webbläsare än Chromium, och hur bilden ser ut.
 
 > **✅ GRENSKYDDET GAV TVÅ TYSTA GRÖNA SAMMA DAG (2026-10-10, granskningen av PR #80).** Rulesetet på
 > `main` nekar varje push utan PR, och tre schemalagda jobb pushade dit:
@@ -491,7 +497,7 @@ Motståndsplikten gäller varje leverans, varje commit, varje gång. Den väger 
 >    rött och redovisas.
 > 3. **Framåtdrift.** Nästa oavslutade punkt i arbetsordern byggs fullt ut.
 > 4. **Vakter och andra blicken.** Sviten och vakterna mot grenens intervall, en separat granskning
->    i `ops/GRANSKNING-*.md`, och en PR med Grindens fyra kontroller gröna.
+>    i `ops/GRANSKNING-*.md`, och en PR med Grindens fem kontroller gröna.
 >
 > **Agenten committar aldrig en ospårad fil den inte själv skapat.** Raden «agenten mergar aldrig»
 > och listan över när svepet stannar och frågar ersattes 22 okt av CTO-mandatet högst upp. Agenten

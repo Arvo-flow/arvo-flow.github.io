@@ -87,7 +87,8 @@ Stegen görs i ordning. Inget hoppas över för att det är bråttom.
 6. **Följ ändringen genom alla ytor** (regel 5): fakturavyn, analysmejlet, aktiveringsmejlet,
    svarsmejlet, rummet, briefingen, prospektet och dörren. Sök meningen, inte funktionen.
 7. **Rendering** när en yta ändras: `npm run build`, renderingssonden i 390 och 1600 px med motprov,
-   och titta på bilderna. Ta bort `build/` och `results/` efteråt.
+   och titta på bilderna. En ny sond läggs i listan i `scripts/skarmen.mjs`, som Grinden kör på varje PR
+   (kontrollen Skärmen). Kör dem alla lokalt med `node scripts/skarmen.mjs`. Ta bort `build/` och `results/` efteråt.
 8. **Vakterna mot grenens intervall:**
    ```bash
    B=$(git rev-parse origin/main)
