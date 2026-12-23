@@ -14,17 +14,9 @@
 Byggaren skriver om det här blocket vid varje kontrollpunkt (rutinen, avsnitt 5). En session som
 startar om läser blocket först.
 
-- **Underlag för ett kort Fable-pass, formulärens grundform (Fable kunde inte anropas 23 dec, kontots krediter slut;
-  utlösare 4: PR #96 fälld tre varv i rad, `ops/GRANSKNING-utskick-forsta.md`, `-andra.md` och `-tredje.md`):**
-  *Problemet:* åtta formulär har var sin kopia av «skicka, läs svaret, visa beskedet», och båda varven fann fel i den förra
-  lagningen av dem. *Alternativen:* A strykning: fältet låses medan det skickas, feltexten säger bara det vi vet, varje
-  sida läser svaret; B en delad ren funktion som alla åtta använder, prövad med beteende i sviten; C A eller B, och
-  webbläsarsonden (`scripts/screenshot-utskick.mjs`) in i Grinden. *Beslutat under CTO-mandatet:* A i den här PR:en, och
-  sonden in i Grinden som en egen PR direkt efter. B löser inte det som föll: felen satt i vad skärmen visar medan
-  svaret dröjer, och en ren funktion ser inte skärmen. *Mätt:* sonden med dröjande och tappade svar fäller just de fem
-  [KUND]-fynden på den fällda commiten och är grön på lagningen. En dubbel beställning efter ett tappat svar får ske:
-  den ger två larm till oss om samma adress, och ingen siffra eller avgift. *Frågan till Fable:* håller A, eller är åtta kopior i
-  sig skäl nog för B?
+- **Läget 23 dec.** Mergade i dag: #96 (utskicken), #97 (ingen koppling lovas, menyn ryms), #98 (Skärmen, Grindens femte
+  kontroll) och #99 (formulären och E2E-larmet). Kön, en PR i taget: Spärren (den här), fakturans period, Tele2 mobil,
+  löftessaneringen del 2, ekonomisystemens kategori, avtals- och integritetstexten. Sedan CTO-beslutets punkt 2–4.
 - **Underlag för ett kort Fable-pass, rummets dom över omätta rader (Fable kunde inte anropas 22 dec, kontots krediter
   slut; utlösare 4: PR #95 fälld två varv i rad, `ops/GRANSKNING-fortnoxpriser-andra.md` och `-tredje.md`):**
   *Problemet:* rummet satte en samlad poäng och sa «Allt är under kontroll. Era priser står sig» över de rader det kunnat
@@ -97,9 +89,7 @@ startar om läser blocket först.
   som bär är den oberoende och verifierbara kostnadsvakten, och kanalen som bär är Fortnox-appen och redovisningsbyråer.
 - **Fable:** tre analyser av gränssnittet, frontend och kontoret står i `ops/ANALYS-GRANSSNITT-FABLE.md`, med Opus
   avläsning av fynden. De förs in i stegen efter S1.
-- **Byggare igång:** nej.
-- **Nästa handling:** löftessaneringen (CTO-beslutet ovan, punkt 1). Inventeringen av vilka löftesfynd som står kvar
-  körs först; sedan en PR med egen lins. Därefter punkt 2–4. De mindre [VAKT]-punkterna (V-A, V-B, V-C, J-2, K-3,
+- **Nästa handling:** kön under «Läget 23 dec», sedan CTO-beslutets punkt 2–4. De mindre [VAKT]-punkterna (V-A, V-B, V-C, J-2, K-3,
   live-sonden som blir grön när analysen faller) tas där de rör samma kod.
 
 ## Målet

@@ -790,6 +790,11 @@ Var och en byggs i en egen PR, med egen granskning.
     grindade, planvalsgrinden, granskningsläget för överlicenser och molnväxeln). Ärende #74 har 29 kommentarer som ingen läst.
   · [VAKT]: en faktura som svarar ur cachen lagras inte i rummet när den är prissatt, bara när den är triagerad.
 
+- **Den veckovisa E2E-körningen är grön (51329611010, cb3c726c, 23 dec): 37 av 37, ärende #74 stängt.** Utskriften av
+  kundtexten visade ett fel som ingen svit sett. [KUND], förexisterande, synligt i dag, egen PR direkt efter «Spärren»:
+  modellens text bedömer priser vi inte mätt. «… ligger väl i linje med vad ett företagsbredband på den hastigheten normalt
+  kostar», «en rimlig nivå för en anslutning i den klassen» och «Ert avtal är korrekt prissatt» stod på fakturor där vi
+  saknar jämförelsepris. Kundmeningsfiltret (KM-12) känner andra formuleringar av samma beröm.
 - **PR A är mergad:** PR #95, merge-commit bb636c51 (22 dec), efter fem granskningsvarv. Femte blicken loggade tre [VAKT]
   (`ops/GRANSKNING-fortnoxpriser-femte.md`): F5-1 (inget test går från lagrad kreditnota via `watchedCard` till `rumLage`),
   F5-2 (en ny avisering utan årtal blir grön efter årsskiftet) och F5-3 (rubriken i `lugn_omatt` låses bara av sonden).
