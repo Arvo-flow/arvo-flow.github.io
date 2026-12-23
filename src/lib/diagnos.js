@@ -76,11 +76,12 @@ export const ANALYSRUBRIKER = {
     text: 'Produkterna i kategorin har olika listpris, och vi vet inte vilken produkt ni har. Därför jämför vi inte '
         + 'ert pris mot listpriset.',
   },
-  // Kategorin saknar revisionsgrindens täckning: vi visar inga tal alls.
+  // Ingen kategori: en kreditnota, en tjänst utanför räckvidden eller en faktura vi inte kunde klassa. Meningen ska vara
+  // sann om alla tre. Ingen analyserar vidare, och ingen koppling finns att be kunden om.
   kategori_omatt: {
     positivtPastaende: false,
-    rubrik: 'Kategorin är under analys.',
-    text: 'Koppla Fortnox / Visma så mappar vi era volymer mot marknadens bästa priser direkt.',
+    rubrik: 'Ingen prisjämförelse.',
+    text: 'Vi har inget pris att ställa den här fakturan mot.',
   },
 };
 

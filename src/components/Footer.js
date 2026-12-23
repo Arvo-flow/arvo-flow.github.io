@@ -106,9 +106,8 @@ const Footer = () => (
           <li><a href="/#hur">Så fungerar det</a></li>
           <li><a href="/#priser">Pris</a></li>
           {/* "Integrationer" och "Säkerhet" pekade på #hur respektive #sakerhet. Sidan hade inga
-              id:n alls, så båda var döda — liksom de två ovan. Nu pekar de dit innehållet
-              faktiskt bor: kopplingarna på /connect, säkerheten i integritetspolicyn. */}
-          <li><Link to="/connect">Integrationer</Link></li>
+              id:n alls, så båda var döda — liksom de två ovan. Säkerheten bor i integritetspolicyn.
+              Integrationer finns inte förrän Fortnoxkopplingen gör det (22 dec 2026). */}
           <li><Link to="/integritet">Säkerhet</Link></li>
         </ul>
       </Col>

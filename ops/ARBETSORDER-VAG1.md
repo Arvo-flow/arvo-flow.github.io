@@ -760,6 +760,13 @@ Var och en byggs i en egen PR, med egen granskning.
   · [KUND] U1-6: ett avvisat svarsmejl eller bulkkvitto i intaget räknas som besvarat. Vägvalet är öppet: en omleverans kör om
     analysen, och en adress som alltid avvisas får inte ge en evig slinga.
   · [KUND] liten: två samtidiga inloggningsförsök när Resend säger nej ger ett 502 och ett 200 på ett mejlförsök.
+- **PR #96 är mergad** (17c1bbc7, 23 dec) efter fyra granskningsvarv. Fjärde blicken (`ops/GRANSKNING-utskick-fjarde.md`) loggade:
+  · U4-1 [VAKT, gränsfall]: tidsgränsen på 45 s kan kasta ett ja om telefonen söver webbläsaren strax efter klicket.
+  · U4-2 [VAKT]: sviten prövar ordet `tidsgrans()`, aldrig funktionen. 45 ms i stället för 45 s är grönt.
+  · U4-3 [KUND], förexisterande: granskningslägets formulär säger «Vi kunde inte spara er adress» när bara svaret tappats och
+    låser sig när det uteblir. Utfallsenkäten fastnar också. Egen PR.
+  · U4-4 [KUND], förexisterande, synligt: Visma på `/connect` lovade ett svar som servern avvisade varje gång. Lagat i PR:en
+    «Ingen koppling lovas». Rutten, spärrens «Koppla Fortnox» och låset i `lib/kundmeningar.js` följer med «Spärren».
 - **PR A är mergad:** PR #95, merge-commit bb636c51 (22 dec), efter fem granskningsvarv. Femte blicken loggade tre [VAKT]
   (`ops/GRANSKNING-fortnoxpriser-femte.md`): F5-1 (inget test går från lagrad kreditnota via `watchedCard` till `rumLage`),
   F5-2 (en ny avisering utan årtal blir grön efter årsskiftet) och F5-3 (rubriken i `lugn_omatt` låses bara av sonden).

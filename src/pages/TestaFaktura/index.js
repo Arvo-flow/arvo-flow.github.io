@@ -1584,8 +1584,7 @@ const TestaFaktura = () => {
                     <strong>Utanför analysräckvidden.</strong>
                     <p>
                       Denna faktura avser en tjänst vi inte optimerar (t.ex. juridik, redovisning,
-                      bemanning eller myndighetsavgifter). Koppla Fortnox / Visma för att analysera era
-                      övriga leverantörer.
+                      bemanning eller myndighetsavgifter). Ladda gärna upp en faktura från en annan leverantör.
                     </p>
                   </>
                 )}
@@ -1672,11 +1671,9 @@ const TestaFaktura = () => {
                       {_harFynd
                         ? 'Fyndet ovan kommer ur er egen fakturarad och kräver ingen marknadsdata. '
                           + 'Vad vi INTE kan säga är om ni betalar rätt pris — våra modeller är oense '
-                          + 'om hur fakturan ska klassas, och ett marknadstal här vore en gissning. '
-                          + 'Koppla Fortnox / Visma så jämför vi hela er leverantörsreskontra.'
+                          + 'om hur fakturan ska klassas, och ett marknadstal här vore en gissning.'
                         : 'Vår algoritm är inte tillräckligt säker på klassificeringen för att '
-                          + 'visa automatiska besparingssiffror. Koppla Fortnox / Visma för en komplett '
-                          + 'analys av hela er leverantörsreskontra.'}
+                          + 'visa automatiska besparingssiffror.'}
                     </p>
                   </>
                 )}
@@ -2690,11 +2687,6 @@ const TestaFaktura = () => {
                         ca +{formatNum((result.recommendation.netSaving ?? 0) + (result.recommendation.tierOptimizationNetSaving ?? 0))}&nbsp;kr netto {PRISBESKED_TEXT.nettoPeriod}
                       </span>
                     </div>
-                    <div className="acc-cta">
-                      <Button as={Link} to="/connect" $variant="gradient" $size="sm">
-                        Inkludera i bytet →
-                      </Button>
-                    </div>
                   </div>
                 )}
               </TierOptAccordion>
@@ -2892,7 +2884,7 @@ const TestaFaktura = () => {
                 leverantör — inte bara den här.
               </p>
               <Link to="/portfolio" className="pb-link">
-                Kartlägg er reskontra <Icon name="arrow" size={15} stroke={2} />
+                Öppna ert rum <Icon name="arrow" size={15} stroke={2} />
               </Link>
             </div>
           </PortfolioBridge>
