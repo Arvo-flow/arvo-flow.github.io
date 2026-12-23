@@ -123,9 +123,24 @@ jobs:
               console.log('Skapade ärende #' + issue.number);
             }
 
-      - name: All assertions passed
-        if: steps.e2e.outcome == 'success'
-        run: echo "✅ Alla E2E pipeline-assertions godkända"
+      # Ett larm som inte kan säga «allt lugnt» slutar läsas: ärende #74 fick 29 kommentarer på sju månader.
+      - name: Stäng ärendet när allt är grönt
+        if: steps.e2e.outcome == 'success' && !github.event.inputs.filter
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const oppna = await github.rest.issues.listForRepo({
+              owner: context.repo.owner, repo: context.repo.repo,
+              state: 'open', labels: 'pipeline-regression', per_page: 20,
+            });
+            for (const { number } of oppna.data) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner, repo: context.repo.repo, issue_number: number,
+                body: 'Grön igen: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}',
+              });
+              await github.rest.issues.update({ owner: context.repo.owner, repo: context.repo.repo, issue_number: number, state: 'closed' });
+            }
+            console.log(`Alla krav godkända. Stängde ${oppna.data.length} ärende(n).`);
 
       - name: Fail job if assertions failed
         if: steps.e2e.outcome == 'failure'

@@ -56,7 +56,7 @@ for (const fil of KANDIDATER) {
     if (routing.route === 'unsupported') { rader.push({ fil, status: 'ej stödd', kategori: '—' }); continue; }
     categorized = await categorize({
       supplier:    extracted.supplier ?? '',
-      description: (extracted.lineItems ?? []).map((l) => l.description).join(', '),
+      description: extracted.description ?? (extracted.lineItems ?? []).map((l) => l.description).join(', '),
       amount:      extracted.amount ?? 0,
     });
   } catch (e) { rader.push({ fil, status: `fel: ${String(e.message).slice(0, 50)}`, kategori: '—' }); continue; }

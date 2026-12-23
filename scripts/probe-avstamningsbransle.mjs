@@ -41,7 +41,7 @@ for (const fil of KANDIDATER) {
     if (routeExtraction(ex).route === 'unsupported') { console.log(`  ${fil.padEnd(34)} → ej stödd`); continue; }
     kat = await categorize({
       supplier: ex.supplier ?? '',
-      description: (ex.lineItems ?? []).map((l) => l.description).join(', '),
+      description: ex.description ?? (ex.lineItems ?? []).map((l) => l.description).join(', '),
       amount: ex.amount ?? 0,
     });
   } catch (e) { console.log(`  ${fil.padEnd(34)} → fel: ${String(e.message).slice(0, 50)}`); continue; }
