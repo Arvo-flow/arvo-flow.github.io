@@ -69,7 +69,7 @@ const PIPELINE_TIMEOUT_MS = 55_000;             // 5 s marginal mot Vercels 60 s
 // Höjt 5 → 10 (2026-09-08) för att tio försök ska gå att ta i ETT svep. Utan den här raden hade
 // besökaren fått fem i dag och fem i morgon — begäran uppfylld på pappret, inte i verkligheten.
 // GLOBALTAKET (200/dygn) är orört och förblir det som skyddar plånboken.
-const RATE_LIMIT_MAX        = 10;                 // Max analyser per IP per 24h
+const RATE_LIMIT_MAX        = 10;                 // Max analyser per IP och dygn, för den som inte är inloggad
 // ── MITT EGET OMDÖME VAR FÖR KONSERVATIVT (2026-09-05) ────────────────────────────────────────
 // När grundaren bad om e-postgrinden borttagen i 24 h för att «testa för fullt» behöll jag
 // IP-taket och skrev att kostnadsskyddet stod kvar. Det lät disciplinerat och blockerade exakt
@@ -83,7 +83,10 @@ const RATE_LIMIT_MAX        = 10;                 // Max analyser per IP per 24h
 // (GP-03). Ingen ny tidsgräns att glömma.
 const RATE_LIMIT_TEST       = 25;                 // under grindpausens fönster
 const takPerDygn = () => (grindPausad() ? RATE_LIMIT_TEST : RATE_LIMIT_MAX);
-const RATE_WINDOW_TTL       = 24 * 60 * 60;      // 24 timmar
+const RATE_WINDOW_TTL       = 26 * 60 * 60;      // räknaren städas efter dygnet; det längsta svenska dygnet är 25 timmar
+// Taken räknar svenska kalenderdygn, för beskedet säger «i morgon» (GK-11). Förut förlängde varje analys fönstret 24 timmar,
+// och den som kom tillbaka nästa dag kunde få samma besked en gång till.
+const dygn = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Stockholm' });
 
 // ── IP-baserad rate limiting ──────────────────────────────────────────────────
 const WHITELISTED_IPS = new Set([
@@ -113,7 +116,7 @@ async function checkRateLimit(kv, ip) {
   if (!kv) return 'kv-saknas';                    // kan inte räkna → släpper inte igenom
   if (!ip) return 'ip-saknas';                    // kan inte identifiera → släpper inte igenom
   if (WHITELISTED_IPS.has(ip)) return null;       // ägarens egna IP:n — men GLOBALTAKET gäller ändå
-  const key = `ratelimit:ip:${createHash('sha256').update(ip).digest('hex').slice(0, 24)}`;
+  const key = `ratelimit:ip:${dygn()}:${createHash('sha256').update(ip).digest('hex').slice(0, 24)}`;
   try {
     const count = (await kv.get(key)) ?? 0;
     if (count >= takPerDygn()) return 'ip-tak';
@@ -138,8 +141,7 @@ const GLOBAL_DAILY_CAP = Number(process.env.ANALYSIS_DAILY_CAP) || 200;
 
 async function checkGlobalCap(kv) {
   if (!kv) return 'kv-saknas';                    // samma princip: kan inte räkna → nej
-  const dag = new Date().toISOString().slice(0, 10);
-  const key = `ratelimit:global:${dag}`;
+  const key = `ratelimit:global:${dygn()}`;
   try {
     const n = await kv.incr(key);
     if (n === 1) await kv.expire(key, 48 * 60 * 60);
@@ -528,7 +530,6 @@ export default async function handler(req, res) {
   // gången. En cachad v28-payload saknar dem — och då renderas inget kort, trots att motorn fann ett.
   // v30 (2026-09-23): avtalsklockan — `cancellationNoticeDays`/`monitoringDate` borta, `uppsagning` +
   // klockans läge och påminnelsedatum in. En v29-payload bär de gamla fälten och den gamla lögnen.
-  const cacheKey = `pdf:result:v33:${deploySha}:${pdfHash}:e${employeesNum}`;
   // isBypass: hoppar över token-validering, PDF-cache, rate limit och saving gate.
   // Kräver ARVO_BYPASS_SECRET i miljön — ingen hårdkodad dev-sträng.
   const isBypass = !!(bypass && typeof bypass === 'string'
@@ -544,6 +545,11 @@ export default async function handler(req, res) {
   const bevisadEpost = isBypass
     ? (typeof body.userEmail === 'string' && body.userEmail.trim() ? body.userEmail : null)
     : (verifySession(body.session)?.email ?? null);
+
+  // Svaret bär besökarens inloggning (avtalsklockan säger om vi kan mejla), och raden lagras i besökarens rum. Därför delas
+  // cachen aldrig mellan två besökare: den som loggat in får en egen körning, med rätt text och en egen rad (GK-12).
+  const vem = createHash('sha256').update(String(bevisadEpost ?? fingerprint ?? '')).digest('hex').slice(0, 16);
+  const cacheKey = `pdf:result:v33:${deploySha}:${pdfHash}:e${employeesNum}:${vem}`;
 
   const clientIp = (req.headers['x-forwarded-for'] ?? req.socket?.remoteAddress ?? '').split(',')[0].trim();
   const isWhitelisted = WHITELISTED_IPS.has(clientIp);
@@ -611,9 +617,10 @@ export default async function handler(req, res) {
       } catch { /* non-fatal */ }
     }
 
-    // IP-baserad rate limiting (fail-closed): max 5 analyser per IP per 24h.
-    // Kan vi inte räkna släpper vi inte igenom — se checkRateLimit.
-    const rlSkal = await checkRateLimit(kv, clientIp);
+    // IP-taket gäller den som inte är inloggad (GK-11).
+    // Spärren efter tio analyser säger «Logga in för att fortsätta», så inloggningen måste gälla här också (GK-11).
+    // Rummets egen uppladdning (api/kontor-ingest) har aldrig haft taket. Globaltaket ovan gäller alla.
+    const rlSkal = bevisadEpost ? null : await checkRateLimit(kv, clientIp);
     if (rlSkal) {
       const kvProblem = rlSkal === 'kv-saknas' || rlSkal === 'kv-fel';
       console.log(`[test-invoice] 429 rate limit: ${rlSkal}`);

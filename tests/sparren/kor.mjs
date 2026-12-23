@@ -1,4 +1,4 @@
-// tests/sparren/kor.mjs — barnprocessen bakom GK-07, GK-08 och GK-10 (tests/sparren.mjs). Hela handlern i api/test-invoice.mjs
+// tests/sparren/kor.mjs — barnprocessen bakom GK-07, GK-08 och GK-10..12 (tests/sparren.mjs). Hela handlern i api/test-invoice.mjs
 // körs med nätverket stubbat (samma laddarkrok som tests/fakturakedjan), som en besökare utan intern nyckel.
 // Utdata: en JSON-rad efter markören SPARREN:.
 import { createHash } from 'node:crypto';
@@ -12,6 +12,9 @@ Object.assign(process.env, { ANTHROPIC_API_KEY: 'stub', ARVO_BYPASS_SECRET: 'ser
 for (const k of ['ARVO_HMAC_SECRET', 'VERCEL_GIT_COMMIT_SHA', 'WHITELISTED_IPS']) delete process.env[k];
 for (const niva of ['log', 'info', 'warn', 'error']) console[niva] = () => {};
 globalThis.fetch = async () => { throw new TypeError('nätet är stängt'); };
+// Klockan ställs av fallen: taken räknar svenska dygn.
+const Klocka = Date; let nu = null;
+globalThis.Date = class extends Klocka { constructor(...a) { if (a.length || nu == null) super(...a); else super(nu); } static now() { return nu ?? Klocka.now(); } };
 
 const { default: analysera } = await import(`${ROT}api/test-invoice.mjs`);
 const { issueSession } = await import(`${ROT}lib/session.js`);
@@ -27,7 +30,7 @@ const anrop = async (extra) => {
   await analysera({ method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': '203.0.113.7' }, socket: {},
     body: { pdfBase64: pdf, industry: 'konsult', employees: 10, fingerprint: 'a'.repeat(32), ...extra } }, res);
   for (let i = 0; i < 8; i++) await new Promise((r) => setTimeout(r, 25));
-  return { status: res.statusCode, gate: kropp.gate ?? null, sparar: (kropp.recommendation?.netSaving ?? 0) > 0, cachad: kropp.cached ?? null,
+  return { status: res.statusCode, klocka: kropp.contractClock?.text ?? kropp.recommendation?.contractClock?.text ?? null, rader: globalThis.__RADER.size, gate: kropp.gate ?? null, sparar: (kropp.recommendation?.netSaving ?? 0) > 0, cachad: kropp.cached ?? null,
     fel: kropp.error ?? null, epost: [...globalThis.__RADER.values()].at(-1)?.user_email ?? null };
 };
 const nytt = (count) => { globalThis.__FALL = fall; globalThis.__KV = new Map([[kvot, { count, total: 99000 }]]); globalThis.__SQL = []; globalThis.__MEJL = []; };
@@ -40,5 +43,19 @@ ut.anonymIgen = await anrop({});
 ut.iCachen = [...globalThis.__KV].filter(([k]) => /^pdf:result/.test(k)).map(([, v]) => ({ gate: v.gate ?? null, gateType: v.gateType ?? null, route: v.route }));
 nytt(10); ut.inloggad = await anrop({ session });
 nytt(10); ut.falskSession = await anrop({ session: `${session.slice(0, -2)}xx` });
-nytt(10); globalThis.__KV.set(`ratelimit:ip:${createHash('sha256').update('203.0.113.7').digest('hex').slice(0, 24)}`, 99); ut.taket = await anrop({});
+
+// Taket (GK-11): en ny faktura varje gång, så cachen svarar aldrig. Räknaren sätts av handlern själv, aldrig av testet.
+const nyFaktura = async (extra = {}) => { for (const k of [...globalThis.__KV.keys()]) if (k.startsWith('pdf:result')) globalThis.__KV.delete(k); return anrop(extra); };
+const tio = async (tid) => { nytt(0); nu = Klocka.parse(tid); const s = []; for (let i = 0; i < 10; i++) s.push((await nyFaktura()).status); return s; };
+ut.tio = await tio('2026-12-23T15:00:00Z');
+ut.taket = await nyFaktura(); ut.taketInloggad = await nyFaktura({ session: issueSession('kund@example.se') });
+nu = Klocka.parse('2026-12-24T08:00:00Z'); ut.nastaMorgon = (await nyFaktura()).status;
+await tio('2026-12-23T22:50:00Z'); ut.foreMidnatt = (await nyFaktura()).status;
+nu = Klocka.parse('2026-12-23T23:05:00Z'); ut.efterMidnatt = (await nyFaktura()).status;
+nu = null;
+
+// Samma faktura, två besökare (GK-12): bindningen slutar om fyra månader, så avtalsklockan säger om vi kan mejla.
+fall.extraktion.service_period_end = new Klocka(Klocka.now() + 120 * 864e5).toISOString().slice(0, 10);
+fall.extraktion.uppsagningstid_varde = 1; fall.extraktion.uppsagningstid_enhet = 'manader';
+nytt(0); ut.klockaAnonym = await anrop({}); ut.klockaInloggad = await anrop({ session }); ut.klockaAnonymIgen = await anrop({});
 process.stdout.write(`SPARREN:${JSON.stringify(ut)}\n`);

@@ -15,8 +15,9 @@ Byggaren skriver om det här blocket vid varje kontrollpunkt (rutinen, avsnitt 5
 startar om läser blocket först.
 
 - **Läget 23 dec.** Mergade i dag: #96 (utskicken), #97 (ingen koppling lovas, menyn ryms), #98 (Skärmen, Grindens femte
-  kontroll) och #99 (formulären och E2E-larmet). Kön, en PR i taget: Spärren (den här), fakturans period, Tele2 mobil,
-  löftessaneringen del 2, ekonomisystemens kategori, avtals- och integritetstexten. Sedan CTO-beslutets punkt 2–4.
+  kontroll) och #99 (formulären och E2E-larmet). Kön, en PR i taget: Spärren (den här, i andra granskningsvarvet), modellens
+  tal och text (byggd), fakturans period, Tele2 mobil och bredbandspriserna, löftessaneringen del 2, ekonomisystemens kategori,
+  avtals- och integritetstexten. Sedan CTO-beslutets punkt 2–4. Privatspåret utreds i en egen chatt (`ops/PRIVATSPARET.md`).
 - **Underlag för ett kort Fable-pass, rummets dom över omätta rader (Fable kunde inte anropas 22 dec, kontots krediter
   slut; utlösare 4: PR #95 fälld två varv i rad, `ops/GRANSKNING-fortnoxpriser-andra.md` och `-tredje.md`):**
   *Problemet:* rummet satte en samlad poäng och sa «Allt är under kontroll. Era priser står sig» över de rader det kunnat

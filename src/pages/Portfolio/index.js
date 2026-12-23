@@ -43,7 +43,7 @@ const fileToBase64 = (file) => new Promise((resolve, reject) => {
 // Statuskoden är diagnosen — 429 dagskvot, 504 timeout, 401 session, 413 storlek, 404 fel ursprung.
 function failReason(status, apiError, code) {
   switch (status) {
-    case 429: return ['Dagskvot nådd', apiError || 'Ni har nått max antal fria analyser idag — försök igen imorgon eller aktivera ert konto.'];
+    case 429: return ['Dagskvot nådd', apiError || 'Taket för i dag är nått. Försök igen i morgon.'];
     case 504: return ['Tog för lång tid', 'Analysen hann inte klart i tid. Vänta en stund och försök igen.'];
     case 401: return ['Sessionen löpte ut', `Ladda om sidan och försök igen.${code ? ` (orsak: ${code})` : ''}`];
     case 413: return ['Filen för stor', apiError || 'PDF:en överstiger maxstorleken — komprimera eller dela upp den.'];
@@ -219,15 +219,13 @@ export default function Portfolio() {
   const { email: authEmail, sessionToken, logout: authLogout } = useAuth();
 
   const loadOffice = useCallback(async (fp) => {
-    // Inloggad (varaktig session) → kontoret laddas e-postnycklat, på vilken enhet som helst,
-    // utan fingerprint (ren konfidentialitet — ingen kollideande webbläsare kan blöda in).
-    // Anonym → fingerprint som förr. Magic bryggar första inloggningen tills sessionen landat.
+    // Inloggad (varaktig session) → kontoret laddas e-postnycklat, på vilken enhet som helst. Enhetens nyckel följer med
+    // så att servern kan räkna analyserna som gjordes före inloggningen; de slås aldrig in i rummet (RI-01, RI-03).
+    // Anonym → enhetens nyckel ensam. Magic bryggar första inloggningen tills sessionen landat.
     const params = new URLSearchParams();
     if (sessionToken) params.set('session', sessionToken);
-    else {
-      const effFp = fp || fingerprint || await getBrowserFingerprint();
-      if (effFp) params.set('fingerprint', effFp);
-    }
+    const effFp = fp || fingerprint || await getBrowserFingerprint();
+    if (effFp) params.set('fingerprint', effFp);
     if (magic) params.set('magic', magic);
     const res = await fetch(`/api/invoice-history?${params.toString()}`);
     if (!res.ok) {
@@ -367,7 +365,7 @@ export default function Portfolio() {
 
     setUploading(false);
     if (gated) {
-      setUploadNote('Ni har nått gränsen för fria analyser. Vidarebefordra resten till faktura@inbox.arvoflow.se — eller aktivera ert konto — så fortsätter vi.');
+      setUploadNote('Ni har nått gränsen för fria analyser. Logga in för att fortsätta, eller vidarebefordra resten till faktura@inbox.arvoflow.se.');
     } else if (reviewCount > 0) {
       setUploadNote('En eller flera fakturor behöver manuell granskning (t.ex. utländsk valuta eller låg läsbarhet). Vi tittar på dem och återkommer — ladda gärna upp fler under tiden.');
     } else if (lastHint) {
@@ -376,7 +374,8 @@ export default function Portfolio() {
     try { await loadOffice(); } catch { /* behåll intaget om hämtning fallerar */ }
   }
 
-  const onPick = (e) => { const fl = e.target.files; e.target.value = ''; processFiles(fl); };
+  // Listan är levande: den töms när fältet nollställs, så filerna kopieras först. Förut skickades ingenting i Chromium.
+  const onPick = (e) => { const fl = [...e.target.files]; e.target.value = ''; processFiles(fl); };
   const onDrop = (e) => { e.preventDefault(); setDragOver(false); processFiles(e.dataTransfer?.files); };
   const onDragOver = (e) => { e.preventDefault(); if (!dragOver) setDragOver(true); };
   const onDragLeave = () => setDragOver(false);
@@ -857,8 +856,8 @@ export default function Portfolio() {
             <strong style={{ color: '#EAF2EF' }}>
               {franDennaEnhet} {franDennaEnhet === 1 ? 'analys' : 'analyser'} till finns på den här datorn
             </strong>{' '}
-            — de hör inte till {apiEmail ?? 'ert konto'} och visas därför inte här. Rummet visar
-            det ni delat med oss, inget annat.
+            — de hör inte till {apiEmail ?? 'ert konto'} och visas därför inte här. Ladda
+            upp fakturorna igen här, så hamnar de i rummet.
           </div>
         )}
 

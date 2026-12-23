@@ -6,6 +6,7 @@ export function createClient() {
   return {
     get: async (k) => {
       if (kv().has(k)) return kv().get(k);
+      if (/^ratelimit:/.test(k)) return null;   // «rate» nedan träffade räknaren, så IP-taket slog aldrig till i kedjan (GK-11)
       // Ett fall kan bära sin egen kurs, t.ex. en som inte är färsk (FV-A20, Ö-1).
       if (/fx|kurs|rate/i.test(k) && globalThis.__FALL?.fxKurs) return globalThis.__FALL.fxKurs;
       if (/fx|kurs|rate/i.test(k)) {

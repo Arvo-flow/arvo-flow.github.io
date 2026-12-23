@@ -788,13 +788,41 @@ Var och en byggs i en egen PR, med egen granskning.
     logga meningen.
   · [VAKT]: `e2e.yml` har varit röd 13 av 13 veckor på fem krav som ändrats sedan de skrevs (skrivarleasing och CRM är
     grindade, planvalsgrinden, granskningsläget för överlicenser och molnväxeln). Ärende #74 har 29 kommentarer som ingen läst.
-  · [VAKT]: en faktura som svarar ur cachen lagras inte i rummet när den är prissatt, bara när den är triagerad.
+  · [VAKT]: en faktura som svarar ur cachen lagras inte i rummet när den är prissatt, bara när den är triagerad. *Stängt för en
+    ny besökare av GK-12: cachen delas inte längre.*
+  *Första blicken blockerade (`ops/GRANSKNING-sparren.md`, 3c9e5e3e). Felen satt i stegen efter spärren. Lagat 23 dec:*
+  · F1: IP-taket är också tio per dygn och frågade aldrig efter inloggningen, så «Logga in för att fortsätta» var osant samma dag.
+    Taket gäller nu bara den som inte är inloggad; rummets egen uppladdning har aldrig haft det (GK-11).
+  · F2: varje analys förlängde fönstret 24 timmar, så «i morgon» kunde vara osant. Taken räknar svenska kalenderdygn (GK-11).
+  · F3: cachen bar den förra besökarens inloggning i avtalsklockans text, och ingen rad lagrades. Cachen delas inte mellan
+    besökare (GK-12). Priset är en ny körning när samma fil kommer från en annan besökare.
+  · F6: rummet nämnde inte analyserna från före inloggningen. Enhetens nyckel följer nu med, och meningen säger hur de kommer hit.
+  · F4 (bunten säger skälet), F7 (första fliken märker inloggningen, och ett gammalt fel visas inte igen) och F5 (rummets
+    spärr säger «logga in»).
+  · F8, förexisterande: rummets filväljare skickade ingenting i Chromium, eftersom fillistan tömdes innan den lästes. Den togs med
+    här, för PR:en gjordes ändå om och felet stänger vägen in för varje kund. Safari och Firefox är inte prövade.
+  · V1 och V2: sonden öppnar nu en riktig länk i en andra flik och väljer en fil i rummet, och KV-stubben döljer inte längre räknaren.
+  · Loggat, [KUND] liten, förexisterande: på en delad dator tar den som laddar upp samma PDF över raden, eftersom raden är unik per
+    enhet och fil och adressen skrivs över (`lib/invoice-store.js`, tre `ON CONFLICT`). Den första ägaren ser den då inte längre.
+  *Kvar:* V3 (formen «koppla Fortnox» stryker sanna meningar ur modellens text; den vägen stängs av nästa PR) och V4
+  (`api/fortnox/callback.mjs` skickar fel till `/connect`; ingen sida länkar dit).
 
 - **Den veckovisa E2E-körningen är grön (51329611010, cb3c726c, 23 dec): 37 av 37, ärende #74 stängt.** Utskriften av
   kundtexten visade ett fel som ingen svit sett. [KUND], förexisterande, synligt i dag, egen PR direkt efter «Spärren»:
   modellens text bedömer priser vi inte mätt. «… ligger väl i linje med vad ett företagsbredband på den hastigheten normalt
   kostar», «en rimlig nivå för en anslutning i den klassen» och «Ert avtal är korrekt prissatt» stod på fakturor där vi
   saknar jämförelsepris. Kundmeningsfiltret (KM-12) känner andra formuleringar av samma beröm.
+  **Mätt vidare samma dag med märkord och ovanliga tal i varje fält modellen fyller, genom hela handlern. Felet är större än texten:**
+  · *Talen.* `recommend()` börjar med modellens svar, och koden skriver bara över det när den har ett pris. En bredbandsfaktura utan
+    läsbar hastighet fick modellens egen besparing, vårt arvode på den och ordet «verifierat listpris».
+  · *Namnet.* På bredband kom leverantörens namn från modellen och priset från Tele2: «3 828 kr/år hos Bahnhof Företag».
+  · *Utfallet.* Samma faktura (260 kr, 100 Mbit/s) fick poängen 85 eller ingen poäng, beroende på modellens ja eller nej.
+  Lagningen är byggd och ligger som nästa PR: resultatet börjar tomt och bara koden fyller det. Mot main, 564 fakturor: ingen byter
+  väg, och tolv byten försvinner. Alla tolv vilade på modellens eget pris.
+- **Bredbandspriserna, avlästa 23 dec (`probe-bredband-direct`, körning 51333616179), underlag för bredbandssteget:** Max kostar
+  199/239/239 kr med 12 månaders bindning på Götgatan, mot bokens 239/279/319. Hastigheten är 1200/1200, inte 1200/100. Standard
+  kostar 279–543 kr i Sundbyberg och 399–487 kr i Östersund. **Öppet:** priserna kommer ur Tele2:s katalog `REGULAR`, och katalogen
+  `BUSINESS` svarar 400. Om `REGULAR` är privatutbudet jämför vi företag med priser de kanske inte får köpa till. Avgörs i steget.
 - **PR A är mergad:** PR #95, merge-commit bb636c51 (22 dec), efter fem granskningsvarv. Femte blicken loggade tre [VAKT]
   (`ops/GRANSKNING-fortnoxpriser-femte.md`): F5-1 (inget test går från lagrad kreditnota via `watchedCard` till `rumLage`),
   F5-2 (en ny avisering utan årtal blir grön efter årsskiftet) och F5-3 (rubriken i `lugn_omatt` låses bara av sonden).

@@ -60,6 +60,15 @@ export function AuthProvider({ children }) {
       });
   }, []);
 
+  // Inloggningslänken öppnas i en ny flik. Fliken där fakturan är vald ska märka det (sonden sparren).
+  useEffect(() => {
+    const las = () => {
+      try { setEmail(localStorage.getItem(STORAGE_KEY) || null); setSessionToken(localStorage.getItem(SESSION_KEY) || null); } catch {}
+    };
+    window.addEventListener('storage', las);
+    return () => window.removeEventListener('storage', las);
+  }, []);
+
   const login = useCallback((e, session) => {
     try { localStorage.setItem(STORAGE_KEY, e); } catch {}
     setEmail(e);

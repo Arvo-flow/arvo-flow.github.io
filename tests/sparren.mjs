@@ -1,4 +1,4 @@
-// tests/sparren.mjs — spärren efter tio analyser har en väg ut (GK-06..10). Avläst 23 dec 2026: ingenting öppnade den. Kundens
+// tests/sparren.mjs — spärren efter tio analyser har en väg ut (GK-06..12). Avläst 23 dec 2026: ingenting öppnade den. Kundens
 // adress sparades bara i webbläsaren, kunden skickades till Fortnoxkopplingen som är pausad, en inloggning räknades inte, och
 // servern sparade spärren tillsammans med fakturan i cachen.
 //
@@ -57,5 +57,20 @@ describe('GK · spärren har en väg ut', () => {
       assert.doesNotMatch(utanKommentarer(las(f)), /utöka din kvot|[Hh]ör av er så öppnar|kontakta oss för en ny/, f);
     }
     assert.doesNotMatch(utanKommentarer(las('api/validate-magic.mjs')), /BYPASS|process\.env/);
+  });
+
+  test('GK-11 · taket räknar svenska dygn och gäller inte den inloggade', () => {
+    assert.deepEqual(u.tio, Array(10).fill(200), 'premissen: tio analyser i ett svep ryms');
+    assert.equal(u.taket.status, 429, 'premissen: den elfte stoppas');
+    assert.deepEqual([u.taketInloggad.status, u.taketInloggad.epost], [200, 'kund@example.se'], '«Logga in för att fortsätta» är osant samma dag');
+    assert.equal(u.nastaMorgon, 200, '«Försök igen i morgon» är osant nästa morgon');
+    assert.deepEqual([u.foreMidnatt, u.efterMidnatt], [429, 200], 'dygnet byts inte vid svensk midnatt');
+  });
+
+  test('GK-12 · cachen delas aldrig mellan två besökare: texten och raden följer den som laddade upp', () => {
+    assert.equal(u.klockaAnonymIgen.cachad, true, 'premissen: samma besökare svarar ur cachen');
+    assert.deepEqual([u.klockaInloggad.cachad, u.klockaInloggad.rader, u.klockaInloggad.epost], [null, 1, 'kund@example.se']);
+    assert.match(u.klockaInloggad.klocka, /Vi mejlar er/);
+    for (const a of [u.klockaAnonym, u.klockaAnonymIgen]) assert.match(a.klocka, /Vi har ingen e-postadress kopplad/);
   });
 });

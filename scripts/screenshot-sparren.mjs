@@ -4,7 +4,9 @@
 // KONTROLLER, i 390 och 1600 px: den som använt sina fria analyser ser att det är inloggning som gäller, får en länk eller
 //   ett besked att det inte gick, och kan stänga rutan. En inloggad kund analyserar vidare. Serverns egen spärr går att
 //   stänga, och analysen under den går att läsa. En bunt skickar rummets nyckel och inloggningen med varje faktura.
-//   Taket per dygn säger en väg som finns. Motprov: SONDENS_ROT=<träd med mains build/> ska ge röda kontroller.
+//   Taket per dygn säger en väg som finns, också för en bunt. Inloggningslänken öppnas i en andra flik: sessionen sparas,
+//   den första fliken märker det och analyserar vidare. Rummet säger att analyser finns från före inloggningen, och
+//   dess filväljare skickar filen. Motprov: SONDENS_ROT=<träd med mains build/> ska ge röda kontroller.
 //
 // Kör: npm run build && node scripts/screenshot-sparren.mjs
 import { chromium } from 'playwright';
@@ -45,7 +47,7 @@ if (!(SVAR?.recommendation?.netSaving > 0)) { console.error('✗ premissen: hand
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN || undefined });
 const SESSION = 'sessionen';
 /** En sida med sitt lagrade läge och sina svar. `analyser` samlar vad webbläsaren skickade. */
-const sida = async (bredd, { lagrat = {}, analys = [200, SVAR], lank = [200, { ok: true }] } = {}) => {
+const sida = async (bredd, { lagrat = {}, analys = [200, SVAR], lank = [200, { ok: true }], vag = '/testa-faktura', rum = null } = {}) => {
   const c = await browser.newContext({ viewport: { width: bredd, height: 1000 } });
   await c.addInitScript((l) => { for (const [k, v] of Object.entries(l)) localStorage.setItem(k, v); }, lagrat);
   const p = await c.newPage(); const analyser = [];
@@ -54,9 +56,10 @@ const sida = async (bredd, { lagrat = {}, analys = [200, SVAR], lank = [200, { o
   await p.route('**/api/token', svara([200, { token: 'stub' }]));
   await p.route('**/api/auth/request-magic-link', svara(lank));
   await p.route('**/api/test-invoice', (r) => { const k = r.request().postDataJSON(); delete k.pdfBase64; analyser.push(k); return svara(analys)(r); });
+  if (rum) await p.route('**/api/invoice-history**', (r) => svara([200, rum(new URL(r.request().url()).searchParams)])(r));
   p.on('pageerror', (e) => fel(`sidfel: ${String(e).slice(0, 160)}`));
-  await p.goto(`${bas}/testa-faktura`, { waitUntil: 'networkidle' });
-  return { p, analyser, stang: () => c.close() };
+  await p.goto(`${bas}${vag}`, { waitUntil: 'networkidle' });
+  return { p, c, analyser, stang: () => c.close() };
 };
 const text = async (p) => (await p.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ');
 const granska = async (p, ctx, krav, forbjud = []) => {
@@ -73,9 +76,10 @@ const analysera = async (p, filer = ['telia.pdf']) => {
   await klick('uppladdningen', p.getByRole('button', { name: /Analysera/i }).first());
 };
 const SLUT = 'Ni har använt era fria analyser.'; const FORTNOX = ['Koppla Fortnox', 'reskontra. '];
+const pass = [];   // fallen är oberoende sidor och körs samtidigt
 const FULL = { arvo_successful_count: '10' }; const INNE = { ...FULL, arvo_session: SESSION, arvo_user_email: 'kund@example.se' };
 
-for (const b of [390, 1600]) {
+pass.push(...[390, 1600].map(async (b) => {
   for (const [namn, lank, krav, forbjud] of [
     ['ja', [200, { ok: true }], ['Vi har skickat en inloggningslänk till kund@example.se.'], ['Något gick fel']],
     ['nej', [502, { error: 'nej' }], [SLUT, 'Något gick fel. Försök igen om en stund.'], ['Vi har skickat']],
@@ -113,6 +117,41 @@ for (const b of [390, 1600]) {
     await analysera(p); await granska(p, ctx, ['Taket på 10 analyser per dygn är nått här på sidan. Försök igen i morgon.', 'faktura@inbox.arvoflow.se'], ['utöka din kvot']);
     await stang();
   }
-}
+}));
+pass.push(...[390, 1600].map(async (b) => {
+  const ctx = `lanken ${b}`; const { p, analyser, stang, c } = await sida(b, { lagrat: FULL });
+  await c.route('**/api/validate-magic', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ email: 'kund@example.se', session: SESSION }) }));
+  await analysera(p); await granska(p, `${ctx} sparrad`, [SLUT]);
+  const flik2 = await c.newPage(); await flik2.goto(`${bas}/testa-faktura?magic=lanken`, { waitUntil: 'networkidle' });
+  if (await flik2.evaluate(() => localStorage.getItem('arvo_session')) !== SESSION) fel(`${ctx}: sessionen sparades inte`);
+  await granska(p, `${ctx} forsta fliken`, ['telia.pdf'], [SLUT]);
+  await klick(ctx, p.getByRole('button', { name: /Analysera/i }).first()); await granska(p, ctx, ['Telia'], [SLUT]);
+  if (analyser.length !== 1 || analyser[0].session !== SESSION) fel(`${ctx}: analysen skickades ${JSON.stringify(analyser)}`);
+  await stang();
+}));
+pass.push((async () => {
+  const { p, stang } = await sida(390, { lagrat: FULL, lank: [502, {}] }); await analysera(p); await granska(p, 'nytt forsok fore', [SLUT]);
+  await p.getByPlaceholder('din@epost.se').fill('kund@example.se'); await klick('nytt forsok', p.getByRole('button', { name: /Skicka inloggningslänk/ }).last());
+  await granska(p, 'nytt forsok fel', ['Något gick fel']); await klick('nytt forsok', p.getByRole('button', { name: 'Stäng' }).last());
+  await klick('nytt forsok', p.getByRole('button', { name: /Analysera/i }).first()); await granska(p, 'nytt forsok igen', [SLUT], ['Något gick fel']); await stang();
+})());
+pass.push(...[390, 1600].map(async (b) => {
+  const { p, stang } = await sida(b, { analys: [429, { error: 'x', rateLimited: true, takPerDygn: 10 }] }); const ctx = `bunten vid taket ${b}`;
+  await analysera(p, ['telia.pdf', 'crayon-m365-azure.pdf']); await p.waitForTimeout(1500);
+  await granska(p, ctx, ['Taket på 10 analyser per dygn är nått här på sidan. Försök igen i morgon.', 'faktura@inbox.arvoflow.se']); await stang();
+}));
+// Rummet: läget räknas av registret ur en tom historik. Enhetens analyser räknas bara när nyckeln följer med.
+const { rumLage } = await import(pathToFileURL(join(HAR, 'lib/lagesregister.js')).href);
+const TOMT = (fraga) => ({ ok: true, analyses: [], watched: [], rum: rumLage({ analyses: [], watched: [] }), cohort: {}, publicBench: {}, forecasts: {}, branchAnchors: {},
+  email: fraga.get('session') ? 'kund@example.se' : null, frånDennaEnhet: fraga.get('session') && /^[0-9a-f]{32}$/.test(fraga.get('fingerprint') ?? '') ? 3 : 0 });
+pass.push(...[390, 1600].map(async (b) => { for (const inne of [true, false]) {
+  const ctx = `rummet ${inne ? 'inloggad' : 'anonym'} ${b}`; const { p, stang } = await sida(b, { lagrat: inne ? INNE : {}, vag: '/portfolio', rum: TOMT });
+  await granska(p, ctx, inne ? ['3 analyser till finns på den här datorn', 'kund@example.se', 'Ladda upp fakturorna igen här'] : [], inne ? [] : ['finns på den här datorn']);
+  const [begaran] = await Promise.all([p.waitForRequest((r) => /\/api\/(kontor-ingest|test-invoice)$/.test(r.url()), { timeout: 5000 }).catch(() => null),
+    p.setInputFiles('input[type="file"]', join(HAR, 'test-pdfs/telia.pdf'))]);
+  if (!begaran || (begaran.postDataJSON().pdfBase64 ?? '').length < 1000) fel(`${ctx}: filväljaren skickade ingen faktura`);
+  await stang();
+} }));
+for (const r of await Promise.allSettled(pass)) if (r.status === 'rejected') fel(`fallet avbröts: ${String(r.reason).slice(0, 200)}`);
 await browser.close(); server.close();
-console.log(process.exitCode ? '✗ röda kontroller ovan' : '✓ spärren, serverns spärr, inloggad kund, bunten och taket vid 390 och 1600 px');
+console.log(process.exitCode ? '✗ röda kontroller ovan' : '✓ spärren, serverns spärr, inloggningslänken, inloggad kund, bunten, taket och rummet vid 390 och 1600 px');

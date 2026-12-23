@@ -213,7 +213,7 @@ describe('UK · Kvoten tas bara ut för arbete vi faktiskt utför', () => {
 
   test('UK-14 · cachen läses FÖRE kvoten räknas upp', () => {
     const cache = API3.indexOf('const cached = await kv.get(cacheKey);');
-    const kvot  = API3.indexOf('const rlSkal = await checkRateLimit(kv, clientIp);');
+    const kvot  = API3.indexOf('const rlSkal = bevisadEpost ? null : await checkRateLimit(kv, clientIp);');
     assert.ok(cache > 0 && kvot > 0, 'ankarna hittades inte — vakten mäter inte det den påstår');
     assert.ok(cache < kvot,
       'rate-limitern RÄKNAR UPP kvoten; ligger den före cacheläsningen debiteras kunden för '

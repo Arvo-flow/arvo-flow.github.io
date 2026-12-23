@@ -45,6 +45,11 @@ function truncateReasoning(text, maxSentences = 2) {
   return sentences.slice(0, maxSentences).join(' ').trim();
 }
 
+// Talet kommer från servern, aldrig härifrån; saknas det nämns inget tal.
+const takBesked = (data) => (data?.takPerDygn
+  ? `Taket på ${data.takPerDygn} analyser per dygn är nått här på sidan. Försök igen i morgon. ${LOFTEN_TEXT.vidarebefordran}`
+  : (data?.error ?? `Taket för i dag är nått här på sidan. Försök igen i morgon. ${LOFTEN_TEXT.vidarebefordran}`));
+
 function useCountUp(target, duration = 1600) {
   const [val, setVal] = React.useState(0);
   React.useEffect(() => {
@@ -556,7 +561,7 @@ const TestaFaktura = () => {
         } else {
           failed++;
           setBatchInvoices((prev) => prev.map((inv, idx) => idx === i ? {
-            ...inv, status: 'failed', error: data.error ?? 'Analys misslyckades',
+            ...inv, status: 'failed', error: res.status === 429 ? takBesked(data) : (data.error ?? 'Analysen misslyckades. Försök igen om en stund.'),
           } : inv));
         }
       } catch (err) {
@@ -577,8 +582,13 @@ const TestaFaktura = () => {
     setBatchLoading(false);
   };
 
+  // Den som loggar in i en annan flik kommer tillbaka till en öppen ruta med fakturan vald.
+  React.useEffect(() => { if (sessionToken) setGateOpen(false); }, [sessionToken]);
+
   const runAnalysis = async () => {
     if (!file) { setError('Välj en PDF-faktura först.'); return; }
+    setGateLank(null);
+    setGateFel(false);
     // grindPausad(): grundarbeslut 2026-09-05, öppet fönster t.o.m. 6 sep 18:00 UTC. Fönstret
     // stänger sig SJÄLVT — se lib/grindpaus.js. Ingen behöver komma ihåg att sätta tillbaka den.
     // En inloggad kund spärras inte (GK-06). Förut öppnade ingenting spärren: adressen sparades bara i webbläsaren, och
@@ -597,7 +607,6 @@ const TestaFaktura = () => {
       const successCount  = parseInt(localStorage.getItem('arvo_successful_count') ?? '0');
       if (successCount >= FREE_SUCCESSFUL) {
         setGateReason('quota');
-        setGateLank(null);
         setGateOpen(true);
         return;
       }
@@ -654,7 +663,6 @@ const TestaFaktura = () => {
         setPhase('done');
         setResult(data);
         setGateReason('saving_limit');
-        setGateLank(null);
         setGateOpen(true);
         return;
       }
@@ -679,9 +687,7 @@ const TestaFaktura = () => {
         // Talet kommer från servern, aldrig härifrån: «max 5/dag» stod hårdkodat här medan
         // backend ägde gränsen, så en höjning gjorde ytans besked falskt. Saknas talet nämner
         // vi inget — hellre tyst än en siffra utan täckning (regel 3).
-        setError(data?.takPerDygn
-          ? `Taket på ${data.takPerDygn} analyser per dygn är nått här på sidan. Försök igen i morgon. ${LOFTEN_TEXT.vidarebefordran}`
-          : (data?.error ?? `Taket för i dag är nått här på sidan. Försök igen i morgon. ${LOFTEN_TEXT.vidarebefordran}`));
+        setError(takBesked(data));
         return;
       }
 
@@ -1394,6 +1400,10 @@ const TestaFaktura = () => {
                 );
               })}
             </BatchInvoiceList>
+            {/* Skälet till det som misslyckades, en gång per skäl. Förut stod bara «Misslyckades» på raden. */}
+            {[...new Set(batchInvoices.filter((inv) => inv.status === 'failed').map((inv) => inv.error))].filter(Boolean).map((skal) => (
+              <ErrorBox key={skal}>{skal}</ErrorBox>
+            ))}
 
             {batchJob?.status !== 'done' && batchJob?.status !== 'failed' && (
               <p style={{ fontSize: 12, color: '#888', textAlign: 'center', margin: 0 }}>
