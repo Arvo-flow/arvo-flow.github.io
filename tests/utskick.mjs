@@ -117,15 +117,16 @@ describe('UT · utskicken', () => {
     assert.doesNotMatch(faktura, /Bekräftelse till:/, 'adressfältet byts mot en text medan kunden skriver (U1-3)');
     // Beskedet nämner adressen i fältet, så fältet är låst medan det skickas (U2-1, U2-5), och ett formulär som skickar
     // nollställs inte när det stängs. Vad kunden ser i webbläsaren prövas av scripts/screenshot-utskick.mjs.
-    const sidor = [faktura, utanKommentarer(las('src/pages/Intelligence/index.js')), utanKommentarer(las('src/pages/Aktivera/index.js'))];
-    const falt = sidor.flatMap((k) => [...k.matchAll(/type="email"[^>]*?value=\{(\w+)\}\s*(readOnly=\{\w+(?: === 'submitting')?\})?/g)].map((m) => [m[1], !!m[2]]));
+    const sidor = [faktura, utanKommentarer(las('src/pages/Intelligence/index.js')), utanKommentarer(las('src/pages/Aktivera/index.js')), nav];
+    const falt = sidor.flatMap((k) => [...k.matchAll(/type="email"[^>]*?value=\{([\w.]+)\}\s*(readOnly=\{\w+(?: === 'submitting')?\})?/g)].map((m) => [m[1], !!m[2]]));
     // De två öppna fälten skickar inget mejl, och deras besked nämner ingen adress: avtalets påminnelse och den sparade adressen.
     assert.deepEqual(falt.filter(([, last]) => !last).map(([n]) => n), ['email', 'reviewQueueEmail'], 'ett adressfält är öppet medan det skickas');
-    assert.equal(falt.length, 9, 'premissen: adressfälten hittas');
+    assert.equal(falt.length, 10, 'premissen: adressfälten hittas');
+    assert.match(nav, /if \(authState !== 'submitting'\) \{ setAuthForm\(EMPTY_AUTH\); setAuthState\('idle'\); \}/);
     assert.equal((faktura.match(/setDownloadModalOpen\(false\); nollstallNedladdning\(\);/g) ?? []).length, 2);
     for (const l of ['modalEmailState', 'activationStatus']) assert.match(faktura, new RegExp(`if \\(${l} !== 'submitting'\\) \\{ set`), l);
     assert.doesNotMatch(faktura, /kunde inte ta emot beställningen|kunde inte skicka analysen/, 'svaret kan ha tappats på vägen (U2-2)');
-    for (const k of sidor.slice(1)) {
+    for (const k of sidor.slice(1, 3)) {
       assert.match(k, /setUtanMejl\(\(await res\.json\(\)\)\.bekraftelseSkickad !== true\)/);   // U2-3
       assert.match(k, /\{utanMejl && <\w+>Mejlet gick inte att skicka till adressen\./);
     }

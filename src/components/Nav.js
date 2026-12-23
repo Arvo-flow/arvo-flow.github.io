@@ -314,7 +314,7 @@ const Nav = ({ variant = 'public' }) => {
                 <Button $variant="ghost" $size="sm" onClick={logout}>Logga ut</Button>
               </AuthChip>
             ) : (
-              <Button $variant="ghost" $size="sm" onClick={() => { setAuthForm(EMPTY_AUTH); setAuthState('idle'); setAuthModal(true); }}>
+              <Button $variant="ghost" $size="sm" onClick={() => { if (authState !== 'submitting') { setAuthForm(EMPTY_AUTH); setAuthState('idle'); } setAuthModal(true); }}>
                 Logga in
               </Button>
             )}
@@ -353,6 +353,7 @@ const Nav = ({ variant = 'public' }) => {
                     type="email"
                     placeholder="anna@acme.se"
                     value={authForm.email}
+                    readOnly={authState === 'submitting'}
                     onChange={(e) => setAuthForm({ email: e.target.value })}
                     autoComplete="email"
                     autoFocus

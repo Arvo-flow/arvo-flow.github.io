@@ -735,7 +735,7 @@ Var och en byggs i en egen PR, med egen granskning.
     Hover-lagret i `src/components/Button.js` låg ovanpå texten, sedan den visuella identiteten byttes. Pixlar i knappens mitt: 365 i vila och 0 under pekaren på main.
     Två rader CSS, egen commit (KN-01 och sonden).
   *Tredje varvet, efter den andra domen (`ops/GRANSKNING-utskick-andra.md`: BLOCKERAR, två sällsynta [KUND]):*
-  · U2-1 och U2-5: adressfältet är låst medan det skickas, i alla formulär som skickar mejl. Ett formulär som skickar
+  · U2-1 och U2-5: adressfältet är låst medan det skickas, i alla formulär som skickar mejl, också menyns inloggning. Ett formulär som skickar
     nollställs inte när det stängs och öppnas igen. Beskedet nämner alltså adressen som skickades.
   · U2-2: feltexten är «Något gick fel. Försök igen om en stund.» Den gamla sa att beställningen uteblev, också när bara
     svaret tappades. Samma sak i e-postgrinden.

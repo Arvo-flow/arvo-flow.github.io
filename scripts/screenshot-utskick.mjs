@@ -163,6 +163,13 @@ const formularen = async (b) => {
     await skrivVidare(p, p.locator('.ac-email-input')); await klick(ctx, p.getByRole('button', { name: 'Stäng' }).last()); await klick(ctx, oppna); await p.waitForTimeout(SEN);
     await granska(p, ctx, ['Anmälan mottagen', 'kund@example.se', 'gick inte att skicka.'], ['kund@example.seXX']); lika(`${ctx} anrop`, p.anrop[ANMALAN], 1); await p.close();
   }
+  {
+    const p = await sida(b, { [LANK]: [...JA, SEN] }); const ctx = `mitt i menyns inloggning ${b}`; await p.goto(`${bas}/`, { waitUntil: 'networkidle' });
+    const oppna = p.getByRole('button', { name: 'Logga in' }).first(); await klick(ctx, oppna); await skriv(ctx, p.locator('#auth-email'));
+    await klick(ctx, p.getByRole('button', { name: /Skicka inloggningslänk/ }).last()); await skrivVidare(p, p.locator('#auth-email'));
+    await klick(ctx, p.getByRole('button', { name: 'Stäng' }).last()); await klick(ctx, oppna); await p.waitForTimeout(SEN);
+    await granska(p, ctx, ['Vi har skickat en inloggningslänk till kund@example.se.'], []); await p.close();
+  }
   for (const vag of ['intelligence', 'aktivera']) for (const [namn, svar, krav, forbjud] of [['ja', OKB, ['Anmälan mottagen.', 'kund@example.se'], ['gick inte att skicka']],
     ['kunden nej', [...UTAN, 600], ['Anmälan mottagen.', 'Mejlet gick inte att skicka till adressen.', 'kund@example.se'], ['kund@example.seXX']], ['larmet nej', NEJ, ['Något gick fel — försök igen.'], ['Anmälan mottagen.']]]) {
     const p = await sida(b, { [ANMALAN]: svar }); const ctx = `${vag} ${namn} ${b}`; await p.goto(`${bas}/${vag}`, { waitUntil: 'networkidle' });
