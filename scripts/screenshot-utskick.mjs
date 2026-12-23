@@ -171,6 +171,28 @@ const formularen = async (b) => {
     await klick(ctx, p.getByRole('button', { name: 'Stäng' }).last()); await klick(ctx, oppna); await p.waitForTimeout(SEN);
     await granska(p, ctx, ['Vi har skickat en inloggningslänk till kund@example.se.'], []); await p.close();
   }
+  // Ett nej som kommer medan rutan är stängd syns när den öppnas igen, och adressen står kvar (U3-3).
+  for (const [namn, vag, oppnaNamn, faltet, skicka, besked] of [
+    ['bestallningen', BEST, /Beställ besparingsunderlaget/, (p) => falt(p), /Beställ underlaget/, 'Något gick fel. Försök igen om en stund.'],
+    ['anmalan', ANMALAN, /Aktivera Arvo Intelligence/, (p) => p.locator('.ac-email-input'), /^Skicka/, 'Något gick fel — försök igen.'],
+    ['menyn', LANK, 'Logga in', (p) => p.locator('#auth-email'), /Skicka inloggningslänk/, 'Något gick fel — försök igen.']]) {
+    const nej = [...NEJ, 900]; const p = namn === 'menyn' ? await sida(b, { [LANK]: nej }) : await vy(b, { [vag]: nej, [ANALYS]: JA }); const ctx = `stangd under nejet ${namn} ${b}`;
+    if (namn === 'menyn') await p.goto(`${bas}/`, { waitUntil: 'networkidle' });
+    const oppna = p.getByRole('button', { name: oppnaNamn }).first();
+    await klick(ctx, oppna); await skriv(ctx, faltet(p)); await klick(ctx, p.getByRole('button', { name: skicka }).last());
+    await klick(ctx, p.getByRole('button', { name: 'Stäng' }).last()); await p.waitForTimeout(1300); await klick(ctx, oppna);
+    await granska(p, ctx, [besked], []); lika(`${ctx} adressen`, await faltet(p).inputValue().catch(() => null), 'kund@example.se');
+    // Beskedet är läst när rutan stängs, och nästa gång är den tom på besked.
+    await klick(ctx, p.getByRole('button', { name: 'Stäng' }).last()); await klick(ctx, oppna); await granska(p, `${ctx} igen`, [], [besked]); await p.close();
+  }
+  // Fältet och knappen ryms i anmälans kort också på en smal telefon (U3-4).
+  for (const bredd of b === 390 ? [320, 390] : [b]) {
+    const p = await vy(b, {}); await p.setViewportSize({ width: bredd, height: 900 }); const ctx = `anmalans kort ${bredd}`;
+    await klick(ctx, p.getByRole('button', { name: /Aktivera Arvo Intelligence/ }).first()); await p.waitForTimeout(300);
+    const matt = await p.evaluate(() => { const r = (e) => e.getBoundingClientRect(); const rad = document.querySelector('.ac-email-row'); const kort = r(rad.closest('form')); return { kort: kort.right, falt: r(rad.querySelector('input')).width, delar: [...rad.children].map((e) => r(e).right) }; });
+    if (matt.delar.some((x) => x > matt.kort + 0.5) || matt.falt < 180) fel(`${ctx}: fältet eller knappen ryms inte ${JSON.stringify(matt)}`);
+    await p.screenshot({ path: join(UT, `anmalans-kort-${bredd}.png`) }); await p.close();
+  }
   // Menyns inloggning vid ett nej, ett tappat svar och inget svar alls: då släpper tidsgränsen formuläret (U3-2).
   for (const [namn, svar] of [['nej', NEJ], ['svaret tappat', [0]], ['inget svar', STUM]]) {
     const p = await sida(b, { [LANK]: svar }); const ctx = `menyn ${namn} ${b}`; if (svar === STUM) await p.clock.install();

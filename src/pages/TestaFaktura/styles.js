@@ -1879,10 +1879,11 @@ export const ActivationCard = styled.div`
   }
 
   /* ── Email input ── */
-  .ac-email-row { display: flex; gap: 8px; }
+  /* På en telefon får fält och knapp varsin rad: knappen stack ut ur kortet (U3-4). */
+  .ac-email-row { display: flex; flex-wrap: wrap; gap: 8px; > button { flex: 1 0 auto; } }
 
   .ac-email-input {
-    flex: 1; padding: 12px 14px;
+    flex: 999 1 220px; min-width: 0; padding: 12px 14px;
     border: 1px solid ${({ theme }) => theme.color.borderStrong};
     border-radius: 10px;
     font-family: inherit; font-size: 14.5px;

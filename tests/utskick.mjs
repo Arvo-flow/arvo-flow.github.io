@@ -122,9 +122,14 @@ describe('UT · utskicken', () => {
     // De två öppna fälten skickar inget mejl, och deras besked nämner ingen adress: avtalets påminnelse och den sparade adressen.
     assert.deepEqual(falt.filter(([, last]) => !last).map(([n]) => n), ['email', 'reviewQueueEmail'], 'ett adressfält är öppet medan det skickas');
     assert.equal(falt.length, 10, 'premissen: adressfälten hittas');
-    assert.match(nav, /if \(authState !== 'submitting'\) \{ setAuthForm\(EMPTY_AUTH\); setAuthState\('idle'\); \}/);
-    assert.equal((faktura.match(/setDownloadModalOpen\(false\); nollstallNedladdning\(\);/g) ?? []).length, 2);
-    for (const l of ['modalEmailState', 'activationStatus']) assert.match(faktura, new RegExp(`if \\(${l} !== 'submitting'\\) \\{ set`), l);
+    // Rutorna nollställs när de stängs, och bara när de inte skickar: ett svar som kommer medan rutan är stängd syns (U3-3).
+    assert.match(nav, /const stangInloggning = \(\) => \{ setAuthModal\(false\); setAuthState\(\(lage\) => \(lage === 'submitting' \? lage : 'idle'\)\); \};/);
+    assert.equal((nav.match(/setAuthModal\(false\)/g) ?? []).length, 1, 'menyns ruta stängs på ett ställe');
+    assert.match(faktura, /const utomSkickande = \(lage\) => \(lage === 'submitting' \? lage : 'idle'\);/);
+    for (const [oppen, lage] of [['setModalOpen', 'setModalEmailState'], ['setDownloadModalOpen', 'setDownloadEmailState'], ['setActivationOpen', 'setActivationStatus']]) {
+      assert.match(faktura, new RegExp(`${oppen}\\(false\\); ${lage}\\(utomSkickande\\);`), oppen);
+      assert.doesNotMatch(faktura, new RegExp(`onClick=\\{[^\\n]*(${oppen}\\(false\\)|${lage}\\('idle'\\))`), `${oppen}: en knapp nollställer på egen hand`);
+    }
     // Ett svar kan tappas på vägen till webbläsaren, och Resends svar på vägen till oss. Då har mejlet gått, så ingen
     // text får påstå att det inte gjorde det (U2-2, U3-1). Och ett anrop utan svar får inte låsa formuläret för gott (U3-2).
     const lank = utanKommentarer(las('api/auth/request-magic-link.mjs'));

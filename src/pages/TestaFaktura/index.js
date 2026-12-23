@@ -830,8 +830,12 @@ const TestaFaktura = () => {
     }
   };
 
-  // Ett formulär som skickar nollställs inte när det stängs eller öppnas igen: svaret hör till adressen som skickades.
-  const nollstallNedladdning = () => setDownloadEmailState((lage) => (lage === 'submitting' ? lage : 'idle'));
+  // Rutorna nollställs när de stängs, aldrig när de öppnas och aldrig medan de skickar. Så hör beskedet till adressen som
+  // skickades (U2-1), och ett svar som kommer medan rutan är stängd visas när den öppnas igen (U3-3).
+  const utomSkickande = (lage) => (lage === 'submitting' ? lage : 'idle');
+  const stangBestallning = () => { setModalOpen(false); setModalEmailState(utomSkickande); };
+  const stangNedladdning = () => { setDownloadModalOpen(false); setDownloadEmailState(utomSkickande); };
+  const stangAnmalan = () => { setActivationOpen(false); setActivationStatus(utomSkickande); };
 
   const sendConfirmationMail = async (emailAddr) => {
     const res = await fetch('/api/send-confirmation', {
@@ -2764,7 +2768,7 @@ const TestaFaktura = () => {
                 $variant="gradient"
                 $size="lg"
                 style={{ width: '100%', justifyContent: 'center' }}
-                onClick={() => { if (modalEmailState !== 'submitting') { setModalEmail(gateEmail || ''); setModalEmailState('idle'); } setModalOpen(true); }}
+                onClick={() => { setModalEmail((adress) => adress || gateEmail || ''); setModalOpen(true); }}
               >
                 {_switchCtaLabel} <Icon name="arrow" size={16} />
               </Button>
@@ -2847,7 +2851,7 @@ const TestaFaktura = () => {
               $size="lg"
               style={{ width: '100%', justifyContent: 'center' }}
               onClick={() => {
-                if (activationStatus !== 'submitting') { setActivationEmail(gateEmail ?? ''); setActivationStatus('idle'); }
+                setActivationEmail((adress) => adress || gateEmail || '');
                 setActivationOpen(true);
               }}
             >
@@ -2995,9 +2999,9 @@ const TestaFaktura = () => {
       )}
 
       {modalOpen && result && (
-        <ModalOverlay onClick={(e) => { if (e.target === e.currentTarget) { setModalOpen(false); } }}>
+        <ModalOverlay onClick={(e) => { if (e.target === e.currentTarget) stangBestallning(); }}>
           <ModalCard>
-            <button className="close" onClick={() => { setModalOpen(false); }} aria-label="Stäng">×</button>
+            <button className="close" onClick={stangBestallning} aria-label="Stäng">×</button>
 
             {modalEmailState === 'sent' || modalEmailState === 'mottagen' ? (
               <div className="sent-state">
@@ -3080,9 +3084,9 @@ const TestaFaktura = () => {
       )}
 
       {downloadModalOpen && result && (
-        <ModalOverlay onClick={(e) => { if (e.target === e.currentTarget) { setDownloadModalOpen(false); nollstallNedladdning(); } }}>
+        <ModalOverlay onClick={(e) => { if (e.target === e.currentTarget) stangNedladdning(); }}>
           <ModalCard>
-            <button className="close" onClick={() => { setDownloadModalOpen(false); nollstallNedladdning(); }} aria-label="Stäng">×</button>
+            <button className="close" onClick={stangNedladdning} aria-label="Stäng">×</button>
             {downloadEmailState === 'sent' ? (
               <div className="sent-state">
                 <span className="sent-icon"><Icon name="check" size={20} stroke={2.5} /></span>
@@ -3130,9 +3134,9 @@ const TestaFaktura = () => {
 
       {/* ── Activation Modal — Arvo Intelligence onboarding ───────────────── */}
       {activationOpen && (
-        <ModalOverlay onClick={(e) => { if (e.target === e.currentTarget) setActivationOpen(false); }}>
+        <ModalOverlay onClick={(e) => { if (e.target === e.currentTarget) stangAnmalan(); }}>
           <ActivationCard>
-            <button className="ac-close" onClick={() => setActivationOpen(false)} aria-label="Stäng">×</button>
+            <button className="ac-close" onClick={stangAnmalan} aria-label="Stäng">×</button>
 
             {activationStatus === 'sent' || activationStatus === 'mottagen' ? (
               /* ── Success state ── */
