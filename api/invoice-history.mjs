@@ -484,7 +484,7 @@ export function watchedCard(a) {
     detail = cur
       ? `Leverantörens publika listpris finns bara i ${cur}. Att räkna om till en svensk besparing via dagskurs vore en gissning — och vi sätter aldrig en siffra vi inte kan stå för.`
       : 'Leverantörens publika listpris finns bara i utländsk valuta. Att räkna om till en svensk besparing via dagskurs vore en gissning — och vi sätter aldrig en siffra vi inte kan stå för.';
-    action = 'Koppla avtalet så jämför vi mot ert faktiska pris i kronor.';
+    action = 'Ingen åtgärd behövs.';
   } else if (reason.includes('lineSum') || reason.includes('radsumma') || reason.includes('≠')) {
     // Fakturans egna tal går inte ihop — radsumman möter inte totalen. Det är en HELT annan sak
     // än valuta, och kunden ska få veta vilken. Inga belopp här: siffrorna är interna mätvärden.
@@ -492,7 +492,7 @@ export function watchedCard(a) {
     headline = 'Fakturans egna tal stämmer inte — vi prissätter inte på ett osäkert underlag';
     detail = 'Raderna summerar inte till fakturans totalbelopp. Innan vi vet vilket tal som gäller '
       + 'sätter vi ingen siffra alls — en jämförelse mot fel underlag är värre än ingen jämförelse.';
-    action = 'Vi läser om fakturan manuellt och återkommer.';
+    action = null;
   } else if (reason.includes('fingerprint_mismatch') || reason.includes('categorization_conflict')) {
     // ── VÅR EGEN KONTROLL, INTE KUNDENS FAKTURA (grundargranskning 2026-08-15) ────────────────
     // Fortnox-fakturan bar `fingerprint_mismatch` — vår leverantörskontroll sa emot vår egen
@@ -507,10 +507,9 @@ export function watchedCard(a) {
     detail = 'Vår leverantörskontroll och vår kategorisering gav olika svar om vilken sorts kostnad '
       + 'det här är. Vi prissätter aldrig när våra egna kontroller är oense — att jämföra mot fel '
       + 'marknad är värre än att vänta.';
-    // ⚠️ «och vi återkommer» ströks 2026-09-18 (samma dom som Q2). notifyReviewQueue larmar
-    // OSS, aldrig kunden — det finns ingen mekanik som hör av sig. Att en människa läser är
-    // sant; att vi återkommer är ett löfte utan väg.
-    action = 'En människa läser om fakturan.';
+    // ⚠️ «och vi återkommer» ströks 2026-09-18: notifyReviewQueue larmar OSS, aldrig kunden. «En människa läser om
+    // fakturan» ströks 2026-12-23: larmet går till en adress utan inkorg och studsar (mätt 29 sep). BK-14.
+    action = null;
   } else if (reason.includes('credit_note')) {
     kind = 'Kreditnota';
     headline = 'En kreditfaktura — ingen kostnad att prissätta';
@@ -520,17 +519,17 @@ export function watchedCard(a) {
     kind = 'Beloppskontroll';
     headline = 'Beloppen bär ett troligt format-/valutafel';
     detail = 'Talen ser inte rimliga ut för en svensk SME — vi prissätter aldrig på en faktura vi misstänker är feltolkad.';
-    action = 'Vi granskar fakturan manuellt och återkommer.';
+    action = null;
   } else if (/ellevio|vattenfall|e\.?on|elnät|elnat|nätavgift|natavgift/.test(sup) || reason.includes('elnat')) {
     kind = 'Reglerad nätkostnad';
-    headline = 'Elnätet går inte att byta — men vi bevakar tariffen';
+    headline = 'Elnätet går inte att byta';
     detail = 'Elnätsavgiften är en reglerad monopolkostnad utan marknad att byta till. Att lova en besparing vore oärligt.';
-    action = 'Vi bevakar er nättariff och larmar vid förändring.';
+    action = 'Ingen åtgärd behövs.';
   } else if (/binero|loopia|one\.com|gleSYS|glesys|webbhotell|hosting|domän|doman|\.se$/.test(sup)) {
     kind = 'Fragmenterad marknad';
-    headline = 'Ingen verifierad prisnivå ännu — under bevakning';
+    headline = 'Ingen verifierad prisnivå ännu';
     detail = 'Webbhotell, domän och hosting är en splittrad marknad utan ett verifierat svenskt golv vi kan jämföra mot. Vi flaggar hellre än gissar.';
-    action = 'Ladda upp avtalet/specen så bygger vi en ärlig jämförelse.';
+    action = null;
   // ⚠️ `volume_data_required` TILLKOM 2026-09-17 EFTER MÄTNING MOT PRODUKTIONEN. Granskningens F2:
   // grenen läste bara `no_benchmark`, som sätts ENBART inuti `if (!catDef)` i api/test-invoice.mjs
   // — alltså när kategorin SAKNAS i prisboken. Alla deklarerade kategorier FINNS där, så registret
@@ -572,8 +571,8 @@ export function watchedCard(a) {
     } else {
       kind = 'Ej prissatt kategori';
       headline = 'Mottagen och klassad — men utan verifierat golv att prissätta mot';
-      detail = 'Vi såg fakturan och la den under uppsikt. Vi sätter ingen siffra förrän vi har en verifierad marknadsreferens — aldrig en gissning.';
-      action = 'Under bevakning — vi prissätter så snart ett verifierat golv finns.';
+      detail = 'Vi har läst fakturan. Vi sätter ingen siffra förrän vi har en verifierad marknadsreferens — aldrig en gissning.';
+      action = 'Ingen åtgärd behövs.';
     }
   } else {
     // ── RESERVKORTET FÅR INTE PÅSTÅ ETT SKÄL (grundargranskning 2026-08-15) ───────────────────
@@ -581,13 +580,13 @@ export function watchedCard(a) {
     // utdelad till varje kod ingen tänkt på. För `fingerprint_mismatch` blev det en osanning i
     // kundyta, och den formen kan uppstå igen med nästa nya kod: reservkortet vet per definition
     // INTE varför vi stoppade. Det enda ärliga en okänd kod kan bära är att vi stoppade, att
-    // skälet är tekniskt, och att en människa tar vid. En tystnad med rätt motivering är
+    // skälet är tekniskt. En tystnad med rätt motivering är
     // premium; en tystnad med påhittad motivering är en pose (bevakat-kortets läxa, andra gången).
     kind = 'Under granskning';
     headline = 'Mottagen — men vi stoppade prissättningen';
-    detail = 'Vi såg fakturan och la den under uppsikt. Skälet är tekniskt, och vi översätter det '
+    detail = 'Vi har läst fakturan. Skälet är tekniskt, och vi översätter det '
       + 'hellre inte till ett påstående om ert avtal som vi inte kan stå för.';
-    action = 'En människa läser om fakturan.';
+    action = null;
   }
   // Fakturanumret följer med kortet: vi säger att vi INTE prissatte den här fakturan, och då
   // måste ekonomichefen kunna slå upp exakt rätt papper. Med två Slack-fakturor i pärmen är

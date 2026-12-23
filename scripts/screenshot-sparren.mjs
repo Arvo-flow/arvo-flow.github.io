@@ -199,10 +199,22 @@ pass.push(...[390, 1600].flatMap((b) => [
   await granska(p, ctx, [...krav, 'Filen är för stor.'], forbjud); await stang();
 })));
 // Ett rum med många fakturor visar bara de senaste. Då ges inget råd som kanske inte fungerar.
-pass.push((async () => { const { watchedCard } = await import(pathToFileURL(join(HAR, 'api/invoice-history.mjs')).href);
-  const watched = Array.from({ length: 11 }, (_, i) => watchedCard({ id: i + 1, supplier: `Leverantör ${i + 1}`, normalized_supplier: `Leverantör ${i + 1}`, category: 'saas-crm', route: 'unsupported', triage_reason: 'no_benchmark', created_at: '2026-12-01T10:00:00Z', annual_cost: 12000 }));
-  const { p, stang } = await sida(390, { lagrat: INNE, vag: '/portfolio', rum: (f) => ({ ...TOMT(f), watched, rum: rumLage({ analyses: [], watched }) }) });
+const { watchedCard } = await import(pathToFileURL(join(HAR, 'api/invoice-history.mjs')).href);
+const utanPris = (antal) => (f) => { const watched = Array.from({ length: antal }, (_, i) => watchedCard({ id: i + 1, supplier: `Leverantör ${i + 1}`, normalized_supplier: `Leverantör ${i + 1}`, category: 'saas-crm', route: 'unsupported', triage_reason: 'no_benchmark', created_at: '2026-12-01T10:00:00Z', annual_cost: 12000 }));
+  return { ...TOMT(f), watched, rum: rumLage({ analyses: [], watched }) }; };
+pass.push((async () => { const { p, stang } = await sida(390, { lagrat: INNE, vag: '/portfolio', rum: utanPris(11) });
   await granska(p, 'rummet med elva', ['Inloggad som kund@example.se'], [RADET]); await stang(); })());
+// Rådet följs i ett tomt rum, och fakturan får inget pris (J1): den syns ändå, med sitt skäl.
+pass.push(...[390, 1600].map(async (b) => { let uppladdad = false; const ctx = `radet foljs utan pris ${b}`;
+  const { p, stang } = await sida(b, { lagrat: INNE, vag: '/portfolio', rum: (f) => (uppladdad ? utanPris(1)(f) : TOMT(f)) });
+  await granska(p, `${ctx}, fore`, [RADET, 'INNAN FÖRSTA FAKTURAN'], ['Leverantör 1']);
+  await p.route('**/api/kontor-ingest', (r) => { uppladdad = true; return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); });
+  await p.setInputFiles('input[type="file"]', join(HAR, 'test-pdfs/telia.pdf'));
+  await p.getByText('Leverantör 1').first().waitFor({ timeout: 8000 }).catch(() => fel(`${ctx}: fakturan syns aldrig i rummet`));
+  await granska(p, ctx, ['Leverantör 1', 'INTE PRISSATT · 1 FAKTURA', 'En faktura utan prisjämförelse.'], ['INNAN FÖRSTA FAKTURAN']); await stang(); }));
+// Rummet kan svara med en adress utan att någon är inloggad. Då ställs ingen fråga om inloggningen (V1).
+pass.push((async () => { const { p, stang } = await sida(390, { vag: '/portfolio', rum: (f) => ({ ...TOMT(f), email: 'kund@example.se' }) });
+  await granska(p, 'rummet med adress utan inloggning', [], [RADET]); await stang(); })());
 for (const r of await Promise.allSettled(pass)) if (r.status === 'rejected') fel(`fallet avbröts: ${String(r.reason).slice(0, 200)}`);
 if (!fragor.some((f) => f.session) || fragor.some((f) => f.session && f.fingerprint)) fel(`rummet frågade efter datorns analyser under kontots namn: ${JSON.stringify(fragor[0])}`);
 await browser.close(); server.close();

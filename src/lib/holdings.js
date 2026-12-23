@@ -36,6 +36,6 @@ export function radarRader(counts) {
   if (delat) rader.push({ nyckel: 'fakturor', etikett: 'Fakturor', varde: c.fakturor ?? 0, total: true });
   rader.push({ nyckel: 'prissatta', etikett: delat ? 'Prissatta' : 'Fakturor', varde: prissatta });
   if (mottagna > 0) rader.push({ nyckel: 'mottagna', etikett: 'Mottagna', varde: mottagna });
-  if (bevakade > 0) rader.push({ nyckel: 'bevakade', etikett: 'Bevakade', varde: bevakade });
+  if (bevakade > 0) rader.push({ nyckel: 'bevakade', etikett: 'Inte prissatta', varde: bevakade });
   return rader;
 }

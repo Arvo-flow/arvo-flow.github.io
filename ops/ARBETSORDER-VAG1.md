@@ -828,7 +828,18 @@ Var och en byggs i en egen PR, med egen granskning.
     4. [KUND] liten: vid taket för alla svarar mejlvägen inte att det gäller till i morgon. Tas med punkt 1.
     5. [KUND]: öppnas Bos länk till rummet där Anna är inloggad visar rummet Bos namn med Annas adress (8 av 8, även på main).
     6. [KUND], synligt i dag, mätt 23 dec i sonden: har ingen faktura fått ett pris visar rummet «Innan första fakturan» och inget av
-       skälen, fast mejlet säger «skälet står i ert rum». Går ut direkt efter «Spärren».
+       skälen, fast mejlet säger «skälet står i ert rum». Lagat i samma PR efter fjärde blicken, se J1.
+  *Fjärde blicken blockerade på rådet i rummet (`ops/GRANSKNING-sparren-fjarde.md`, 49cb580a):*
+  · J1: den som följde rådet och laddade upp en faktura som inte fick något pris såg den aldrig, och rådet stod kvar. Orsaken var
+    punkt 6. Rummet visar nu mottagna fakturor och deras skäl också när ingen har fått ett pris, så rådet går att följa. Sonden följer
+    det från ett tomt rum till en synlig faktura; den förra versionen är röd i båda bredderna.
+  · Fler kunder ser nu korten, så deras löften utan kod är strukna i samma steg: «Vakten håller dem under uppsikt», «Vi bevakar er
+    nättariff och larmar vid förändring», «Vi återkommer», «så bygger vi en ärlig jämförelse» och «En människa läser om
+    fakturan» (larmet studsar, mätt 29 sep). BK-14 prövar varje skäl och kategori. «Bevakat» heter «Inte prissatt» i rummet.
+  · V1: sonden prövar ett rum med en adress men utan inloggning. Då ställs ingen fråga.
+  · *Loggat:* J2 [KUND] förexisterande: en gammal anonym rumsflik säger «Logga in» efter inloggning i en annan flik. J3 [KUND]
+    förexisterande, sällsynt: «Försök igen i morgon» vid inloggning mitt i en bunt eller med utgången session. J4: beskedet vid
+    dygnets tak säger inte att en inloggning hjälper direkt; tas med dygnstakets PR.
   *Kvar:* V3 (formen «koppla Fortnox» stryker sanna meningar ur modellens text; den vägen stängs av nästa PR) och V4
   (`api/fortnox/callback.mjs` skickar fel till `/connect`; ingen sida länkar dit).
 

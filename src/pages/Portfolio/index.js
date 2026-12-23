@@ -353,7 +353,7 @@ export default function Portfolio() {
         } else if (data.route === 'auto' || data.route === 'monitoring') {
           status = 'done';                                   // riktig analys → leder till rummet
         } else if (data.route === 'review_queue' || data.route === 'unsupported') {
-          status = 'review'; reviewCount++;                  // mottagen men kräver manuell granskning — ärligt kvitto
+          status = 'review'; reviewCount++;                  // mottagen, men utan prisjämförelse
         } else {
           // Varje fel blir en tillgång (regel 7): visa det FAKTISKA skälet, inte ett tomt "Misslyckades".
           [label, hint] = failReason(res.status, data?.error, data?.code);
@@ -370,7 +370,7 @@ export default function Portfolio() {
     if (gated) {
       setUploadNote('Ni har nått gränsen för fria analyser. Logga in för att fortsätta, eller vidarebefordra resten till faktura@inbox.arvoflow.se.');
     } else if (reviewCount > 0) {
-      setUploadNote('En eller flera fakturor behöver manuell granskning (t.ex. utländsk valuta eller låg läsbarhet). Vi tittar på dem och återkommer — ladda gärna upp fler under tiden.');
+      setUploadNote('En eller flera fakturor fick ingen prisjämförelse. Skälet står på varje faktura här i rummet.');
     } else if (lastHint) {
       setUploadNote(lastHint);
     }
@@ -581,6 +581,53 @@ export default function Portfolio() {
   const totalSaving  = rum?.totalSaving ?? 0;
   const arvoScore    = rum?.score ?? null;
   const standing     = rum?.standing ?? { pointer: null, label: null, niva: null, satt: false };
+  // Liggare 2: fakturorna vi inte prissatt (Zero Trust gjort synligt). Visas i både det fyllda rummet och det där ingen faktura
+  // fått ett pris: till 23 dec 2026 visade det senare «Innan första fakturan», fast mejlet sagt att skälet står i rummet.
+  const bevakat = watched.length > 0 && (
+    <Watched>
+      {/* Talet räknade fakturor medan blocken nedan är SKÄL — fyra fakturor i tre block
+          ser ut som ett räknefel. Båda enheterna sägs ut, precis som i radarn. */}
+      <div className="w-eyebrow">
+        Inte {watched.length === 1 ? 'prissatt · 1 faktura' : `prissatta · ${watched.length} fakturor`}
+        {watchedGroups.length !== watched.length && <> · {watchedGroups.length} skäl</>}
+      </div>
+      {/* ── TVÅ MENINGAR SOM MÅSTE BORT (grundargranskning 2026-08-15) ────────────────
+          1. "Inget föll mellan stolarna" var ett LÖFTE OM FULLSTÄNDIGHET som ingen kod
+             kunde belägga. Rummet kan räkna det som landat (prissatt, bevakat, på väg,
+             misslyckat) — men en faktura som avslutades UTAN att bokföra sitt beslut syns
+             i ingen av de fyra. Exakt den formen inträffade: nätavgifts-grinden svarade
+             ok:true utan att skriva en rad, och kunden såg nio av tio med den här
+             meningen ovanför. Ett löfte utan mekanik är förbjudet (regel 9), och när
+             mekaniken saknas är det MENINGEN som ska bort, inte kravet.
+          2. Manifestet räknade upp skälen ("utländsk valuta eller en kategori utan
+             verifierat svenskt golv"). Det finns nu tre — balansfelet kom till — och
+             introt motsade kortet det introducerade. Skälen bor i korten, ett per kort.
+             Introt äger disciplinen; korten äger sina egna sanningar. */}
+      <p className="w-manifesto">
+        {watched.length === 1
+          ? 'Den här prissätter vi medvetet inte, och skälet står nedan. '
+          : <>Dessa <b>{watched.length}</b> prissätter vi medvetet inte. Vart och ett bär sitt eget skäl nedan. </>}
+        Vi sätter hellre ingen siffra än en vi inte kan stå för.
+      </p>
+      {watchedGroups.map((g) => (
+        <div className="w-row" key={g.kind}>
+          <div className="w-top">
+            <span className="w-sup">{g.suppliers.length === 1 ? g.suppliers[0] : `${g.suppliers.length} fakturor`}</span>
+            <span className="w-kind">{g.kind}</span>
+          </div>
+          <div className="w-head">{g.headline}</div>
+          <p className="w-detail">{g.detail}</p>
+          {g.suppliers.length > 1 && <div className="w-list">{g.suppliers.join(' · ')}</div>}
+          {/* ⚠️ INGEN PIL UTAN VÄG (grundarens Q2, mätt 2026-09-18). Blocket bär noll
+              input, knapp, länk eller klickhanterare — en uppmaning här är en
+              återvändsgränd. Saknas åtgärd är kortet ett konstaterande, och då ska
+              ingen pil antyda att något väntar på kunden. */}
+          {g.action && <div className="w-action"><span className="w-arrow">→</span> {g.action}</div>}
+        </div>
+      ))}
+    </Watched>
+  );
+
   const companyName  = companyFromEmail(apiEmail);
   const antalByten   = rum?.switchables ?? 0;
 
@@ -953,9 +1000,9 @@ export default function Portfolio() {
                 </div>
                 {/* Variant C — grupp 1: ERA AVTAL (intaget). Aldrig blandat med marknaden. */}
                 {/* EN enhet (fakturor) och en summa kunden kan göra i huvudet: prissatta +
-                    bevakade = fakturor. "Bevakade" heter samma sak som sektionen längre ned
-                    ("Bevakat — inte prissatt"); det hette "Under uppsikt" här och tvingade kunden
-                    att själv lista ut att det var samma rader. */}
+                    inte prissatta = fakturor. «Inte prissatta» heter samma sak som sektionen längre ned
+                    (den hette «Bevakat — inte prissatt»). Raden hette «Bevakade», men ingen kod bevakar en faktura vi
+                    inte prissatt. */}
                 <div className="radar-stats">
                   <div className="rgroup-label">Ert underlag</div>
                   {/* ⚠️ RADERNA KOMMER UR radarRader() I src/lib/holdings.js — samma funktion
@@ -1893,50 +1940,7 @@ export default function Portfolio() {
               })}
             </Holdings>
 
-            {/* ── Liggare 2: "Bevakat — inte prissatt" — disciplinmontern (Zero Trust gjort synligt) ── */}
-            {watched.length > 0 && (
-              <Watched>
-                {/* Talet räknade fakturor medan blocken nedan är SKÄL — fyra fakturor i tre block
-                    ser ut som ett räknefel. Båda enheterna sägs ut, precis som i radarn. */}
-                <div className="w-eyebrow">
-                  Bevakat — inte prissatt · {watched.length} {watched.length === 1 ? 'faktura' : 'fakturor'}
-                  {watchedGroups.length !== watched.length && <> · {watchedGroups.length} skäl</>}
-                </div>
-                {/* ── TVÅ MENINGAR SOM MÅSTE BORT (grundargranskning 2026-08-15) ────────────────
-                    1. "Inget föll mellan stolarna" var ett LÖFTE OM FULLSTÄNDIGHET som ingen kod
-                       kunde belägga. Rummet kan räkna det som landat (prissatt, bevakat, på väg,
-                       misslyckat) — men en faktura som avslutades UTAN att bokföra sitt beslut syns
-                       i ingen av de fyra. Exakt den formen inträffade: nätavgifts-grinden svarade
-                       ok:true utan att skriva en rad, och kunden såg nio av tio med den här
-                       meningen ovanför. Ett löfte utan mekanik är förbjudet (regel 9), och när
-                       mekaniken saknas är det MENINGEN som ska bort, inte kravet.
-                    2. Manifestet räknade upp skälen ("utländsk valuta eller en kategori utan
-                       verifierat svenskt golv"). Det finns nu tre — balansfelet kom till — och
-                       introt motsade kortet det introducerade. Skälen bor i korten, ett per kort.
-                       Introt äger disciplinen; korten äger sina egna sanningar. */}
-                <p className="w-manifesto">
-                  Dessa <b>{watched.length}</b> prissätter vi medvetet inte. Vart och ett bär sitt eget skäl
-                  nedan — vi sätter hellre ingen siffra än en vi inte kan stå för. Vakten håller dem under
-                  uppsikt.
-                </p>
-                {watchedGroups.map((g) => (
-                  <div className="w-row" key={g.kind}>
-                    <div className="w-top">
-                      <span className="w-sup">{g.suppliers.length === 1 ? g.suppliers[0] : `${g.suppliers.length} fakturor`}</span>
-                      <span className="w-kind">{g.kind}</span>
-                    </div>
-                    <div className="w-head">{g.headline}</div>
-                    <p className="w-detail">{g.detail}</p>
-                    {g.suppliers.length > 1 && <div className="w-list">{g.suppliers.join(' · ')}</div>}
-                    {/* ⚠️ INGEN PIL UTAN VÄG (grundarens Q2, mätt 2026-09-18). Blocket bär noll
-                        input, knapp, länk eller klickhanterare — en uppmaning här är en
-                        återvändsgränd. Saknas åtgärd är kortet ett konstaterande, och då ska
-                        ingen pil antyda att något väntar på kunden. */}
-                    {g.action && <div className="w-action"><span className="w-arrow">→</span> {g.action}</div>}
-                  </div>
-                ))}
-              </Watched>
-            )}
+            {bevakat}
 
             {/* ── Intaget finns kvar när rummet är fyllt (grundargranskning 2026-08-15) ──────
                 Samma adress, samma dropzone och samma handlers som tomma rummet — ingen kopia
@@ -1980,7 +1984,7 @@ export default function Portfolio() {
                         title={u.status === 'fail' ? (u.hint || '') : ''}
                       >
                         {u.status === 'done' ? 'Klar'
-                          : u.status === 'review' ? 'Manuell granskning'
+                          : u.status === 'review' ? 'Utan prisjämförelse'
                           : u.status === 'fail' ? (u.label || 'Misslyckades')
                           : u.status === 'gate' ? 'Gräns nådd' : 'Analyserar…'}
                       </span>
@@ -2035,7 +2039,9 @@ export default function Portfolio() {
                 <div className="confidential">Konfidentiellt · {companyName ?? 'Ert konto'} · {today}{testMode ? ' · TESTKONTO (?reset=off för skarpt)' : ''}</div>
                 <h1>{ingesting > 0
                   ? <>Arvo analyserar<br />{ingesting} {ingesting === 1 ? 'faktura' : 'fakturor'}…</>
-                  : <>Se ert bolag<br />som marknaden ser det.</>}</h1>
+                  : watched.length > 0
+                    ? <>{watched.length === 1 ? 'En faktura' : `${watched.length} fakturor`}<br />utan prisjämförelse.</>
+                    : <>Se ert bolag<br />som marknaden ser det.</>}</h1>
               </Ident>
             </TopRow>
 
@@ -2047,7 +2053,7 @@ export default function Portfolio() {
                 <p className="work">Kontoret fylls i takt med att varje analys blir klar — sidan uppdateras automatiskt, ni behöver inte göra något. Det tar oftast någon minut.</p>
                 <IntagFlode intag={intag} />
               </Verdict>
-            ) : (
+            ) : watched.length > 0 ? null : (
               /* Avslöjandet LEDER (grundarbeslut 2026-07-01): dörren bevisar intelligensen omedelbart
                  istället för att pitcha. Teasern visar formen på magin innan man skrivit sin mejl. */
               <>
@@ -2058,6 +2064,8 @@ export default function Portfolio() {
                 {!reveal && !revealLoading && <RevealTeaser />}
               </>
             )}
+
+            {bevakat}
 
             {/* Handlingen — dörrarna, flyttade UPP direkt efter avslöjandet */}
             <IntakeDoors>
@@ -2098,7 +2106,7 @@ export default function Portfolio() {
                           title={u.status === 'fail' ? (u.hint || '') : ''}
                         >
                           {u.status === 'done' ? 'Klar'
-                            : u.status === 'review' ? 'Manuell granskning'
+                            : u.status === 'review' ? 'Utan prisjämförelse'
                             : u.status === 'fail' ? (u.label || 'Misslyckades')
                             : u.status === 'gate' ? 'Gräns nådd' : 'Analyserar…'}
                         </span>

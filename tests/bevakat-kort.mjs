@@ -24,7 +24,7 @@
 //           Den skyddar mot fel skäl och mot siffror, inte mot ett skäl vi aldrig föreställt oss.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { watchedCard, BRANCH_ANCHOR_UNIT, underlagForRad } from '../api/invoice-history.mjs';
+import { watchedCard, delaRummet, BRANCH_ANCHOR_UNIT, underlagForRad } from '../api/invoice-history.mjs';
 import { tystnadsbesked, TYSTNADSSKAL, SKAL } from '../lib/tystnadsskal.js';
 import { isAudited } from '../lib/revision-gate.js';
 
@@ -108,7 +108,6 @@ describe('BEVAKAT-KORT · rätt skäl, noll siffror', () => {
       assert.doesNotMatch(t, /verifierat golv|marknadsreferens|utländsk valuta|reglerad|splittrad marknad|kreditering/i,
         `reservkortet gissar ett skäl för '${kod}' — det är exakt formen som gav en osanning i kundyta`);
       assert.match(t, /tekniskt/i, 'det ärliga svaret för en okänd kod är att skälet är tekniskt');
-      assert.match(t, /människa/i, 'och att en människa tar vid');
     }
   });
 
@@ -155,13 +154,13 @@ describe('BEVAKAT-KORT · rätt skäl, noll siffror', () => {
   });
 
   test('BK-10 · en kategori UTAN deklaration behåller det gamla, försiktiga kortet', async () => {
-    // Fail-closed åt rätt håll: faktura-tjanst SKA fyllas, och där är löftet inte tomt utan en kö.
+    // «Vi prissätter så snart ett verifierat golv finns» stod här och kallades sant. BK-14 mäter att det inte var det.
     // Motprovet är hela poängen — utan det kunde registret svälja varje kategori och BK-08 vore
     // grön av att allt ser likadant ut.
     const k = watchedCard({ supplier: 'Billogram', category: 'faktura-tjanst',
       triage_reason: 'no_benchmark', route: 'unsupported' });
     assert.equal(k.kind, 'Ej prissatt kategori');
-    assert.match(k.action, /prissätter så snart/);
+    assert.equal(k.action, 'Ingen åtgärd behövs.');
   });
 
   test('BK-11 · volume_data_required NÅR registret — mätt mot produktionen, inte antaget', async () => {
@@ -279,11 +278,11 @@ describe('BEVAKAT-KORT · rätt skäl, noll siffror', () => {
       'förkontrollen får inte åsidosätta en mer precis leverantörsgren för icke-juridiska klasser');
   });
 
-  test('BK-14 · Q3: inget kort lovar att vi återkommer — ingen mekanik gör det', async () => {
+  test('BK-14 · inget kort lovar en återkomst, en läsning, en bevakning eller ett larm som ingen kod gör', async () => {
     // ⚠️ MÄTT 2026-09-18, grundarens fråga 3. Nio skältyper bar «En människa läser om fakturan
     // och vi återkommer» på 17 kategorier var. `notifyReviewQueue` larmar OSS, aldrig kunden —
-    // det finns ingen kod som hör av sig. Att en människa läser är sant; att vi återkommer var
-    // ett löfte utan väg, samma klass som Q2:s «säg till» och struket av samma skäl.
+    // det finns ingen kod som hör av sig. «En människa läser» stod kvar som
+    // sant till 23 dec 2026: larmet studsar (mätt 29 sep), så ingen kod får en människa att läsa fakturan.
     const { readFileSync } = await import('node:fs');
     const kalla = readFileSync(new URL('../api/test-invoice.mjs', import.meta.url), 'utf8');
     const SKAL_I_PROD = [...new Set([...kalla.matchAll(/reason: '([a-z_]+)'/g)].map((m) => m[1]))];
@@ -294,18 +293,21 @@ describe('BEVAKAT-KORT · rätt skäl, noll siffror', () => {
       for (const category of [...Object.keys(TYSTNADSSKAL), 'mobil', 'el', null]) {
         const k = watchedCard({ supplier: 'Leverantör AB', category, triage_reason: reason, route: 'review_queue' });
         const hela = `${k.headline} ${k.detail} ${k.action ?? ''}`;
-        if (/vi återkommer|återkommer med/i.test(hela)) brott.push(`${category} · ${reason} → ${k.action}`);
+        if (/återkommer|människa|uppsikt|under bevakning|vi bevakar|larmar|så (bygger|jämför) vi/i.test(hela)) brott.push(`${category} · ${reason} → ${k.action}`);
       }
     }
-    assert.deepEqual(brott.slice(0, 5), [], `${brott.length} kort lovar att vi återkommer`);
+    assert.deepEqual(brott.slice(0, 5), [], `${brott.length} kort lovar något ingen kod gör`);
 
-    // MOTPROVET: «vi prissätter så snart ett verifierat golv finns» står KVAR och ska göra det.
-    // Den är backad av konstruktionen — prisunderlaget byggs vid LÄSNING, så raden prissätts i
-    // samma sekund ett golv finns. Utan den här raden vore testet en uppmaning att stryka allt.
-    const kvar = watchedCard({ supplier: 'X AB', category: 'bankavgifter',
-      triage_reason: 'no_benchmark', route: 'review_queue' });
-    assert.match(kvar.action, /prissätter så snart/,
-      'den BACKADE utfästelsen ska stå kvar — regeln gäller löften utan mekanik, inte alla löften');
+    // ⚠️ RÄTTAT 2026-12-23. Här krävdes att «vi prissätter så snart ett verifierat golv finns» stod kvar, med skälet att
+    // prisunderlaget byggs vid läsning. Men en stoppad rad når aldrig prissättningen: delaRummet delar på den LAGRADE
+    // domen. Bredband har ett verifierat golv i dag, och raden förblir stoppad tills fakturan skickas in igen.
+    for (const route of ['unsupported', 'review_queue']) {
+      const { triagerade, prissatta } = delaRummet([{ supplier: 'Tele2', category: 'bredband', route, triage_reason: 'no_benchmark' }]);
+      assert.deepEqual([triagerade.length, prissatta.length], [1, 0], route);
+      const k = watchedCard({ supplier: 'X AB', category: 'bankavgifter', triage_reason: 'no_benchmark', route });
+      assert.doesNotMatch(`${k.headline} ${k.detail} ${k.action ?? ''}`, /så snart/, route);
+    }
+    assert.equal(delaRummet([{ supplier: 'Tele2', category: 'bredband', route: 'auto', triage_reason: null }]).prissatta.length, 1, 'motprov: en rad som inte stoppats prissätts');
   });
 
   test('BK-15 · Q4: en TYST kategori får aldrig ett prisunderlag — pillret kan inte säga «Rätt prissatt»', async () => {

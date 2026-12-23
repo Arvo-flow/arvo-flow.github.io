@@ -23,7 +23,7 @@ import { byggPrisunderlag, scoreUrUnderlag } from '../lib/prisunderlag.js';
 import { tystnadsbesked } from '../lib/tystnadsskal.js';
 import { radLage } from '../lib/lagesregister.js';
 
-const BUILD = path.resolve('build');
+const BUILD = path.resolve(process.env.SONDENS_ROT ?? '.', 'build');   // motprov: SONDENS_ROT=<träd med en annan build/>
 
 // Fyra triagade fakturor som täcker ALLA fyra utfallen registret kan ge. Motprovet
 // (faktura-tjanst) är med i bild: ser alla kort likadana ut har registret svalt allt.
@@ -179,6 +179,20 @@ for (const [name, viewport] of [['desktop', { width: 1600, height: 1000 }], ['mo
   for (const r of rader) if (!new RegExp(`(?:${ord(r.etikett)} ${r.varde}|${r.varde} ${ord(r.etikett)})(?!\\d)`).test(sidan)) { console.error(`✗ ${name}: radarn saknar «${r.etikett} ${r.varde}»`); process.exitCode = 1; }
   await page.screenshot({ path: `/tmp/tystnaden-${name}.png`, fullPage: true });
   await page.close();
+  // Rummet där ingen faktura fått ett pris. Mejlet säger «skälet står i ert rum», så varje kort ska stå där, och «Innan första
+  // fakturan» är osant. Motprovet är det tomma rummet, där den rubriken hör hemma.
+  for (const antal of [4, 1, 0]) {
+    const p2 = await browser.newPage({ viewport }); const kort = PAYLOAD.watched.slice(0, antal);
+    await p2.route('**/api/invoice-history**', (rt) => rt.fulfill({ status: 200, contentType: 'application/json',
+      body: JSON.stringify({ ...PAYLOAD, analyses: [], watched: kort, branchAnchors: {}, rum: byggRum([], kort) }) }));
+    await p2.goto('http://localhost:4176/flow/portfolio', { waitUntil: 'networkidle' }); await p2.waitForTimeout(1200);
+    const t = ord(await p2.innerText('body')); const ctx = `${name}, ${antal} utan pris`;
+    const ska = [...kort.flatMap((w) => [w.supplier, w.headline, w.detail]), antal === 0 ? 'innan första fakturan' : `${antal === 1 ? 'en faktura' : `${antal} fakturor`} utan prisjämförelse.`];
+    for (const x of ska) if (!t.includes(ord(x))) { console.error(`✗ ${ctx}: «${x}» saknas`); process.exitCode = 1; }
+    if (antal > 0 && t.includes('innan första fakturan')) { console.error(`✗ ${ctx}: «Innan första fakturan» visas`); process.exitCode = 1; }
+    const bred = await p2.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); if (bred > 0) { console.error(`✗ ${ctx}: ${bred} px vågrät rullning`); process.exitCode = 1; }
+    await p2.screenshot({ path: `/tmp/tystnaden-utan-pris-${antal}-${name}.png` }); await p2.close();
+  }
 }
 await browser.close();
 server.close();
