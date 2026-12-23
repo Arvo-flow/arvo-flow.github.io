@@ -135,7 +135,7 @@ describe('UT · utskicken', () => {
     const lank = utanKommentarer(las('api/auth/request-magic-link.mjs'));
     for (const k of [...sidor, konto, lank]) assert.doesNotMatch(k, /gick inte att skicka|kunde inte skicka|kunde inte ta emot/);
     const skickar = [...sidor, konto].flatMap((k) => [...k.matchAll(/fetch\('\/api\/(auth\/request-magic-link|quote-request|send-\w+|activate-intelligence)', \{\s*([\s\S]*?)body:/g)].map((m) => [m[1], m[2]]));
-    assert.equal(skickar.length, 8, 'premissen: anropen hittas');
+    assert.equal(skickar.length, 9, 'premissen: anropen hittas');
     for (const [vag, huvud] of skickar) assert.match(huvud, /signal:\s+tidsgrans\(\)/, vag);
     for (const k of sidor.slice(1, 3)) {
       assert.match(k, /setUtanMejl\(\(await res\.json\(\)\)\.bekraftelseSkickad !== true\)/);   // U2-3

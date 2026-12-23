@@ -223,7 +223,7 @@ describe('UK · Kvoten tas bara ut för arbete vi faktiskt utför', () => {
   });
 
   test('UK-15 · svara() cachar även triagerade svar', () => {
-    assert.match(API3, /kvRef\.set\(cacheKey, _svar, \{ ex: PDF_CACHE_TTL \}\)/,
+    assert.match(API3, /kvRef\.set\(cacheKey, attSpara, \{ ex: PDF_CACHE_TTL \}\)/,
       'utgången är enda stället cachen kan stängas för ALLA grenar samtidigt');
   });
 

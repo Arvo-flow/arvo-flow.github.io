@@ -557,7 +557,7 @@ export default async function handler(req, res) {
   if (capSkal) {
     return send(res, 429, {
       error: capSkal === 'globaltak'
-        ? 'Analysen är pausad för dygnet — vi har nått vårt eget säkerhetstak. Hör av er så öppnar vi.'
+        ? 'Analysen är pausad för dygnet — vi har nått vårt eget säkerhetstak. Försök igen i morgon.'
         : 'Vi kan inte verifiera kvoten just nu. Det är vårt fel, inte ert — försök om en stund.',
       rateLimited: true,
       code: capSkal,
@@ -622,7 +622,7 @@ export default async function handler(req, res) {
           // Ärligt: det är vårt fel, inte kundens. Vi säger aldrig "du har gjort för många" till
           // någon som inte har det (regel 3 — ett påstående om kunden kräver täckning).
           ? 'Vi kan inte verifiera er kvot just nu. Det är vårt fel, inte ert — försök om en stund.'
-          : 'Du har analyserat för många fakturor idag. Försök igen imorgon eller kontakta oss för att utöka din kvot.',
+          : `Taket för i dag är nått här på sidan. Försök igen i morgon. ${LOFTEN.vidarebefordran.text}`,
         rateLimited: true,
         code: rlSkal,
         // Taket följer med svaret. «max 5/dag» stod hårdkodat i frontend medan backend ägde
@@ -824,7 +824,9 @@ export default async function handler(req, res) {
       storeLeadFinding({ fingerprint, pdfHash, leadFinding: lead }).catch(bokforFel);
       const kvRef = getKv();   // `kv` ovan är scopad i !isBypass-blocket; getKv() är memoiserad
       if (kvRef && !isBypass && !isWhitelisted) {
-        kvRef.set(cacheKey, _svar, { ex: PDF_CACHE_TTL }).catch(() => {});
+        // Spärren hör till besökaren, inte till fakturan. Låg den i cachen fick kunden den tillbaka efter inloggningen (GK-08).
+        const { gate: _sparr, gateType: _typ, ...attSpara } = _svar;
+        kvRef.set(cacheKey, attSpara, { ex: PDF_CACHE_TTL }).catch(() => {});
       }
       return send(res, 200, {
         ...rest,
@@ -2417,7 +2419,8 @@ export default async function handler(req, res) {
       // PDF-cachen. Första versionen av den här ändringen gjorde precis det.
       // Konsekvens, uttalad: under fönstret räknas heller inga savegate-summor upp — grinden är
       // av, alltså mäter den inte. Det är innebörden av beslutet, inte en bieffekt.
-      if (!grindPausad()) {
+      // En bevisad inloggning öppnar grinden: det är registreringen den ber om (GK-07).
+      if (!grindPausad() && !bevisadEpost) {
         const gateHit = await checkSavingGate(kv, {
           orgNumber: extracted.customerOrgNumber,
           email: typeof email === 'string' ? email : null,

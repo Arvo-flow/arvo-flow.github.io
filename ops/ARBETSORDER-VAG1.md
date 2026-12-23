@@ -770,6 +770,26 @@ Var och en byggs i en egen PR, med egen granskning.
     låser sig när det uteblir. Utfallsenkäten fastnar också. Egen PR.
   · U4-4 [KUND], förexisterande, synligt: Visma på `/connect` lovade ett svar som servern avvisade varje gång. Lagat i PR:en
     «Ingen koppling lovas». Rutten, spärrens «Koppla Fortnox» och låset i `lib/kundmeningar.js` följer med «Spärren».
+- **Spärren efter tio analyser hade ingen väg ut (avläst 23 dec, egen PR «Spärren»).** [KUND], förexisterande. Efter tio
+  lyckade analyser bad fakturasidan om en adress, sparade den bara i webbläsaren och skickade kunden till Fortnoxkopplingen,
+  som är pausad. Ingen kod satte det värde som öppnar spärren, och en inloggning räknades inte: i webbläsaren skickade en
+  inloggad kund ingen analys alls. Servern sparade dessutom spärren med fakturan i cachen.
+  · Nu skickar rutan en inloggningslänk (samma väg som menyn), och en inloggad kund spärras varken av sidan eller servern
+    (GK-06..08). En ändrad session öppnar ingenting. Rutan går att stänga.
+  · En bunt fakturor skickades utan rummets nyckel, så den kom aldrig in i rummet. Nu bär varje faktura nyckeln och
+    inloggningen (GK-09).
+  · Taket per dygn hänvisade till en adress som inte tar emot mejl. Nu säger det «i morgon», eller vidarebefordran (GK-10).
+  · Sond: `scripts/screenshot-sparren.mjs`, röd på main i varje fall.
+  *Loggat, egna PR:er:*
+  · [VAKT], mätt 23 dec: `lib/prose-guard.js` loggar tal i modellens text som inte står i prompten. Jag trodde först att de
+    var påhittade. I 115 riktiga texter ur 13 veckors E2E-loggar är de avrundningar (210,29 → 210, 9 588 → 9 600), delningar
+    per månad (4 788 / 12 = 399) och elpriser med två decimaler. Ett tal, «600», gick inte att spåra, eftersom loggen inte
+    sparar meningen. Att stryka hade alltså tagit sanna meningar från kunden. Vakten ska förstå en riktig avrundning och
+    logga meningen.
+  · [VAKT]: `e2e.yml` har varit röd 13 av 13 veckor på fem krav som ändrats sedan de skrevs (skrivarleasing och CRM är
+    grindade, planvalsgrinden, granskningsläget för överlicenser och molnväxeln). Ärende #74 har 29 kommentarer som ingen läst.
+  · [VAKT]: en faktura som svarar ur cachen lagras inte i rummet när den är prissatt, bara när den är triagerad.
+
 - **PR A är mergad:** PR #95, merge-commit bb636c51 (22 dec), efter fem granskningsvarv. Femte blicken loggade tre [VAKT]
   (`ops/GRANSKNING-fortnoxpriser-femte.md`): F5-1 (inget test går från lagrad kreditnota via `watchedCard` till `rumLage`),
   F5-2 (en ny avisering utan årtal blir grön efter årsskiftet) och F5-3 (rubriken i `lugn_omatt` låses bara av sonden).

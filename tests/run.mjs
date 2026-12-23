@@ -101,6 +101,7 @@ import './lfl-produktionsvag.mjs';
 import './riktningskrav.mjs';
 import './grindpaus.mjs';
 import './grindkvot.mjs';
+import './sparren.mjs';                // GK-06..10: spärren efter tio analyser öppnas av en inloggning, och en bunt landar i rummet
 import './utgangskrav.mjs';
 import './kategoribeslut.mjs';
 import './saas-rad.mjs';
