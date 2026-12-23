@@ -814,11 +814,21 @@ Var och en byggs i en egen PR, med egen granskning.
   · G4: taket för alla går igenom rummets uppladdning som ett tak, inte som ett serverfel (GK-13).
   · V1–V4: globaltaket i svensk tid, två anonyma besökare med samma fil och räknarens livslängd har tester (GK-11..13).
     KV-stubben har fått utgångstider, och sonden prövar inloggning, kontobyte och utloggning med rummet öppet.
+  *Tredje blicken blockerade på lagningen av lagningen (`ops/GRANSKNING-sparren-tredje.md`, f8743166). Omladdningen är struken:*
+  · H2, H6: rummet laddas inte om av sig självt. Fliken visar den som var inloggad när rummet öppnades, med rätt adress och rader,
+    precis som på main.
+  · H3: meningen är nu en fråga, och den visas bara i rum med högst tio fakturor. Rummet visar de 30 senaste, och en omladdad
+    faktura behåller sin gamla plats.
+  · H1: orsaken följer med taket till rummet, så «Dagskvot nådd» står bara när ett tak är nått (GK-13).
+  · V1, V2: räknarnas livslängd prövas sju och sexton timmar senare samma dygn (GK-11, GK-13). Sonden prövar gränsen tio.
   · *Loggat, förexisterande, egna PR:er:*
     1. [KUND]: globaltaket räknas före biljetten, så 200 ogiltiga anrop stänger analysen för alla till midnatt. Går först.
     2. [KUND]: en inloggad kund har inget eget tak, varken på fakturasidan eller i rummet. Ett konto kan ta hela dygnets utrymme.
     3. [KUND] liten: när inloggningen gått ut (90 dagar) står kundens namn kvar i rummet, och rummet är tomt utan förklaring.
     4. [KUND] liten: vid taket för alla svarar mejlvägen inte att det gäller till i morgon. Tas med punkt 1.
+    5. [KUND]: öppnas Bos länk till rummet där Anna är inloggad visar rummet Bos namn med Annas adress (8 av 8, även på main).
+    6. [KUND], synligt i dag, mätt 23 dec i sonden: har ingen faktura fått ett pris visar rummet «Innan första fakturan» och inget av
+       skälen, fast mejlet säger «skälet står i ert rum». Går ut direkt efter «Spärren».
   *Kvar:* V3 (formen «koppla Fortnox» stryker sanna meningar ur modellens text; den vägen stängs av nästa PR) och V4
   (`api/fortnox/callback.mjs` skickar fel till `/connect`; ingen sida länkar dit).
 

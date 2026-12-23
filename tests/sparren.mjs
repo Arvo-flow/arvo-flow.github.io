@@ -62,7 +62,7 @@ describe('GK · spärren har en väg ut', () => {
   test('GK-11 · taket räknar svenska dygn och gäller inte den inloggade', () => {
     assert.deepEqual(u.tio, Array(10).fill(200), 'premissen: tio analyser i ett svep ryms');
     assert.equal(u.taket.status, 429, 'premissen: den elfte stoppas');
-    assert.equal(u.sammaKvall, 429, 'räknaren släpper före midnatt');
+    assert.equal(u.sammaKvall, 429, 'räknaren släpper före midnatt (kl. 23)');
     assert.deepEqual([u.taketInloggad.status, u.taketInloggad.epost], [200, 'kund@example.se'], '«Logga in för att fortsätta» är osant samma dag');
     assert.equal(u.nastaMorgon, 200, '«Försök igen i morgon» är osant nästa morgon');
     assert.deepEqual([u.foreMidnatt, u.efterMidnatt], [429, 200], 'dygnet byts inte vid svensk midnatt');
@@ -77,9 +77,11 @@ describe('GK · spärren har en väg ut', () => {
   });
 
   test('GK-13 · taket för alla räknar svenska dygn, och rummet får samma besked som fakturasidan', () => {
-    assert.deepEqual(u.rummetFore, { status: 200, ok: true, fel: null }, 'premissen: rummets uppladdning går under taket');
-    assert.equal(u.rummetVidTaket.status, 429, 'taket blev ett serverfel, och rummet säger «försök igen om en stund»');
+    assert.deepEqual(u.rummetFore, { status: 200, ok: true, fel: null, kod: null }, 'premissen: rummets uppladdning går under taket');
+    assert.deepEqual([u.rummetVidTaket.status, u.rummetVidTaket.kod], [429, 'globaltak'], 'taket blev ett serverfel, och rummet säger «försök igen om en stund»');
     assert.match(u.rummetVidTaket.fel, /i morgon/);
     assert.equal(u.rummetEfterMidnatt.status, 200, 'dygnet byts inte vid svensk midnatt');
+    assert.equal(u.rummetUtanKv.kod, 'kv-fel', 'rummet kan inte skilja en nådd kvot från att vi inte kunde räkna');
+    assert.match(u.rummetUtanKv.fel, /Det är vårt fel, inte ert/);
   });
 });

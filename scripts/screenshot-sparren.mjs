@@ -6,8 +6,8 @@
 //   stänga, och analysen under den går att läsa. En bunt skickar rummets nyckel och inloggningen med varje faktura.
 //   Taket per dygn säger en väg som finns, också för en bunt och i rummet, och ett anrop som inte når fram förklaras på
 //   svenska. Inloggningslänken öppnas i en andra flik: sessionen sparas, den första fliken märker det och analyserar
-//   vidare, också när svaret kommer efter inloggningen. Rummet frågar bara efter kontot, säger vad som inte syns, och
-//   laddas om när någon annan loggar in eller ut, men först när filerna är skickade. Dess filväljare skickar filen.
+//   vidare, också när svaret kommer efter inloggningen. Rummet frågar bara efter kontot, ger ett råd när
+//   fakturor kan saknas, och byter aldrig identitet medan det är öppet. Dess filväljare skickar filen.
 //   Motprov: SONDENS_ROT=<träd med mains build/> ska ge röda kontroller.
 //
 // Kör: npm run build && node scripts/screenshot-sparren.mjs
@@ -160,39 +160,49 @@ pass.push((async () => {
   await flik2.evaluate((s) => { localStorage.setItem('arvo_user_email', 'kund@example.se'); localStorage.setItem('arvo_session', s); }, SESSION);
   await p.waitForTimeout(400); slapp(); await granska(p, 'svaret efter inloggningen', ['Telia'], [SLUT]); await stang();
 })());
+// En inloggning som gått ut: servern spärrar, och sidan ska säga det.
+pass.push((async () => { const { p, stang } = await sida(390, { lagrat: INNE, analys: [200, { ...SVAR, gate: true, gateType: 'saving_limit' }] });
+  await analysera(p); await granska(p, 'inloggningen har gatt ut', [SLUT, 'Logga in för att fortsätta.']); await stang(); })());
 // Rummet: läget räknas av registret ur en tom historik. Varje identitet har sin egen adress, som i api/inkorgsadress.
 const { rumLage } = await import(pathToFileURL(join(HAR, 'lib/lagesregister.js')).href);
-const VEM = { [SESSION]: 'kund@example.se', bos: 'bo@example.se' }; const HAMNAR_INTE = 'Fakturor ni laddade upp utan att vara inloggade syns inte här.';
+const VEM = { [SESSION]: 'kund@example.se', bos: 'bo@example.se' }; const RADET = 'Laddade ni upp fakturor innan ni loggade in? Saknas någon här, ladda upp den igen.';
 const fragor = [];
 const TOMT = (fraga) => { fragor.push(Object.fromEntries(fraga)); const epost = VEM[fraga.get('session')] ?? null;
   return { ok: true, analyses: [], watched: [], rum: rumLage({ analyses: [], watched: [] }), cohort: {}, publicBench: {}, forecasts: {}, branchAnchors: {}, email: epost, frånDennaEnhet: 0,
     inkorg: { adress: `faktura+${epost ? epost.split('@')[0] : 'enheten'}@inbox.arvoflow.se`, agare: epost } }; };
 pass.push(...[390, 1600].map(async (b) => { for (const inne of [true, false]) {
   const ctx = `rummet ${inne ? 'inloggad' : 'anonym'} ${b}`; const { p, stang } = await sida(b, { lagrat: inne ? INNE : {}, vag: '/portfolio', rum: TOMT });
-  await granska(p, ctx, inne ? [HAMNAR_INTE, 'Inloggad som kund@example.se'] : [], inne ? ['finns på den här datorn'] : ['finns på den här datorn', HAMNAR_INTE]);
+  await granska(p, ctx, inne ? [RADET, 'Inloggad som kund@example.se'] : [], inne ? ['finns på den här datorn'] : ['finns på den här datorn', RADET]);
   await p.route('**/api/kontor-ingest', (r) => r.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'Analysen är pausad för dygnet. Försök igen i morgon.' }) }));
   const [begaran] = await Promise.all([p.waitForRequest((r) => /\/api\/(kontor-ingest|test-invoice)$/.test(r.url()), { timeout: 5000 }).catch(() => null),
     p.setInputFiles('input[type="file"]', join(HAR, 'test-pdfs/telia.pdf'))]);
   if (!begaran || (begaran.postDataJSON().pdfBase64 ?? '').length < 1000) fel(`${ctx}: filväljaren skickade ingen faktura`);
   if (inne) await granska(p, `${ctx} vid taket`, ['Försök igen i morgon.'], ['Tillfälligt serverfel', 'försök igen om en stund']);
+  if (inne) {
+    await p.route('**/api/kontor-ingest', (r) => r.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify({ ok: false, code: 'kv-fel', error: 'Vi kan inte verifiera kvoten just nu. Det är vårt fel, inte ert — försök om en stund.' }) }));
+    await p.setInputFiles('input[type="file"]', join(HAR, 'test-pdfs/telia.pdf')); await granska(p, `${ctx} utan raknare`, ['Det är vårt fel, inte ert'], ['Dagskvot nådd', 'Försök igen i morgon.']);
+  }
   await stang();
 } }));
-// Någon annan loggar in, eller ut, i en annan flik medan rummet är öppet. Pågår en uppladdning skickas alla filer först.
+// Någon loggar in, eller ut, i en annan flik medan rummet är öppet. Rader, namn och adress fortsätter höra ihop (som på main).
 pass.push(...[390, 1600].flatMap((b) => [
-  ['kontobyte', INNE, { arvo_user_email: 'bo@example.se', arvo_session: 'bos' }, ['Inloggad som bo@example.se', 'faktura+bo@'], ['kund@example.se', 'faktura+kund@']],
-  ['inloggning', {}, { arvo_user_email: 'kund@example.se', arvo_session: SESSION }, ['Inloggad som kund@example.se', 'faktura+kund@'], ['faktura+enheten@']],
-  ['utloggning', INNE, { arvo_user_email: null, arvo_session: null }, ['faktura+enheten@'], ['Inloggad som', 'faktura+kund@']],
+  ['kontobyte', INNE, { arvo_user_email: 'bo@example.se', arvo_session: 'bos' }, ['Inloggad som kund@example.se', 'faktura+kund@'], ['bo@example.se', 'faktura+bo@']],
+  ['inloggning', {}, { arvo_user_email: 'kund@example.se', arvo_session: SESSION }, ['faktura+enheten@'], ['Inloggad som', 'faktura+kund@']],
+  ['utloggning', INNE, { arvo_user_email: null, arvo_session: null }, ['Inloggad som kund@example.se', 'faktura+kund@'], ['faktura+enheten@']],
 ].map(async ([namn, fore, byte, krav, forbjud]) => {
   const ctx = `rummet ${namn} ${b}`; const { p, c, stang } = await sida(b, { vag: '/portfolio', rum: TOMT });
   await p.evaluate((l) => { for (const [k, v] of Object.entries(l)) localStorage.setItem(k, v); }, fore); await p.reload({ waitUntil: 'networkidle' });
-  const skickade = []; await p.route(/\/api\/(kontor-ingest|test-invoice)$/, async (r) => { skickade.push(r.request().postDataJSON().session ?? null); await new Promise((x) => setTimeout(x, 500)); await r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"route":"auto"}' }); });
-  await p.setInputFiles('input[type="file"]', ['telia.pdf', 'crayon-m365-azure.pdf', 'telia.pdf'].slice(0, 2).map((f) => join(HAR, 'test-pdfs', f))); await p.waitForTimeout(150);
+  await p.route(/\/api\/(kontor-ingest|test-invoice)$/, (r) => r.fulfill({ status: 413, contentType: 'application/json', body: '{"error":"Filen är för stor."}' }));
+  await p.setInputFiles('input[type="file"]', join(HAR, 'test-pdfs/telia.pdf')); await granska(p, `${ctx} fore`, [...krav, 'Filen är för stor.'], forbjud);
   const flik2 = await c.newPage(); await flik2.goto(`${bas}/villkor`);
   await flik2.evaluate((l) => { for (const [k, v] of Object.entries(l)) { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } }, byte);
-  await p.waitForTimeout(1600); await granska(p, ctx, krav, forbjud);
-  if (skickade.length !== 2 || skickade.some((s) => s !== (fore.arvo_session ?? null))) fel(`${ctx}: filerna skickades ${JSON.stringify(skickade)}`);
-  await stang();
+  await granska(p, ctx, [...krav, 'Filen är för stor.'], forbjud); await stang();
 })));
+// Ett rum med många fakturor visar bara de senaste. Då ges inget råd som kanske inte fungerar.
+pass.push((async () => { const { watchedCard } = await import(pathToFileURL(join(HAR, 'api/invoice-history.mjs')).href);
+  const watched = Array.from({ length: 11 }, (_, i) => watchedCard({ id: i + 1, supplier: `Leverantör ${i + 1}`, normalized_supplier: `Leverantör ${i + 1}`, category: 'saas-crm', route: 'unsupported', triage_reason: 'no_benchmark', created_at: '2026-12-01T10:00:00Z', annual_cost: 12000 }));
+  const { p, stang } = await sida(390, { lagrat: INNE, vag: '/portfolio', rum: (f) => ({ ...TOMT(f), watched, rum: rumLage({ analyses: [], watched }) }) });
+  await granska(p, 'rummet med elva', ['Inloggad som kund@example.se'], [RADET]); await stang(); })());
 for (const r of await Promise.allSettled(pass)) if (r.status === 'rejected') fel(`fallet avbröts: ${String(r.reason).slice(0, 200)}`);
 if (!fragor.some((f) => f.session) || fragor.some((f) => f.session && f.fingerprint)) fel(`rummet frågade efter datorns analyser under kontots namn: ${JSON.stringify(fragor[0])}`);
 await browser.close(); server.close();

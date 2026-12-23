@@ -43,7 +43,8 @@ const fileToBase64 = (file) => new Promise((resolve, reject) => {
 // Statuskoden är diagnosen — 429 dagskvot, 504 timeout, 401 session, 413 storlek, 404 fel ursprung.
 function failReason(status, apiError, code) {
   switch (status) {
-    case 429: return ['Dagskvot nådd', apiError || 'Taket för i dag är nått. Försök igen i morgon.'];
+    case 429: if (/^kv-/.test(code ?? '')) return ['Tillfälligt serverfel', apiError];   // vi kunde inte räkna; ingen kvot är nådd
+      return ['Dagskvot nådd', apiError || 'Taket för i dag är nått. Försök igen i morgon.'];
     case 504: return ['Tog för lång tid', 'Analysen hann inte klart i tid. Vänta en stund och försök igen.'];
     case 401: return ['Sessionen löpte ut', `Ladda om sidan och försök igen.${code ? ` (orsak: ${code})` : ''}`];
     case 413: return ['Filen för stor', apiError || 'PDF:en överstiger maxstorleken — komprimera eller dela upp den.'];
@@ -217,19 +218,6 @@ export default function Portfolio() {
 
   const magic = useMemo(() => new URLSearchParams(window.location.search).get('magic'), []);
   const { email: authEmail, sessionToken, logout: authLogout } = useAuth();
-  // Loggar någon in eller ut i en annan flik laddas rummet om, när det som pågår är klart. Rader, adress och kvitton hör till
-  // den som var inloggad när rummet öppnades, och ska inte stå kvar under ett nytt namn (sonden sparren).
-  const [identitetByttes, setIdentitetByttes] = useState(false);
-  useEffect(() => {
-    const byte = (e) => { if (e.key === null || e.key === 'arvo_user_email' || e.key === 'arvo_session') setIdentitetByttes(true); };
-    window.addEventListener('storage', byte);
-    return () => window.removeEventListener('storage', byte);
-  }, []);
-  useEffect(() => {
-    if (!identitetByttes || uploading || retrying || Object.values(avtalStatus).some((a) => a.phase === 'work')) return;
-    window.history.replaceState({}, '', window.location.pathname);   // en gammal inloggningslänk i adressen prövas inte igen
-    window.location.reload();
-  }, [identitetByttes, uploading, retrying, avtalStatus]);
 
   const loadOffice = useCallback(async (fp) => {
     // Inloggad (varaktig session) → kontoret laddas e-postnycklat, på vilken enhet som helst,
@@ -855,11 +843,11 @@ export default function Portfolio() {
       <Shell>
         {/* Riktig inloggning: vem är inne, logga ut/byt konto (varaktig session, ej fingerprint-gissning) */}
         <AccountBar email={authEmail} onLogout={handleLogout} />
-        {/* Ingen räkning: vi vet inte vems analyserna på datorn är. Vid 30 rader visar rummet bara de senaste, och då gäller
-            inte rådet säkert. */}
-        {authEmail && apiEmail && (analyses ?? []).length + watched.length < 30 && (
+        {/* En fråga, ingen uppgift: vi vet inte vems analyserna på datorn är. Rummet visar de 30 senaste, och en omladdad faktura
+            behåller sin plats, så rådet ges bara när rummet har gott om utrymme. */}
+        {authEmail && apiEmail && (analyses ?? []).length + watched.length <= 10 && (
           <p style={{ margin: '-6px 4px 18px', color: 'rgba(236,244,241,0.62)', fontSize: 12.5, lineHeight: 1.6 }}>
-            Fakturor ni laddade upp utan att vara inloggade syns inte här. Saknar ni någon, ladda upp den igen.
+            Laddade ni upp fakturor innan ni loggade in? Saknas någon här, ladda upp den igen.
           </p>
         )}
         {/* Bortfalls-besked: aldrig tyst tapp. Namnger VILKA föll + Arvo kör om dem på ett klick. */}

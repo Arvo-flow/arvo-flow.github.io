@@ -592,8 +592,9 @@ const TestaFaktura = () => {
     window.addEventListener('storage', hamtaInloggning);
     return () => window.removeEventListener('storage', hamtaInloggning);
   }, [sessionToken, hamtaInloggning]);
-  /** Svaret kan komma efter en inloggning i en annan flik. Då finns ingen spärr att visa. */
-  const oppnaSparren = () => { try { if (localStorage.getItem('arvo_session')) return; } catch {} setGateOpen(true); };
+  /** Loggade kunden in i en annan flik medan svaret var på väg finns ingen spärr att visa. Skickades en inloggning med har den
+   *  gått ut, och då gäller spärren. */
+  const oppnaSparren = () => { try { if (!sessionToken && localStorage.getItem('arvo_session')) return; } catch {} setGateOpen(true); };
 
   const runAnalysis = async () => {
     if (!file) { setError('Välj en PDF-faktura först.'); return; }

@@ -60,8 +60,8 @@ export function AuthProvider({ children }) {
       });
   }, []);
 
-  // Inloggningslänken öppnas i en ny flik. En sida som vill märka det frågar själv: fakturasidan tar emot inloggningen, rummet
-  // laddas om. Ingen annan flik byter identitet av sig själv (sonden sparren).
+  // Inloggningslänken öppnas i en ny flik. Fakturasidan frågar själv efter inloggningen när ingen är inloggad där. Ingen annan
+  // flik byter identitet av sig själv: rummet visar den som var inloggad när det öppnades (sonden sparren).
   const hamtaInloggning = useCallback(() => {
     try { setEmail(localStorage.getItem(STORAGE_KEY) || null); setSessionToken(localStorage.getItem(SESSION_KEY) || null); } catch {}
   }, []);

@@ -48,7 +48,7 @@ nytt(10); ut.falskSession = await anrop({ session: `${session.slice(0, -2)}xx` }
 const nyFaktura = async (extra = {}) => { for (const k of [...globalThis.__KV.keys()]) if (k.startsWith('pdf:result')) globalThis.__KV.delete(k); return anrop(extra); };
 const tio = async (tid) => { nytt(0); nu = Klocka.parse(tid); const s = []; for (let i = 0; i < 10; i++) s.push((await nyFaktura()).status); return s; };
 ut.tio = await tio('2026-12-23T15:00:00Z');
-ut.taket = await nyFaktura(); nu += 3 * 3600e3; ut.sammaKvall = (await nyFaktura()).status; ut.taketInloggad = await nyFaktura({ session: issueSession('kund@example.se') });
+ut.taket = await nyFaktura(); nu += 7 * 3600e3; ut.sammaKvall = (await nyFaktura()).status; ut.taketInloggad = await nyFaktura({ session: issueSession('kund@example.se') });
 nu = Klocka.parse('2026-12-24T08:00:00Z'); ut.nastaMorgon = (await nyFaktura()).status;
 await tio('2026-12-23T22:50:00Z'); ut.foreMidnatt = (await nyFaktura()).status;
 nu = Klocka.parse('2026-12-23T23:05:00Z'); ut.efterMidnatt = (await nyFaktura()).status;
@@ -59,11 +59,12 @@ globalThis.fetch = async (_url, { body }) => { let kod = 200, kropp = null;
     { headersSent: false, setHeader() {}, set statusCode(k) { kod = k; }, get statusCode() { return kod; }, end(s) { kropp = JSON.parse(s); } });
   return { status: kod, json: async () => kropp }; };
 const tillRummet = async () => { let kropp = null; const res = { setHeader() {}, end(s) { kropp = JSON.parse(s); } };
-  await rummet({ method: 'POST', body: { pdfBase64: pdf, session, fingerprint: 'a'.repeat(32) } }, res); return { status: res.statusCode, ok: kropp.ok, fel: kropp.error ?? null }; };
-nytt(0); nu = Klocka.parse('2026-12-23T22:50:00Z'); ut.rummetFore = await tillRummet();
+  await rummet({ method: 'POST', body: { pdfBase64: pdf, session, fingerprint: 'a'.repeat(32) } }, res); return { status: res.statusCode, ok: kropp.ok, fel: kropp.error ?? null, kod: kropp.code ?? null }; };
+nytt(0); nu = Klocka.parse('2026-12-23T07:00:00Z'); ut.rummetFore = await tillRummet();
 for (let i = 1; i < 13; i++) await nyFaktura({ session });
-ut.rummetVidTaket = await tillRummet();
+nu = Klocka.parse('2026-12-23T22:50:00Z'); ut.rummetVidTaket = await tillRummet();   // sexton timmar senare, samma dygn
 nu = Klocka.parse('2026-12-23T23:05:00Z'); ut.rummetEfterMidnatt = await tillRummet();
+globalThis.__KV = new Proxy(new Map(), { get() { throw new Error('KV nere'); } }); ut.rummetUtanKv = await tillRummet();
 nu = null;
 
 // Samma faktura, två besökare (GK-12): bindningen slutar om fyra månader, så avtalsklockan säger om vi kan mejla.
