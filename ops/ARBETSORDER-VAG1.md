@@ -898,6 +898,11 @@ Var och en byggs i en egen PR, med egen granskning.
     Frågan tar nu bara fakturor som fanns innan filen först lästes (GK-20). Körd mot en riktig Postgres.
   · *Loggat:* T-4, en rad utan familjenamn («E3 extra licenser») eller en avgift över en promille av kostnaden tystar licensraden.
     *Förexisterande, utanför PR:en:* en tillagd E3-licens med fel antal gav dubbel årskostnad och «67 % över» i granskarens sond.
+  *Elfte blicken: MERGAS (`ops/GRANSKNING-sparren-elfte.md`, 7761ab1e). PR #100 mergad 24 dec.* Dess fynd fanns alla redan på main:
+  · *Kvar, egen PR om tjänster, E-1, E-2, E-4 och E-5:* `kostnadenBarMer` räknar en migrering eller backup som nämner nivån som licensen,
+    och en kreditering tystar raden. Ett försök i PR #101 vilade på en ordlista, fälldes av två granskningar och ströks.
+  · *Kvar, samma PR, E-6 [KUND]:* «Supportavtal Microsoft 365 E3» räknas som en elfte licens och ger 3 998 kr i påhittad besparing.
+  · *Kvar, E-3 [KUND]:* två nivåer på samma faktura och ett driftavtal ger bättre poäng än utan driftavtal (33 → 73). Hör till nästa rad.
   · *Senare, egen PR:* räkna licensraden för sig i rummet med samma funktion som fakturavyn, så att raden får sin jämförelse tillbaka.
   *Kvar:* V3 (formen «koppla Fortnox» stryker sanna meningar ur modellens text; den vägen stängs av nästa PR) och V4
   (`api/fortnox/callback.mjs` skickar fel till `/connect`; ingen sida länkar dit).
@@ -921,6 +926,42 @@ Var och en byggs i en egen PR, med egen granskning.
 - **PR A är mergad:** PR #95, merge-commit bb636c51 (22 dec), efter fem granskningsvarv. Femte blicken loggade tre [VAKT]
   (`ops/GRANSKNING-fortnoxpriser-femte.md`): F5-1 (inget test går från lagrad kreditnota via `watchedCard` till `rumLage`),
   F5-2 (en ny avisering utan årtal blir grön efter årsskiftet) och F5-3 (rubriken i `lugn_omatt` låses bara av sonden).
+- **Antalet licenser lästes från fel fakturarad (funnet 24 dec, ur ett fall som tionde blicken på PR #100 loggade).** [KUND],
+  förexisterande sedan 8 sep, egen PR. Kolumnläsaren hittar en rad på dess belopp, men tog första raden där *någon* cell bar talet,
+  också à-priset. En vanlig form, «10 × 500» följt av «1 × 500», gav antalet 10 på båda raderna. Mätt genom hela handlern på main:
+  · 20 % över listpris: «275 kr för era 20 E3-licenser … under Microsofts» pris, och ingen besparing. Nu 11 licenser à 500 kr och
+    8 789 kr netto.
+  · Till listpris: «229,22 kr för era 20 E3-licenser». Nu 11 à 416,77 kr.
+  · Två rader med samma belopp men olika antal: en påhittad besparing på 10 222 kr. Nu ingen.
+  Korpusens 64 lästa fakturor bär inget sådant fall (0 av 173 rader fel, före och efter), så ingen tidigare mätning kunde visa det.
+  **Regeln.** Första raden som bär beloppet gäller, som på main. Har två poster fått samma rad gäller modellens antal, om det står på en rad som
+  går ihop till beloppet (antal × à-pris). Har flera poster samma belopp ska varje antal ha sin egen rad (`paraRader`, FK-15 till FK-17).
+  Antalet blir alltså alltid mains eller modellens, och läste båda rätt kan det inte bli fel.
+  *Så kom den till: fyra fällda varv på PR #101* (`ops/GRANSKNING-licensrader.md`, `-andra.md`, `-tredje.md`, `-fjarde.md`). Varje varv fällde en
+  regel som bestämde *vems* en rad är: ur à-priset (L-1, V-1), ur en ordlista över tjänster (L-3, V-3), ur tryckt ordning (T-1) och ur att en
+  annan post redan tagit raden (Q-1, 20 006 kr i påhittad besparing på en faktura med rabatt- och bruttokolumn). Den femte regeln frågar inte det. Den
+  frågar bara om main gett två poster samma rad, och väljer sedan mellan två antal som redan finns. Fable svarade 429 efter andra varvet, så
+  byggaren har avgjort båda gångerna; underlaget står i `ops/KORPLAN-VAG1.md`.
+  *Mätt mot main, hela fakturor genom läsaren, 24 dec* (byggarens och fjärde granskarens rutnät, 23 kolumnuppsättningar, 1–8 rader):
+  · Modellen läser rätt, även i annan ordning eller när den hoppar över en rad: 0 av 340 000 fakturor blir fel, 55 310 rättas helt.
+  · Modellen läser inga antal: 0 av 85 000 skiljer sig från main.
+  · Modellen läser fel, vart tredje antal eller alla: 44 av 295 000 blir fel som var rätt, 46 025 rättas. Då är modellens fel antal tryckt på en annan
+    rad som råkar gå ihop till samma belopp.
+  · En ensam radpost: 0 av 60 000 skiljer. Korpusen: 0 av 173 rader i 64 fakturor.
+  · Alla fall ur de fyra granskningarna genom hela handlern: samma svar som på main, eller det rätta.
+  *Sabotage:* 14 av 14 fäller på hela sviten. FK-17 kör 6 000 fakturor i sex kolumnuppsättningar, och den förra regeln faller på den.
+  *Blind, som på main:* läser modellen fel när main också gör det står felet kvar. En avgift utan tryckt antal, lika stor som licensens à-pris, får
+  licensens antal.
+  *Loggat, förexisterande [KUND], egna PR:er:*
+  · En tjänst som namnger nivån räknas som en licens: «Supportavtal Microsoft 365 E3 1 × 833» bredvid 10 E3 till listpris ger 11 licenser
+    och 3 998 kr i påhittad besparing. En ordlista håller inte. Nästa försök kräver tre samtidiga tecken: raden börjar med ett tjänsteord,
+    en annan rad bär samma nivå utan tjänsteord, och styckpriset ligger långt från den radens.
+  · **En rabattrad räknas inte in i licenspriset:** 10 E3 à 500 kr och «Rabatt −832» är exakt listpris, men svaret blir «+7 990 kr första
+    året». Går före kön.
+  · **Periodregeln vilar på antalet (tredje blickens T-2).** Säger modellen «kvartal» om en månadsfaktura utan datum rättar `extract.js` det
+    bara när minst två rader bär fem enheter eller fler. Med det felaktiga antalet 10 på båda raderna slog regeln till av misstag. Med det
+    rätta antalet, 10 och 1, gör den inte det, och årskostnaden blir 15 356 kr i stället för 46 068. Åt andra hållet blir en verklig
+    kvartalsfaktura med 10 och 1 licenser rätt först nu. Regeln ska läsa fakturans period, inte gissa ur antalet. Egen PR.
 - **Avläst 22 dec: GitHubs regel `main-2` kräver fortfarande en godkänd review.** PR #95 gick igenom för att kontot får gå
   förbi regeln. Grundarordern 11 nov säger att kravet är borttaget. Agenten ändrar inte inställningen; den står under
   grundarens åtgärder i `ops/KORPLAN-VAG1.md` (punkt 7).
