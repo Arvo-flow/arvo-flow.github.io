@@ -141,8 +141,10 @@ ut.tillagg = { ensam: await licensMed(null), telefoni: await licensMed(telefoni,
   // En migrering och en backup som nämner nivån är inte licensen, och ett tillägg på två procent syns.
   migrering: await licensMed(telefoni, 10080, { line_items_json: [LICENS, telefoni, { description: 'Migrering till Microsoft 365 Business Standard', quantity: 1, amount: 5000, type: 'one_time_fee' }] }),
   namngivet: await licensMed({ description: 'Backup för Microsoft 365 Business Standard', quantity: 10, amount: 300, type: 'recurring_subscription', is_addon: true }, 3600),
+  stodavtal: await licensMed({ description: 'Supportavtal Microsoft 365 Business Standard', quantity: 1, amount: 833, type: 'recurring_subscription' }, 9996),
   litet: await licensMed({ description: 'Backup', quantity: 1, amount: 30, type: 'recurring_subscription' }, 360),
-  // Utan tillägg: en kreditering av nivån, och en licens vars rad är avrundad nedåt.
+  // Utan tillägg: en licensrad som modellen märkt som tillägg, en kreditering av nivån, och en licens vars rad är avrundad nedåt.
+  markt: await licensMed(null, 0, { line_items_json: [{ ...LICENS, is_addon: true }] }),
   kreditering: await licensMed({ description: 'Kreditering Microsoft 365 Business Standard', quantity: 1, amount: -500, type: 'one_time_fee' }),
   avrundad: await licensMed(null, 0, { annual_cost: 1602, seat_count: 1, line_items_json: [{ ...LICENS, quantity: 1, unitPrice: 133, amount: 133 }] }),
   ar: await licensMed(null, 0, { billing_period: 'annual', line_items_json: [{ ...LICENS, unitPrice: 1606, amount: 16058 }] }),

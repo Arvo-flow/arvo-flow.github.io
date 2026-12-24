@@ -934,7 +934,17 @@ Var och en byggs i en egen PR, med egen granskning.
   · Till listpris: «229,22 kr för era 20 E3-licenser». Nu 11 à 416,77 kr.
   · Två rader med samma belopp men olika antal: en påhittad besparing på 10 222 kr. Nu ingen.
   Korpusens 64 lästa fakturor bär inget sådant fall (0 av 173 rader fel, före och efter), så ingen tidigare mätning kunde visa det.
-  *Blind:* en rad som bara går att skilja på sin beskrivning. Då står modellens antal kvar, och utfallet heter `flertydig`.
+  *Blind:* en rad som bara går att skilja på sin beskrivning. Då avgör modellens antal, och är det fel eller går den rätta radens
+  antal inte att läsa gäller första raden, som förut.
+  *Första blicken på PR #101: BLOCKERAR (`ops/GRANSKNING-licensrader.md`, 4e0737d3), tre [KUND] som PR:en själv infört:*
+  · L-1: läsaren krävde att beloppet stod sist på raden eller under beloppsrubriken. Med moms och totalt till höger tappades antal
+    som main läste rätt. Kravet är struket. Sökningen är mains, och en träff som är radens à-pris (antal × talet står också på raden)
+    väljs bort bara när en annan rad också bär talet. Granskarens svep, tre frön, 19 743 prov: 0 tappade. Den fällda versionen tappade 910 rader av 2 181.
+  · L-2: tjänsteordet söktes i hela raden och strök «E3 – Avd. Support». Nu ska raden börja med tjänsten (LN-12, 18 motprov).
+  · L-3: en licensrad som modellen märkt som tillägg tystade raden. Villkoret är struket: 0 av 4 620 rena licensfakturor tystnar.
+  · L-5: de fem sabotage som inte fällde något test fäller nu, eller så är raden borta. L-6: kommentaren är rättad.
+  *Kvar, loggat, förexisterande:* en tjänst som står efter produktnamnet («Microsoft 365 E3 supportavtal») eller heter något utanför
+  listan («IT-support för», «Teknisk support», «Hantering av», «Veeam backup för») räknas som en licens, som på main.
 - **Avläst 22 dec: GitHubs regel `main-2` kräver fortfarande en godkänd review.** PR #95 gick igenom för att kontot får gå
   förbi regeln. Grundarordern 11 nov säger att kravet är borttaget. Agenten ändrar inte inställningen; den står under
   grundarens åtgärder i `ops/KORPLAN-VAG1.md` (punkt 7).
