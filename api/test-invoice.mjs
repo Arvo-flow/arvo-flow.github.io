@@ -1331,6 +1331,8 @@ export default async function handler(req, res) {
               AND normalized_supplier = ${categorized.normalizedSupplier ?? ''}
               AND route              = 'auto'
               AND annual_cost        > 0
+              -- Aldrig samma fil: då jämfördes fakturan med sig själv, och höjningen försvann när kunden loggade in (GK-20).
+              AND pdf_hash          <> ${pdfHash}
             ORDER BY created_at DESC
             LIMIT 1
           `;

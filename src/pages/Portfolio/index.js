@@ -1520,13 +1520,13 @@ export default function Portfolio() {
                                 <span className="u-spec">{p.unitLabel}</span>
                                 <span className="u-bel">{fmtNum(p.perEnhet)} kr</span>
                               </div>
-                              {/* Referensprodukten NAMNGES. Utan den läses "billigaste publicerade
-                                  pris" som kundens egen leverantörs pris — och på en Google-rad är
+                              {/* Referensprodukten NAMNGES. Utan den läses "listpris"
+                                  som kundens egen leverantörs pris — och på en Google-rad är
                                   talet M365 Business Standard. Ett pris utan produkt är ett tal
                                   utan påstående (MK-08). */}
                               <div className="u-rad">
                                 <span className="u-txt">
-                                  {p.nivaBekraftad ? 'Listpris för er nivå' : 'Billigaste publicerade pris'}
+                                  {p.nivaBekraftad ? 'Listpris för er nivå' : 'Listpris'}
                                   {p.referensProdukt ? <em className="u-prod">{p.referensProdukt}</em> : null}
                                 </span>
                                 <span className="u-spec">
@@ -1550,10 +1550,9 @@ export default function Portfolio() {
                                   ? <>Hur långt ni ligger från <b>det billigaste priset i kategorin</b> säger vi inget om,
                                      eftersom produkterna i kategorin har olika listpris.</>
                                   : p.ovissNiva
-                                  ? <>Vad ni betalar och vad den billigaste jämförbara produkten
-                                     kostar står ovan. <b>Hur långt ifrån ni ligger kan vi inte
-                                     säga</b> förrän vi vet vilken produkt ni har, eftersom
-                                     produkterna i kategorin har olika listpris.</>
+                                  ? <>Vad ni betalar och ett listpris i samma kategori står ovan.{' '}
+                                     <b>Hur långt ifrån ni ligger kan vi inte säga</b> förrän vi vet vilken
+                                     produkt ni har, eftersom produkterna i kategorin har olika listpris.</>
                                   : p.nivaBekraftad
                                   ? (p.underGolv
                                     ? <>Ni ligger <b>{Math.abs(p.avstandPct)} % under</b> listpriset för
@@ -1561,10 +1560,8 @@ export default function Portfolio() {
                                     : <>Ni ligger <b>{p.avstandPct} % över</b> listpriset för er egen
                                       licensnivå — samma produkt, högre pris.</>)
                                   : (p.underGolv
-                                    ? <>Ni ligger <b>{Math.abs(p.avstandPct)} % under</b> det billigaste priset
-                                      som går att köpa över disk. Det kräver att någon har förhandlat.</>
-                                    : <>Ni ligger <b>{p.avstandPct} % över</b> det billigaste priset som går
-                                      att köpa över disk.</>)}
+                                    ? <>Ni ligger <b>{Math.abs(p.avstandPct)} % under</b> listpriset ovan.</>
+                                    : <>Ni ligger <b>{p.avstandPct} % över</b> listpriset ovan.</>)}
                               </div>
                               <p className="u-not">
                                 {p.nivaBekraftad
@@ -1575,10 +1572,10 @@ export default function Portfolio() {
                                   ? <>Ett avstånd till det billigaste priset i kategorin hade mätt vilken produkt ni
                                      valt, inte vad ni betalar för den.</>
                                   : p.ovissNiva
-                                  ? <>Vi sätter varken avstånd eller poäng här. Ett tal mot det billigaste
-                                     hade mätt vilken produkt ni valt, inte vad ni betalar för den.</>
-                                  : <>Jämförelsen görs mot den billigaste jämförbara produkten. Scoren mäts
-                                     mot priset ovan, inte mot vad andra bolag faktiskt betalar.</>}
+                                  ? <>Vi sätter varken avstånd eller poäng här. Ett sådant tal hade mätt
+                                     vilken produkt ni valt, inte vad ni betalar för den.</>
+                                  : <>Scoren mäts mot listpriset ovan, inte mot vad andra bolag faktiskt
+                                     betalar.</>}
                                 {/* «Den jämförelsen» syftar på vad andra bolag betalar, som bara de två andra
                                     grenarna nämner. Efter den obekräftade grenen hade den syftat på talet mot
                                     det billigaste priset (MS-04). */}

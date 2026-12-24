@@ -8,7 +8,7 @@
 // KONTROLLER I DOM:EN (med motprov):
 //   rummet omätt   → aldrig «Vi jämförde 0 fakturor», «ni behöver inte göra något», «Allt är under kontroll»
 //   rummet fynd    → aldrig «står sig»
-//   raden 12 %     → «12 % över lägsta pris», aldrig «Rätt prissatt» / «på eller under»
+//   raden 12 %     → «12 % över listpris», aldrig «Rätt prissatt» / «på eller under»
 //   raden bevakad  → aldrig «konkurrenskraftigt»
 //   fakturavyn     → klockans sista dag, «Inte mätt» i stället för «Kritisk», roaming utan löfte
 //   motprov        → rummet i ett mätt, bra läge SKA säga «står sig»
@@ -136,7 +136,7 @@ for (const [bredd, namn] of [[390, 'mobil'], [1600, 'desktop']]) {
   for (const re of [/Vi jämförde 0 fakturor/, /ni behöver inte göra något/i, /Allt är under kontroll/, /konkurrenskraftigt/, /Rätt prissatt/, /på eller under det billigaste/])
     if (re.test(t)) fel(`rummet omätt (${namn}) säger ${re}`);
   // Märket skrivs med versaler av CSS och innerText returnerar dem — jämför utan skiftläge.
-  if (!/12 % över lägsta pris/i.test(t)) fel(`raden 12 % saknar sitt märke (${namn})`);
+  if (!/12 % över listpris/i.test(t)) fel(`raden 12 % saknar sitt märke (${namn})`);
   if (!t.includes(`Sista uppsägningsdag ${SISTA}`)) fel(`rummets klocka saknar sista uppsägningsdag (${namn})`);
   if (!/står inte på fakturan/.test(t)) fel(`det okända avtalet säger inte att uppsägningstiden är okänd (${namn})`);
   await p.screenshot({ path: `${UT}/rummet-omatt-${namn}.png`, fullPage: true }); await p.close();

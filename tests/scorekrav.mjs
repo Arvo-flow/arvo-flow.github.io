@@ -131,7 +131,7 @@ describe('SCOREKRAV · talet och dess bevis kan inte säga emot varandra', () =>
     // Under golvet: då ÄR beskedet gott, och det ska få sägas.
     const under = { category: 'saas-productivity', annual_cost: 15000, should_switch: false,
       prisunderlag: byggPrisunderlag({ annualCost: 15000, seats: 10, ankare: ANKARE }) };
-    assert.match(buildReasoning(under), /på eller under det billigaste publicerade priset/i);
+    assert.match(buildReasoning(under), /på eller under listpriset för Microsoft 365 Business Standard/);
 
     // Utan underlag: inget påstående om prisläget alls (regel 4).
     const utan = { category: 'saas-productivity', annual_cost: 45600, should_switch: false, prisunderlag: null };
@@ -144,7 +144,7 @@ describe('SCOREKRAV · talet och dess bevis kan inte säga emot varandra', () =>
     // Grundaren 2026-08-19: "Jag gillar inte termen 'över golvet'." Rätt — "golv" är VÅRT ord för
     // p25 i prisboken. En finansdirektör tänker inte i golv, och ett internt begrepp i kundytan
     // låter som att vi förutsätter att kunden känner vår modell. Fältet får heta golv i koden;
-    // texten ska säga "billigaste publicerade pris" eller "lägsta pris".
+    // texten ska säga vilken produkts listpris talet är.
     //
     // Vakten prövar domens prosa direkt. UTTALAD GRÄNS: den ser inte JSX-strängarna i rummet
     // (pillen, noten under underlaget) — de är renderingskod och kan inte anropas härifrån.

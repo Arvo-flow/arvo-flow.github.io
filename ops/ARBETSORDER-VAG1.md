@@ -881,6 +881,14 @@ Var och en byggs i en egen PR, med egen granskning.
   · *Loggat, förexisterande [KUND], egen PR:* bytestexten säger «det billigaste verifierade alternativet» också när målet är listpriset
     för kundens egen nivå. Avfall kallas offertprissatt fast kommunernas taxor är publika. Ett elavtal med fast pris «kan inte sägas
     upp i förtid» i fakturavyn, medan rummets klocka säger att uppsägningstiden avgör.
+  *Nionde blicken blockerade på tre saker (`ops/GRANSKNING-sparren-nionde.md`, 6d671835):*
+  · N-1: «er kostnad har stigit med 25 %» försvann när kunden loggade in och körde samma fil igen, för fakturan jämfördes med sig
+    själv. Frågan mot historiken utesluter nu samma fil (GK-20).
+  · N-2: «Det billigaste publicerade priset är 1 606 kr (Business Standard)», fast boken har Business Basic för hälften. Raden, märket
+    och rutan säger nu vilken produkts listpris talet är, aldrig «det billigaste» (LR-08).
+  · N-3: E3 till exakt listpris blev «20 % över listpris» i rummet när fakturan också bar Teams Phone. En licensrad med ett tillägg
+    i årskostnaden får nu ingen procent och ingen poäng (GK-21). Lagat genom strykning.
+  · *Senare, egen PR:* räkna licensraden för sig i rummet med samma funktion som fakturavyn, så att raden får sin jämförelse tillbaka.
   *Kvar:* V3 (formen «koppla Fortnox» stryker sanna meningar ur modellens text; den vägen stängs av nästa PR) och V4
   (`api/fortnox/callback.mjs` skickar fel till `/connect`; ingen sida länkar dit).
 

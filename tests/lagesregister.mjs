@@ -186,13 +186,20 @@ describe('LR · lägesregistret äger läget, ytan äger orden', () => {
     assert.doesNotMatch(radMotivering(nara), /på eller under/);
     assert.doesNotMatch(radMarke(nara).text, /Rätt prissatt/);
     assert.match(radMotivering(nara), /12% mer/);
-    // Åttonde blicken på PR #100 (Å-2): «det billigaste publicerade priset … (Microsoft 365 E3)» när Business Standard kostar en tredjedel.
+    // Texten säger vilken produkts listpris talet är, aldrig «det billigaste»: E3 kostar tre gånger mer än Business Standard (Å-2),
+    // och Business Standard dubbelt så mycket som Business Basic (N-2).
     for (const pct of [-5, 8, 20]) {
       const rader = [true, false].map((nivaBekraftad) => { const a = rad({ prisunderlag: { ...u(pct), nivaBekraftad, referensProdukt: 'Microsoft 365 E3' } }); a.lage = radLage(a); return a; });
       const [niva, golv] = rader.map((a) => `${radMotivering(a)} · ${radMarke(a).text}`);
       assert.match(niva, /listpriset för er nivå \(Microsoft 365 E3\)/); assert.doesNotMatch(niva, /billigaste|lägsta/);
-      assert.match(golv, /det billigaste publicerade priset för/); assert.doesNotMatch(golv, /er nivå|över listpris/);
+      assert.match(golv, /listpriset för Microsoft 365 E3/); assert.doesNotMatch(golv, /er nivå|billigaste|lägsta/);
     }
+    const oviss = rad({ prisunderlag: { ...u(20), ovissNiva: true, perEnhet: 803, golv: 1606, referensProdukt: 'Microsoft 365 Business Standard' } }); oviss.lage = radLage(oviss);
+    assert.equal(oviss.lage.kod, 'oviss_niva');
+    assert.match(radMotivering(oviss), /Listpriset för Microsoft 365 Business Standard är 1\s606 kr, men/); assert.doesNotMatch(radMotivering(oviss), /billigaste|lägsta/);
+    // Rutan under raden bär samma ord. Bytesradens egen mening nämner det billigaste utan att säga vad det är.
+    const ruta = readFileSync(new URL('../src/pages/Portfolio/index.js', import.meta.url), 'utf8').split('<Underlag data-underlag>')[1].split('</Underlag>')[0].replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
+    assert.ok(ruta.length > 1500, 'premissen: rutan hittas'); assert.deepEqual(ruta.match(/[^>]{0,40}billigaste[^<]{0,20}/g)?.length, 2, 'bara bytesradens två meningar'); assert.doesNotMatch(ruta, /Billigaste|billigaste (publicerade|jämförbara)|över disk/);
     // En vanlig prissatt rad med en klocka är inte ett bevakat avtal: priset är jämfört (Å-3).
     assert.equal(radLage(rad({ prisunderlag: u(20), contractClock: {} })).kod, 'over_golvet');
     const bev = rad({ route: 'monitoring', contractClock: {} }); bev.lage = radLage(bev);

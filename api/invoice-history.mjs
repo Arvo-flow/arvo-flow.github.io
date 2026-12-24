@@ -419,6 +419,8 @@ export function underlagForRad(a, ankare, golv, niva) {
   // planvalsmeningen utan tal (S6:s beslut i ops/KORPLAN-VAG1.md, byggregeln: strykning). Fakturavyn
   // visar inget tal per abonnemang på samma faktura. RM-R8, FV-A19.
   if (BRANCHINDEX[a?.category]?.bytesmalMotKategorigolv === true) return null;
+  // En kund med E3 till exakt listpris och Teams Phone fick «20 % över listpris»: tillägget räknades in i licensens pris (GK-21).
+  if (niva?.medTillagg) return null;
   return byggPrisunderlag({
     annualCost: a.annual_cost,
     seats:      a.seat_count,

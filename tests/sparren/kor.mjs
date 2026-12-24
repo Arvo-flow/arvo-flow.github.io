@@ -96,6 +96,19 @@ fall.kategorisering = { ...sakert, normalizedSupplier: 'Norrvik Partner', confid
 const utOchIn = async (validatorn) => { nytt(0); fall.validatorn = validatorn; const svar = []; for (const extra of [{}, { session }]) { const s = await anrop(extra); svar.push([s.route, s.skal, s.sparar]); } delete fall.validatorn; return svar; };
 ut.narstaende = await utOchIn('mobil'); ut.okategoriserad = await utOchIn('uncategorized'); ut.oense = await utOchIn('el'); ut.ense = await utOchIn('bredband');
 fall.kategorisering = sakert; Object.assign(fall.extraktion, { supplier: leverantor, description: beskrivning });
+// Samma fil utloggad och inloggad, när förra månadens faktura var billigare (GK-20). Tabellen svarar på frågans egna villkor.
+const hojning = async (forra, andraLasningen = 1) => { nytt(0); globalThis.__TAB = []; const spara = structuredClone(fall.extraktion); const svar = [];
+  globalThis.__SVARA = (sql, v) => (/SELECT annual_cost, seat_count, created_at/.test(sql) ? globalThis.__TAB.filter((r) => r.fingerprint === v[0] && r.category === v[1] && r.normalized_supplier === v[2] && r.route === 'auto'
+    && !(/pdf_hash\s*<>/.test(sql) && v[3] === r.pdf_hash)).sort((a, b) => new Klocka(b.created_at) - new Klocka(a.created_at)).slice(0, 1) : []);
+  for (const extra of [{}, { session }]) { globalThis.__PROMPT = ''; await anrop(extra); const rad = [...globalThis.__RADER.values()].at(-1);
+    svar.push(/stigit med ([\d.]+) %/.exec(globalThis.__PROMPT)?.[1] ?? null); globalThis.__TAB.push(rad);
+    if (andraLasningen !== 1) for (const l of fall.extraktion.lineItems) l.amount = Math.round(l.amount * andraLasningen);
+    if (andraLasningen !== 1) fall.extraktion.projectedRecurringAmount = fall.extraktion.invoiceTotal = fall.extraktion.lineItems.reduce((s, l) => s + l.amount, 0); }
+  if (forra) { const [forsta] = globalThis.__TAB; globalThis.__TAB = [{ ...forsta, pdf_hash: 'forra', annual_cost: forsta.annual_cost / forra, created_at: omDagar(-31) }]; svar.length = 0;
+    for (const k of [...globalThis.__KV.keys()]) if (k.startsWith('pdf:result')) globalThis.__KV.delete(k);
+    for (const extra of [{}, { session }]) { globalThis.__PROMPT = ''; await anrop(extra); svar.push(/stigit med ([\d.]+) %/.exec(globalThis.__PROMPT)?.[1] ?? null); globalThis.__TAB.push([...globalThis.__RADER.values()].at(-1)); } }
+  fall.extraktion = spara; globalThis.__SVARA = null; return svar; };
+ut.hojning = await hojning(1.25); ut.sammaFilLastHogre = await hojning(null, 1.1);
 // Rummets egen handler läser en bevakad rad med olika slutdatum (GK-18), och kundens text byggs ur svaret.
 const { radMotivering, radMarke } = await import(`${ROT}src/lib/rumstext.js`);
 const rumsrad = async (contract_end_date, extra = {}) => {
@@ -108,4 +121,9 @@ ut.bevakade = { framat: await rumsrad(omDagar(200)), utan: await rumsrad(null), 
   // Tio Business Standard 20 % över listpris, på ett avtal som löpt ut.
   licens: await rumsrad(omDagar(-5), { supplier: 'Microsoft', normalized_supplier: 'Microsoft', category: 'saas-productivity', annual_cost: 19270, seat_count: 10,
     line_items_json: [{ description: 'Microsoft 365 Business Standard', quantity: 10, amount: 1606, type: 'recurring_subscription' }] }) };
+// Tio Business Standard till exakt listpris, ensamma och tillsammans med en rad till (GK-21).
+const licensMed = (rad, ar = 0) => rumsrad(omDagar(-5), { supplier: 'Microsoft', normalized_supplier: 'Microsoft', category: 'saas-productivity', route: 'auto', triage_reason: null, annual_cost: 16058 + ar, seat_count: 10,
+  line_items_json: [{ description: 'Microsoft 365 Business Standard', quantity: 10, amount: 1338, type: 'recurring_subscription' }, ...(rad ? [rad] : [])] });
+ut.tillagg = { ensam: await licensMed(null), telefoni: await licensMed({ description: 'Microsoft Teams Phone Standard', quantity: 10, amount: 840, type: 'recurring_subscription' }, 10080), support: await licensMed({ description: 'Supportavtal', quantity: 1, amount: 500, type: 'recurring_subscription' }, 6000),
+  start: await licensMed({ description: 'Startavgift', quantity: 1, amount: 900, type: 'one_time_fee' }), rabatt: await licensMed({ description: 'Rabatt', quantity: 1, amount: -100, type: 'recurring_subscription' }, -1200) };
 process.stdout.write(`SPARREN:${JSON.stringify(ut)}\n`);

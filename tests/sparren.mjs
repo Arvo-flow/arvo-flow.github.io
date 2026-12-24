@@ -94,6 +94,18 @@ describe('GK · spärren har en väg ut', () => {
     assert.deepEqual(u.oense, [['review_queue', 'categorization_conflict', false], ['review_queue', 'categorization_conflict', false]]);
   });
 
+  test('GK-20 · en höjning sedan förra fakturan står kvar när kunden loggar in och kör samma fil igen', () => {
+    assert.deepEqual(u.hojning, ['25', '25']);
+    assert.deepEqual(u.sammaFilLastHogre, [null, null], 'fakturan jämfördes med sig själv');
+  });
+
+  test('GK-21 · en licens till listpris blir inte dyrare av att fakturan också bär ett tillägg', () => {
+    const { ensam, telefoni, support, start, rabatt } = u.tillagg;
+    for (const r of [telefoni, support]) { assert.deepEqual([r.lage, r.marke, r.poang], ['omatt', 'Mottagen', null]); assert.doesNotMatch(r.text, /%|listpris/); }
+    // Motprovet: licensen ensam, med en engångsavgift och med en rabatt döms som förut.
+    for (const r of [ensam, start, rabatt]) assert.deepEqual([r.lage, r.marke], ['pa_eller_under_golvet', 'Rätt prissatt']);
+  });
+
   test('GK-18 · «Avtalsbevakad» och hänvisningen till avtalsklockan finns bara på en rad som visar en klocka', () => {
     const { framat, utan, passerat } = u.bevakade;
     for (const r of [framat, utan, passerat]) assert.deepEqual([r.antal, r.kort], [1, 0], 'raden ska stå i innehavet');
