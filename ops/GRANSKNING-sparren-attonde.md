@@ -57,11 +57,12 @@ Rätt drag: välj ord efter `nivaBekraftad`, till exempel «listpriset för er n
 
 ## Vad som höll
 
-**a · bundna avtal.** `matris.mjs`: 18 radtyper × löpt ut/framåt × med och utan lagrat skäl, genom rummets handler, på grenen och
+**a · bundna avtal.** `matris3.mjs`: 76 fall, 19 radtyper × löpt ut/framåt × med och utan lagrat skäl, genom rummets handler, på grenen och
 main. Typerna är alla talande kategorier, mobil, el med fast pris, tysta kategorier, okategoriserad, lagrat byte och bekräftad
 eller okänd licensnivå.
 - «Avtalsbevakad» följer klockan i varje fall. Utan klocka blir raden `omatt`, sitt prisläge eller `byte`.
-- Poäng, rummets dom och räknarna är desamma som på main för varje rad utan lagrat skäl. Rad, märke och räknare är överens.
+- Poäng, rummets dom och räknarna är desamma som på main i 38 av 38 fall utan lagrat skäl. Med skäl skiljer sig alla 38,
+  för där stod raden som ett stoppat kort på main (motprovet). Rad, märke och räknare är överens.
 - Raden ritar sin egen klocka när den fälls ut, även när ett annat avtal brådskar mer (Portfolio, `eyebrow="Avtalsklockan"`).
 - Vägen `monitoring` sätts bara när det finns ett framtida slutdatum. Mejlet, fakturavyn och intaget säger alltså sant när de skrivs.
 
