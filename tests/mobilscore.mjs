@@ -186,7 +186,7 @@ describe('MS · mobil kräver bekräftat abonnemang (grundarbeslut 2026-10-22)',
     assert.equal(utanAntal.prisunderlag, null, 'en mobilrad har inget underlag');
     assert.equal(utanAntal.should_switch, false);
     assert.equal(utanAntal.lage.score, null);
-    const [bevakad] = await rummet([{ ...rad(7, 'mobil', 349 * 12 * 10, 10, [], { suggested: 269 * 12 * 10 }), route: 'monitoring' }]);
+    const [bevakad] = await rummet([{ ...rad(7, 'mobil', 349 * 12 * 10, 10, [], { suggested: 269 * 12 * 10 }), route: 'monitoring', contractClock: {} }]);
     assert.equal(bevakad.should_switch, false);
     assert.equal(bevakad.lage.kod, 'bevakat_avtal');
     assert.doesNotMatch(radMotivering(bevakad), /Vi har inte jämfört priset/, 'säger emot förklaringen');

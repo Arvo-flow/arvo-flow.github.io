@@ -359,7 +359,7 @@ describe('BEVAKAT-KORT · rätt skäl, noll siffror', () => {
       ['Ring1: radsumma 3 991 kr ≠ fakturatotal 382 kr', 'Talen går inte ihop', 'Talen vi läste går inte ihop — vi prissätter inte på ett osäkert underlag',
         'Raderna vi läste summerar inte till totalbeloppet vi läste. Innan vi vet vilket tal som gäller sätter vi ingen siffra alls — en jämförelse mot fel underlag är värre än ingen jämförelse.', null],
       ...['fingerprint_mismatch', 'categorization_conflict'].map((r) => [r, 'Våra kontroller sa emot varandra', 'Vi blev inte överens med oss själva om vad fakturan är',
-        'Vår leverantörskontroll och vår kategorisering gav olika svar om vilken sorts kostnad det här är. Vi prissätter aldrig när våra egna kontroller är oense — att jämföra mot fel marknad är värre än att vänta.', null]),
+        'Två av våra kontroller gav olika svar om vilken sorts kostnad det här är. Vi prissätter aldrig när våra egna kontroller är oense — att jämföra mot fel marknad är värre än att vänta.', null]),
       ['credit_note', 'Kreditnota', 'En kreditfaktura — ingen kostnad att prissätta',
         'Posten är en kreditering, inte en löpande utgift. Vi räknar den aldrig som en kostnad.', 'Ingen åtgärd — vi noterade den och går vidare.'],
       ['implausible_amounts', 'Beloppskontroll', 'Beloppen bär ett troligt format-/valutafel',
@@ -375,6 +375,23 @@ describe('BEVAKAT-KORT · rätt skäl, noll siffror', () => {
       const k = watchedCard({ supplier: 'Exempel AB', category: 'mobil', route: 'review_queue', triage_reason });
       assert.deepEqual([k.kind, k.headline, k.detail, k.action], vantat, triage_reason);
     }
+    // Korten per kategori (lib/tystnadsskal.js), Q6: «Er premie ser normal ut» i försäkringskortet fällde noll tester.
+    const PER_KATEGORI = [
+      ['forsakring-foretag', 'Utanför mandatet', 'Försäkringar hanteras inte av Arvo',
+        'Försäkringsdistribution kräver tillstånd från Finansinspektionen. Arvo har inget i dag, och lämnar därför varken bedömning, jämförelse eller bevakning i den här kategorin.', 'Ligger hos er försäkringsförmedlare.'],
+      ['transport-frakt', 'Volymstyrt pris', 'Priset styrs av volym — inte av hur många ni är',
+        'Kostnaden här styrs av volym och specifikation, inte av antalet anställda. Ett golv per anställd vore ett tal utan innebörd, så vi sätter inget.', null],
+      ['skrivarleasing', 'Offertprissatt', 'Här finns inget listpris att mäta mot — och det är själva beskedet',
+        'Priset i den här kategorin sätts i offert, inte på en publik prislista. Vi lovar därför aldrig ett byte här, och vi sätter ingen siffra vi inte kan belägga.', null],
+      ['saas-crm', 'Publikt pris — i utländsk valuta', 'Leverantörerna publicerar sina priser, men inte i kronor',
+        'Ett SEK-belopp räknat ur en utländsk prislista via dagskurs är ingen verifierad siffra, och vi visar den inte. Kursen rör sig, och ni skulle inte kunna räkna hem talet.', null],
+    ];
+    for (const [category, ...vantat] of PER_KATEGORI) {
+      const k = watchedCard({ supplier: 'Exempel AB', category, route: 'review_queue', triage_reason: 'volume_data_required' });
+      assert.deepEqual([k.kind, k.headline, k.detail, k.action ?? null], vantat, category);
+    }
+    const lasta = new Set(PER_KATEGORI.map(([c]) => tystnadsbesked(c).skal));
+    assert.deepEqual([...new Set(Object.keys(TYSTNADSSKAL).map((c) => tystnadsbesked(c)?.skal))].filter((s) => s && !lasta.has(s)), [], 'ett skäl utan låst text');
   });
 
   test('BK-15 · Q4: en TYST kategori får aldrig ett prisunderlag — pillret kan inte säga «Rätt prissatt»', async () => {

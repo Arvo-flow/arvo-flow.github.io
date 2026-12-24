@@ -186,7 +186,7 @@ describe('LR · lägesregistret äger läget, ytan äger orden', () => {
     assert.doesNotMatch(radMotivering(nara), /på eller under/);
     assert.doesNotMatch(radMarke(nara).text, /Rätt prissatt/);
     assert.match(radMotivering(nara), /12% mer/);
-    const bev = rad({ route: 'monitoring' }); bev.lage = radLage(bev);
+    const bev = rad({ route: 'monitoring', contractClock: {} }); bev.lage = radLage(bev);
     assert.equal(bev.lage.kod, 'bevakat_avtal');
     assert.equal(bev.lage.score, null);
     assert.doesNotMatch(radMotivering(bev), /konkurrenskraftig/);

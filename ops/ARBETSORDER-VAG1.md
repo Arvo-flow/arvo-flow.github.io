@@ -863,6 +863,15 @@ Var och en byggs i en egen PR, med egen granskning.
   · *Loggat, förexisterande [KUND], egen PR före bredbandet, mätt 24 dec med rummets egna funktioner:* en Microsoft-rad 20 % över
     listpris ger poäng 69, och 67 räknas som «Bättre än listpris». Rummet säger då «Allt är under kontroll. Era priser står sig mot
     verifierat listpris» medan raden säger «Ni betalar 20 % mer» (`marknadslage` i `lib/lagesregister.js`).
+  *Sjunde blicken: P1 är lagad, men två texter var falska (`ops/GRANSKNING-sparren-sjunde.md`, 1c3aaa1b):*
+  · Q1 och Q4: en rad utan slutdatum, eller med ett som passerat, hänvisade till en avtalsklocka som inte visas. Raden är nu
+    «Avtalsbevakad» bara när den har en klocka. Annars döms den som andra rader (GK-18, genom rummets egen handler).
+  · *Loggat, förexisterande [KUND], egen PR:* en bevakad licensrad har en poäng (92) men texten säger «Vi har inte jämfört priset».
+  · Q2: kortet «Våra kontroller sa emot varandra» sa att leverantörskontrollen svarat också när den inte gjort det (Dustin,
+    Atea, Nets). Texten säger nu «Två av våra kontroller», som är sant i båda fallen (BK-18).
+  · Q6: korten per kategori är låsta ordagrant (BK-18), och elens fasta avtal laddas upp två gånger i GK-17.
+  · *Loggat, förexisterande [KUND], egen PR:* Q3, svaret sparas i cachen också när lagringen föll, så fakturan når inte rummet på
+    sex timmar. Q5, samma fil med ett annat antal anställda och tillbaka: svaret och rummet säger olika saker.
   *Kvar:* V3 (formen «koppla Fortnox» stryker sanna meningar ur modellens text; den vägen stängs av nästa PR) och V4
   (`api/fortnox/callback.mjs` skickar fel till `/connect`; ingen sida länkar dit).
 

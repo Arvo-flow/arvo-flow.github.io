@@ -79,12 +79,33 @@ describe('GK · spärren har en väg ut', () => {
   test('GK-17 · samma faktura en andra gång ändrar inte vad rummet visar', () => {
     assert.deepEqual(u.bundet.map((s) => s.cachad), [null, true], 'premissen: den andra svarar ur cachen');
     assert.equal(u.bundet[1].skrev, 0, 'raden med årskostnad och slutdatum skrivs över');
-    for (const s of u.bundet) {
+    assert.equal(u.bundetEl[1].cachad, true);
+    for (const s of [...u.bundet, ...u.bundetEl]) {
       assert.deepEqual([s.innehav, s.kort], [[['monitoring', true, true]], []], 'avtalet lämnar innehavet och får ett stoppat kort');
     }
     assert.deepEqual(u.stoppad.map((s) => s.cachad), [null, true]);
     assert.equal(u.stoppad[0].kort.length, 1, 'premissen: fakturan stoppas');
     assert.deepEqual([u.stoppad[1].kort, u.stoppad[1].skrev], [u.stoppad[0].kort, 1], 'en stoppad faktura bokförs igen, med samma skäl');
+  });
+
+  test('GK-18 · «Avtalsbevakad» och hänvisningen till avtalsklockan finns bara på en rad som visar en klocka', () => {
+    const { framat, utan, passerat } = u.bevakade;
+    for (const r of [framat, utan, passerat]) assert.deepEqual([r.antal, r.kort], [1, 0], 'raden ska stå i innehavet');
+    assert.deepEqual([framat.klocka, framat.lage, framat.marke], [true, 'bevakat_avtal', 'Avtalsbevakad'], 'motprovet');
+    assert.match(framat.text, /bevakas — datumen står i avtalsklockan/);
+    for (const r of [utan, passerat]) {
+      assert.deepEqual([r.klocka, r.lage, r.marke], [false, 'omatt', 'Mottagen']);
+      assert.doesNotMatch(r.text, /bevaka|avtalsklocka|tidsbundet/);
+    }
+    // Ett avtal som löpt ut är fritt att byta, så priset döms, och texten säger samma sak som poängen.
+    const { licens } = u.bevakade;
+    assert.deepEqual([licens.klocka, licens.lage], [false, 'over_golvet']);
+    assert.ok(licens.poang < 80, `poäng ${licens.poang}`);
+    assert.match(licens.text, /20% mer/);
+    // Rutan under raden visas när slutdatumet saknas, och säger inte att fakturan saknade det: vi kan ha tappat det.
+    const sida = readFileSync(join(ROT, 'src/pages/Portfolio/index.js'), 'utf8');
+    assert.match(sida, /Vi har inget slutdatum för ert avtal\. Ladda upp avtalet/);
+    assert.doesNotMatch(sida, /Fakturan visar inte när ert avtal löper ut/);
   });
 
   test('GK-13 · taket för alla räknar svenska dygn, och rummet får samma besked som fakturasidan', () => {

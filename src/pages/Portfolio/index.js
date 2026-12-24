@@ -1915,7 +1915,7 @@ export default function Portfolio() {
                           <AvtalUpload>
                             <div className="au-eyebrow">Bindningstiden är okänd</div>
                             <p className="au-txt">
-                              Fakturan visar inte när ert avtal löper ut. Ladda upp avtalet, så läser
+                              Vi har inget slutdatum för ert avtal. Ladda upp avtalet, så läser
                               vi datumen och räknar ut er sista uppsägningsdag — fönstret bevakas sedan
                               i kontraktskalendern.
                             </p>

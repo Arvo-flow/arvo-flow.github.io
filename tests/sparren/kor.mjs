@@ -74,7 +74,7 @@ nytt(0); ut.klockaAnonym = await anrop({}); ut.klockaInloggad = await anrop({ se
 ut.klockaGrannen = await anrop({ fingerprint: 'b'.repeat(32) });
 // Samma faktura två gånger av samma besökare (GK-17). Den andra svarar ur cachen. Raden är unik per nyckel och fil, som i
 // databasen, så den andra uppladdningens fält läggs över den första. Rummet byggs med produktionens egna funktioner.
-const { delaRummet, watchedCard } = await import(`${ROT}api/invoice-history.mjs`);
+const { delaRummet, watchedCard, default: historik } = await import(`${ROT}api/invoice-history.mjs`);
 const tvaGanger = async (andra) => { const spara = structuredClone(fall.extraktion); Object.assign(fall.extraktion, andra); nytt(0); let rad = {}; const steg = [];
   for (let i = 0; i < 2; i++) { const svar = await anrop({}); for (const r of globalThis.__RADER.values()) rad = { ...rad, ...r };
     const { triagerade, prissatta } = delaRummet([rad]);
@@ -82,5 +82,23 @@ const tvaGanger = async (andra) => { const spara = structuredClone(fall.extrakti
   fall.extraktion = spara; return steg; };
 const omDagar = (n) => new Klocka(Klocka.now() + n * 864e5).toISOString().slice(0, 10);
 ut.bundet = await tvaGanger({ service_period_end: omDagar(300), uppsagningstid_varde: 3 });
+// Elens fasta avtal går en egen väg i handlern, med en egen lagring (Q6).
+const klassning = fall.kategorisering; fall.kategorisering = { ...klassning, category: 'el', normalizedSupplier: 'Vattenfall' };
+ut.bundetEl = await tvaGanger({ supplier: 'Vattenfall Försäljning AB', description: 'Elhandel, fast pris', connection_speed_mbit: null, service_period_end: omDagar(300),
+  el_invoice_type: 'elhandel', el_contract_type: 'fixed', el_kwh: 3400, el_billing_month: 'november', el_omrade: 'SE3', el_fast_avgift_kr: 39, el_energipris_per_kwh: 1.12, el_price_explicit: true,
+  lineItems: [{ description: 'Elhandel fast pris 3 400 kWh', amount: 3808, type: 'recurring_subscription', quantity: null, unitPrice: null, is_addon: false, is_prorata: false }], invoiceTotal: 3808, projectedRecurringAmount: 3808 });
+fall.kategorisering = klassning;
 ut.stoppad = await tvaGanger({ confidenceScore: 0.2 });
+// Rummets egen handler läser en bevakad rad med olika slutdatum (GK-18), och kundens text byggs ur svaret.
+const { radMotivering, radMarke } = await import(`${ROT}src/lib/rumstext.js`);
+const rumsrad = async (contract_end_date, extra = {}) => {
+  globalThis.__SVARA = (sql) => (/FROM invoice_analyses[\s\S]*WHERE fingerprint = /.test(sql) ? [{ id: 1, supplier: 'Bahnhof', normalized_supplier: 'Bahnhof', category: 'bredband',
+    annual_cost: contract_end_date ? 24000 : null, route: 'monitoring', triage_reason: 'monitoring', should_switch: false, contract_end_date, created_at: omDagar(-200), ...extra }] : []);
+  let kropp = null; await historik({ method: 'GET', query: { fingerprint: 'a'.repeat(32) }, headers: {} }, { setHeader() {}, end(s) { kropp = JSON.parse(s); } });
+  globalThis.__SVARA = null; const a = kropp.analyses[0];
+  return { antal: kropp.analyses.length, kort: kropp.watched.length, klocka: a.contractClock != null, lage: a.lage.kod, poang: a.lage.score, text: radMotivering(a), marke: radMarke(a).text }; };
+ut.bevakade = { framat: await rumsrad(omDagar(200)), utan: await rumsrad(null), passerat: await rumsrad(omDagar(-5)),
+  // Tio Business Standard 20 % över listpris, på ett avtal som löpt ut.
+  licens: await rumsrad(omDagar(-5), { supplier: 'Microsoft', normalized_supplier: 'Microsoft', category: 'saas-productivity', annual_cost: 19270, seat_count: 10,
+    line_items_json: [{ description: 'Microsoft 365 Business Standard', quantity: 10, amount: 1606, type: 'recurring_subscription' }] }) };
 process.stdout.write(`SPARREN:${JSON.stringify(ut)}\n`);

@@ -488,9 +488,9 @@ export function watchedCard(a) {
     // marknadsförklaring som inte stämmer.
     kind = 'Våra kontroller sa emot varandra';
     headline = 'Vi blev inte överens med oss själva om vad fakturan är';
-    detail = 'Vår leverantörskontroll och vår kategorisering gav olika svar om vilken sorts kostnad '
-      + 'det här är. Vi prissätter aldrig när våra egna kontroller är oense — att jämföra mot fel '
-      + 'marknad är värre än att vänta.';
+    // Två skäl delar kortet, och leverantörskontrollen har svarat bara i det ena. Texten säger det som gäller båda (BK-18).
+    detail = 'Två av våra kontroller gav olika svar om vilken sorts kostnad det här är. Vi prissätter '
+      + 'aldrig när våra egna kontroller är oense — att jämföra mot fel marknad är värre än att vänta.';
     // ⚠️ «och vi återkommer» ströks 2026-09-18: notifyReviewQueue larmar OSS, aldrig kunden. «En människa läser om
     // fakturan» ströks 2026-12-23: larmet går till en adress utan inkorg och studsar (mätt 29 sep). BK-14.
     action = null;
