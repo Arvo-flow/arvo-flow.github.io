@@ -972,25 +972,33 @@ Var och en byggs i en egen PR, med egen granskning.
   · «Rabatt Microsoft 365 E3»: «378,91 kr för era 11 E3-licenser … under Microsofts eget listpris». Nu 416,80 kr för tio.
   · E3 till listpris och «Rabatt 10 %»: «inget påslag, men heller ingen rabatt». Nu 375,07 kr, «Ert pris är efter rabatt».
   · 600 kr och 500 kr i rabatt: 17 590 kr netto. Nu 12 790 kr, räknat på 550 kr per licens.
-  *Regeln:* en löpande minusrad som heter rabatt i sitt första eller andra ord sänker licensens pris bara när vi vet vilken licens den gäller. Antingen
-  namnger raden en nivå på fakturan, eller så bär fakturan en enda nivå och inget annat. Annars räknas raden precis som på main. Texten nämner
-  rabatten bara vid ett pris som bär den, och räknar modellens periodbelopp inte in rabatten gäller de tryckta priserna (RB-01 till RB-04).
+  *Regeln:* en löpande minusrad som heter rabatt i sitt första ord sänker licensens pris bara när vi vet vilken licens varje avdrag på fakturan gäller.
+  Antingen namnger raden en nivå på fakturan, eller så bär fakturan en enda nivå och inget annat. Går ett enda avdrag inte att placera räknas alla som
+  på main. Texten nämner rabatten bara vid ett pris som bär den, och räknar modellens periodbelopp inte in rabatten gäller de tryckta priserna
+  (RB-01 till RB-04).
   *Andra blicken: BLOCKERAR (`ops/GRANSKNING-rabattrad.md`, 78dedb09).* En tredje gren räknade en oklar rabatt helt på licenserna. Fakturavyn sa
   «vi hävdar ingen riktning» medan rummet sa «Rätt prissatt», 94 poäng, på ett tryckt pris 20 % över listpris (RA-1), och etiketten blev «Optimalt 85»
   (RA-3). Rummet läser årskostnaden och får aldrig veta att rabatten är oklar. Grenen är struken i stället för utbyggd, och `lib/licensniva.js` är som på main.
   *Tredje blicken: BLOCKERAR (`ops/GRANSKNING-rabattrad-andra.md`, 0e0538f0).* En rabatt utan namn på två nivåer delades efter kostnad, och sedan drog
   texten slutsatser om varje nivå som det tryckta priset sa emot (RB3-1). «Microsoft 365 E3 (rabatterat pris)» −3 st lästes som en rabatt (RB3-2). En
   rabatt för en del av perioden höjde priset när à-priset saknade minus (RB3-3). Alla tre är strukna: de formerna räknas som på main.
-  *Mätt mot det rätta svaret (`rabatt2/svep5.mjs`, tre frön, 38 232 fakturor):* där vi vet vad rabatten gäller var besparingen fel i 10 692 av 17 721 på
-  main och i 0 nu, och licensens pris eller antal fel i 17 719 och nu 0. I de andra 20 511 (ingen rabatt, oklar rabatt, delperiod) är tal och text
-  mains, utom att «men heller ingen rabatt» inte står när en rabatt gör det. 6 768 kvartalsfakturor är borttagna ur svepet: periodregeln i
-  `extract.js` läser dem som månadsfakturor, på main också (T-2, loggad).
+  *Fjärde blicken: BLOCKERAR (`ops/GRANSKNING-rabattrad-tredje.md`, 4d1c8118).* Med en namngiven och en onämnd rabatt på samma faktura räknades bara den
+  namngivna in. Kunden på listpris fick «+4 149 kr» där main sa noll (RB4-1), och «Kreditering rabatt november» lästes som en löpande rabatt (RB4-2).
+  Nu räknas alla avdrag in eller inget, och ordet ska stå först och inte rätta något. Byggaren fann samma fel en gång till, i regeln om
+  periodbeloppet: den lyfte ut rabatten och lät krediteringen stå kvar. **Läxan: mina svep la högst en rabatt per faktura, så felet syntes inte.**
+  *Mätt mot det rätta svaret (`rab4/svep7.mjs`, tre frön, 30 069 fakturor med noll till tre avdrag):* i de 6 858 där vi vet vad varje avdrag gäller var
+  besparingen fel i 3 464 på main och i 0 nu, och licensens pris eller antal fel i alla på main och i 0 nu. I 19 652 (ingen rabatt, delperiod, ett
+  avdrag vi inte kan placera) är tal och text mains, utom att «men heller ingen rabatt» inte står när en rabatt gör det. I de sista 3 627 räknar
+  periodbeloppet inte in ett oklart avdrag: 1 467 kommer närmare det rätta, ingen längre bort. 5 863 kvartalsfakturor är borttagna ur svepet:
+  periodregeln i `extract.js` läser dem som månadsfakturor, på main också (T-2, loggad).
   *Struket före granskning:* en regel som gjorde om «engångs» till löpande för rabatter. Den hade gjort «Rabatt iPhone −500» löpande och sänkt
   årskostnaden med 6 000 kr. Den riktiga modellen kallade tre av tre rabatter på abonnemangsfakturor löpande (`teach-loop/results.json`,
   `test-snapshots/bredband-3.json`).
   *Kvar, [KUND], förexisterande, egen PR efter rummets egen licensrad (E-3, T-4, C1-4):* E3 10 à 500 kr, support och «Rabatt −832» ger +7 990 kr,
   fast rabatten kan ta hela skillnaden. Två nivåer och en rabatt utan namn ger också en för hög besparing. Rätt svar är att inte hävda den, och
   det kräver att rummet, etiketten och texten läser samma funktion.
+  *Loggat ur fjärde blicken:* en rabatt med slutdatum («Kampanjrabatt, mån 8 av 12») sänker dagens pris men också årskostnaden, på main med (RB4-4).
+  Räknar modellen in förbrukning, engångsavgift eller moms i nästa period blir licenspriset för högt, med och utan rabatt. Båda [KUND], egna PR:er.
   *Loggat ur tredje blicken:* «Rabatt Microsoft 365 E3 och Business Standard» läggs helt på Business Standard (RB3-5, [KUND], förexisterande).
   *Blind, som på main:* en rabatt modellen kallar engångs räknas inte in, en rabatt som inte kallar sig rabatt inte heller, och en kreditering med
   positivt antal som namnger nivån räknas som en licens till.

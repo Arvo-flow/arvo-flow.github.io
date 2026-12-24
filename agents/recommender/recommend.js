@@ -628,9 +628,10 @@ export const LFL_TIER_RE = [
   { key: 'business-basic',   re: /business[\s-]basic/i },
 ];
 
-// Raden ska heta rabatt, i sitt första eller andra ord. «Microsoft 365 E3 (rabatterat pris)» −3 st är tre licenser mindre, och en kreditering rättar
-// något äldre (RB-04). En rabatt för en del av perioden räknas som förut: fullt pris för den raden går inte att läsa säkert.
-const arRabattrad = (rad) => Number(rad.amount) < 0 && rad.is_prorata !== true && /^\s*(?:[\p{L}-]+\s+)?[\p{L}-]*(?:rabatt|discount)(?!\p{L})/iu.test(rad.description ?? '');
+// Raden ska heta rabatt i sitt första ord. «Microsoft 365 E3 (rabatterat pris)» −3 st är tre licenser mindre, och en kreditering eller rättelse av en
+// rabatt gäller något äldre (RB-04). En rabatt för en del av perioden räknas som förut: fullt pris för den raden går inte att läsa säkert.
+const arRabattrad = (rad) => Number(rad.amount) < 0 && rad.is_prorata !== true && /^\s*[\p{L}-]*(?:rabatt|discount)(?!\p{L})/iu.test(rad.description ?? '')
+  && !/kredit|credit|korrig|juster|rättelse|retro/i.test(rad.description);
 
 /**
  * Like-for-like SaaS cost calculation: mirrors the customer's actual license mix.
@@ -756,19 +757,22 @@ export function computeLikeForLikeSaasTarget(lineItems, tierBenchmarks, annualCo
   // medan per-licenspriset är just där en halv krona vänder en riktning.
   const kronor = (rader) => rader.reduce((s, l) => s + ((l.is_prorata === true
     && l.quantity != null && anvandbartApris(l)) ? l.quantity * l.unitPrice : (l.amount ?? 0)), 0);
+  const nivaAv = (l) => { const k = radensNiva(l.description ?? ''); return tierBenchmarks[k] ? k : null; };
+  // Minusraderna som inte är färre licenser. Är någon av dem något annat än en rabatt räknas alla som förut (RB-03).
+  const avdrag = lines.filter((l) => Number(l.amount) < 0 && (arRabattrad(l) || !(l.quantity < 0 && nivaAv(l))));
   // Årskostnaden kan vara modellens belopp för nästa period. Räknar den inte in rabatten gäller de tryckta priserna, och raden lämnas utanför (RB-02).
   const utanRabatt = lines.filter((l) => !arRabattrad(l));
   const franArskostnaden = (rader) => Math.min(...[12, 4, 1].map((perAr) => Math.abs(annualCost - perAr * kronor(rader))));
-  const rader = franArskostnaden(lines) <= franArskostnaden(utanRabatt) ? lines : utanRabatt;
+  const rader = !avdrag.every(arRabattrad) || franArskostnaden(lines) <= franArskostnaden(utanRabatt) ? lines : utanRabatt;
   const kronorPeriodicTotal = kronor(rader);
   const billMult = kronorPeriodicTotal > 0 ? annualCost / kronorPeriodicTotal : 12;
 
-  // Vilken nivå gäller rabatten? Den raden namnger, om den står på fakturan. Annars fakturans enda nivå, om den inte bär något annat. Annars vet vi
-  // inte, och raden räknas som förut (RB-03).
-  const nivaAv = (l) => { const k = radensNiva(l.description ?? ''); return tierBenchmarks[k] ? k : null; };
+  // Vilken nivå gäller rabatten? Den raden namnger, om den står på fakturan. Annars fakturans enda nivå, om den inte bär något annat. Vet vi inte det
+  // om varje avdrag räknas alla som förut: en rabatt som räknas in bredvid en som inte gör det ger en besparing som inte finns (RB-03).
   const paFakturan = new Set(utanRabatt.map(nivaAv));
   const barAnnat = paFakturan.delete(null) || lineItems.some((l) => !lines.includes(l) && Number(l.amount) > 0);
-  const rabattensNiva = (l) => (!arRabattrad(l) ? null : paFakturan.has(nivaAv(l)) ? nivaAv(l) : barAnnat || paFakturan.size !== 1 ? null : [...paFakturan][0]);
+  const nivaFor = (l) => (!arRabattrad(l) ? null : paFakturan.has(nivaAv(l)) ? nivaAv(l) : barAnnat || paFakturan.size !== 1 ? null : [...paFakturan][0]);
+  const rabattensNiva = (l) => (avdrag.every(nivaFor) ? nivaFor(l) : null);
 
   // Summera quantity per tier (ordinarie + prorata på samma tier slås ihop),
   // beräkna tierAnnual EN gång per tier — en avrundning per tier, inte per rad.
