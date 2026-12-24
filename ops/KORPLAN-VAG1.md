@@ -14,9 +14,13 @@
 Byggaren skriver om det här blocket vid varje kontrollpunkt (rutinen, avsnitt 5). En session som
 startar om läser blocket först.
 
+- **Underlag till Fable, avgjort av byggaren 24 dec (Fable: 429, inga krediter).** *Problemet:* varje regel som skiljer licensrader från annat med
+  ord eller à-pris fälldes av nästa granskning (PR #101, två varv). *Frågorna:* håller «en tryckt rad hör till en radpost, störst belopp
+  först» (`paraRader`, `lib/fakturakolumner.js`), ska tjänsterna strykas ur PR:en, och hur räknas en rabattrad in i licenspriset? *Beslutet:* regeln
+  håller i mätningen, eftersom den bara lämnar mains val när raden bevisligen är en annan posts. Tjänsterna är strukna och får en egen PR. Rabatten får en
+  egen PR direkt efter #101. Kan Fable anropas igen är frågan om rabatten den som är värd ett pass.
 - **Läget 24 dec.** Mergade 23–24 dec: #96 (utskicken), #97 (ingen koppling lovas, menyn ryms), #98 (Skärmen, Grindens femte
-  kontroll), #99 (formulären och E2E-larmet) och #100 (spärren, 24 dec). Kön, en PR i taget: licensraderna läses rätt (den här: antalet från rätt rad,
-  support och backup är inte licenser),
+  kontroll), #99 (formulären och E2E-larmet) och #100 (spärren, 24 dec). Kön, en PR i taget: antalet licenser läses från rätt rad (den här, #101), rabattraden räknas in i licenspriset (nästa),
   småfelen i rummet (byggd: `vantar-mobil`), berömmet över listpris (byggd: `vantar-berom`), bredbandet och modellens tal och text (tillsammans, byggd: `vantar-bredband`), dygnstaket (byggd: `vantar-tak`), fakturans period, Tele2 mobil och bredbandspriserna, löftessaneringen del 2, ekonomisystemens kategori,
   borttagning av en kund (byggd: `vantar-juridik`), avtals- och integritetstexten (byggd: `vantar-texter`). Sedan CTO-beslutets punkt 2–4. Privatspåret utreds i en egen chatt (`ops/PRIVATSPARET.md`).
 - **Bredbandspriserna i boken är privatpriser (avläst 23 dec, probe-bredband-direct 51381411640).** Tele2:s katalog har två

@@ -103,10 +103,10 @@ describe('GK · spärren har en väg ut', () => {
   });
 
   test('GK-21 · en licens till listpris blir inte dyrare av att fakturan också bär ett tillägg', () => {
-    const { ensam, telefoni, support, delAvManad, utanPeriod, migrering, namngivet, stodavtal, litet, start, rabatt, ore, tillagdLicens, markt, kreditering, avrundad, ar, dyr, dyrMedTelefoni } = u.tillagg;
-    for (const r of [telefoni, support, delAvManad, utanPeriod, migrering, namngivet, stodavtal, litet]) { assert.deepEqual([r.lage, r.marke, r.poang], ['omatt', 'Mottagen', null]); assert.doesNotMatch(r.text, /%|listpris/); }
+    const { ensam, telefoni, support, delAvManad, utanPeriod, start, rabatt, ore, tillagdLicens, ar, dyr, dyrMedTelefoni } = u.tillagg;
+    for (const r of [telefoni, support, delAvManad, utanPeriod]) { assert.deepEqual([r.lage, r.marke, r.poang], ['omatt', 'Mottagen', null]); assert.doesNotMatch(r.text, /%|listpris/); }
     // Motprovet: licensen ensam, med en engångsavgift och med en rabatt döms som förut.
-    for (const r of [ensam, start, rabatt, ore, tillagdLicens, markt, kreditering, avrundad, ar]) assert.deepEqual([r.lage, r.marke], ['pa_eller_under_golvet', 'Rätt prissatt']);
+    for (const r of [ensam, start, rabatt, ore, tillagdLicens, ar]) assert.deepEqual([r.lage, r.marke], ['pa_eller_under_golvet', 'Rätt prissatt']);
     // Dubbla listpriset: utan tillägg säger rummet det. Med ett tillägg sätter det ingen poäng, i stället för en bättre (T-1).
     assert.deepEqual([dyr.rum, dyr.rumspoang < 45], ['byte_samre', true], JSON.stringify(dyr));
     assert.deepEqual([dyrMedTelefoni.lage, dyrMedTelefoni.rum, dyrMedTelefoni.poang, dyrMedTelefoni.rumspoang], ['byte', 'byte_omatt', null, null]);

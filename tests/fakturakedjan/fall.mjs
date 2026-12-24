@@ -229,6 +229,11 @@ Object.assign(MOTPROV[1].extraktion, {
   potential_mixed_categories: false, connection_speed_mbit: null, license_type: null,
 });
 MOTPROV[1].oraklet = String(it8821.seatCount);
+// Tio licenser och en tillagd, till samma à-pris. Modellen läser rätt; kolumnläsaren gav förut båda raderna antalet 10 (FK-15).
+MOTPROV.push({ ...structuredClone(MOTPROV[1]), id: 'motprov·tillagd', oraklet: '11' });
+Object.assign(MOTPROV[2].extraktion, { seatCount: 11, projectedRecurringAmount: 5500, invoiceTotal: 5500,
+  lineItems: [[10, 'Microsoft 365 E3'], [1, 'Microsoft 365 E3 (ny användare)']].map(([quantity, description]) => ({ description, quantity,
+    unitPrice: 500, unit_price_ore: 50000, amount: 500 * quantity, amount_ore: 50000 * quantity, type: 'recurring_subscription', is_prorata: false, is_addon: false })) });
 
 // Hårdvaru-PR:en (Å-1): en avbetalning kallas aldrig engångsbelopp, vilken typ extraktionen än gett den. Motprovet typar
 // avbetalningen som abonnemang; då är den löpande och fyndet bär ett årstal (FV-A21).

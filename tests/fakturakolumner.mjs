@@ -470,23 +470,30 @@ describe('FK · Koden läser antalet ur fakturans egen kolumn', () => {
   const lasta = (rader, tokens) => { korrigeraAntalUrKolumn(rader, tokens); return rader.map((r) => [r.quantity, r.antalKalla]); };
   const E3 = 'Microsoft 365 E3';
 
-  test('FK-15 · en rad hittas på sitt belopp, aldrig på en annan rads à-pris', async () => {
+  const FULL = ['Beskrivning', 'Antal', 'À-pris', 'Netto', 'Moms', 'Totalt'], AR = ['Beskrivning', 'Antal', 'À-pris', 'Per månad', 'Per år'];
+
+  test('FK-15 · en tryckt rad hör till en radpost, så en annan rads à-pris ger aldrig antalet', async () => {
     // Modellen har fel om båda raderna, eller svarar inte, så att det är pappret som svarar.
     for (const fel of [7, null]) {
       const tva = () => [{ amount: 5000, quantity: fel }, { amount: 500, quantity: fel }];
       const facit = [[10, 'avlast'], [1, 'avlast']];
       assert.deepEqual(lasta(tva(), await tryckt([[E3, '10', '500,00', '5 000,00'], [`${E3} (ny användare)`, '1', '500,00', '500,00'], ['Summa', '', '', '5 500,00']])), facit);
-      // Samma faktura med den tillagda licensen först, med okända rubriker, och med moms och totalt efter nettobeloppet.
+      // Modellen räknar upp raderna i en annan ordning än fakturan.
+      assert.deepEqual(lasta(tva().reverse(), await tryckt([[E3, '10', '500,00', '5 000,00'], [E3, '1', '500,00', '500,00']])), [...facit].reverse());
+      // Den tillagda licensen först, okända rubriker, och moms och totalt efter nettobeloppet.
       assert.deepEqual(lasta(tva().reverse(), await tryckt([[E3, '1', '500,00', '500,00'], [E3, '10', '500,00', '5 000,00']])), [...facit].reverse());
       assert.deepEqual(lasta(tva(), await tryckt([[E3, '10', '500,00', '5 000,00'], [E3, '1', '500,00', '500,00']], ['Beskrivning', 'Antal', 'Pris/enhet', 'Radtotal', 'Belopp'])), facit);
-      assert.deepEqual(lasta(tva(), await tryckt([[E3, '10', '500,00', '5 000,00', '1 250,00', '6 250,00'], [E3, '1', '500,00', '500,00', '125,00', '625,00']],
-        ['Beskrivning', 'Antal', 'À-pris', 'Netto', 'Moms', 'Totalt'])), facit);
-      // Öre i à-priset: 3 × 416,77 = 1 250,31, och modellens belopp är avrundade.
+      assert.deepEqual(lasta(tva(), await tryckt([[E3, '10', '500,00', '5 000,00', '1 250,00', '6 250,00'], [E3, '1', '500,00', '500,00', '125,00', '625,00']], FULL)), facit);
+      // Två licenser med 25 procent moms: antalet gånger momsen är à-priset. Raden är ändå redan tagen av sin egen post.
+      assert.deepEqual(lasta([{ amount: 1000, quantity: fel }, { amount: 500, quantity: fel }],
+        await tryckt([[E3, '2', '500,00', '1 000,00', '250,00', '1 250,00'], [E3, '1', '500,00', '500,00', '125,00', '625,00']], FULL)), [[2, 'avlast'], [1, 'avlast']]);
+      // Öre i à-priset: 3 × 416,77 = 1 250,31. Och ett à-pris tryckt avrundat: 250 × 66,905 = 16 726,25.
       assert.deepEqual(lasta([{ amount: 1250, quantity: fel }, { amount: 417, quantity: fel }],
         await tryckt([[E3, '3', '416,77', '1 250,31'], [E3, '1', '416,77', '416,77']])), [[3, 'avlast'], [1, 'avlast']]);
-      // Ett à-pris som tryckts avrundat: 250 × 66,905 = 16 726,25, och 250 × 66,91 är en krona mer.
       assert.deepEqual(lasta([{ amount: 16726, quantity: fel }, { amount: 67, quantity: fel }],
         await tryckt([[E3, '250', '66,91', '16 726,25'], [E3, '1', '66,91', '66,91']])), [[250, 'avlast'], [1, 'avlast']]);
+      // En avgift utan antal, lika stor som à-priset: licensens antal är inte avgiftens.
+      assert.deepEqual(lasta(tva(), await tryckt([[E3, '10', '500,00', '5 000,00'], ['Startavgift', '', '', '500,00']])), [[10, 'avlast'], [fel, 'tom_cell']]);
     }
     // Hela vägen till platserna: 11 licenser à 500 kr, inte 20 à 275.
     const { aggregateLineItems } = await import('../agents/test-invoice/extract.js');
@@ -495,18 +502,30 @@ describe('FK · Koden läser antalet ur fakturans egen kolumn', () => {
       await tryckt([[E3, '10', '500,00', '5 000,00'], [`${E3} (ny användare)`, '1', '500,00', '500,00']])).seatCount, 11);
   });
 
-  test('FK-16 · bär två rader samma belopp med olika antal är modellens antal ledtråden, och en ensam rad läses som förut', async () => {
-    const tva = await tryckt([[E3, '5', '420,00', '2 100,00'], ['Microsoft 365 Business Premium', '10', '210,00', '2 100,00']]);
-    assert.deepEqual(lasta([{ amount: 2100, quantity: 5 }, { amount: 2100, quantity: 10 }], tva), [[5, 'avlast'], [10, 'avlast']]);
-    // En ensam licensrad och en summarad med samma belopp: pappret rättar modellen, också när valutan står i en egen cell och
-    // när nettobeloppet har moms och totalt till höger (granskningens L-1).
-    for (const [rader, rubrik] of [
-      [[[E3, '10', '500,00', '5 000,00'], ['Summa', '', '', '5 000,00']]],
-      [[[E3, '10', '500,00', '5 000,00'], ['Netto', '', 'SEK', '5 000,00']]],
-      [[[E3, '10', '500,00', '5 000,00', '1 250,00', '6 250,00'], ['Summa', '', '', '5 000,00', '1 250,00', '6 250,00']], ['Beskrivning', 'Antal', 'À-pris', 'Netto', 'Moms', 'Totalt']],
-      // Modellen tog à-priset för radens belopp, och ingen annan rad bär talet.
-      [[[E3, '10', '5 000,00', '50 000,00']]],
-    ]) for (const modellen of [9, 15, null]) assert.deepEqual(lasta([{ amount: 5000, quantity: modellen }], await tryckt(rader, rubrik)), [[10, 'avlast']]);
+  test('FK-16 · en rad som inte bevisligen är en annan posts läses som förut', async () => {
+    // En ensam licensrad: pappret rättar modellen, vad som än står i de andra kolumnerna och på raderna under (granskningarnas L-1 och V-1).
+    for (const [rader, rubrik, amount, antal] of [
+      [[[E3, '10', '500,00', '5 000,00'], ['Summa', '', '', '5 000,00']], , 5000, 10],
+      [[[E3, '10', '500,00', '5 000,00'], ['Netto', '', 'SEK', '5 000,00']], , 5000, 10],
+      [[[E3, '10', '500,00', '5 000,00', '1 250,00', '6 250,00'], ['Summa', '', '', '5 000,00', '1 250,00', '6 250,00']], FULL, 5000, 10],
+      [[[E3, '12', '416,77', '5 001,24', '60 014,88'], ['Summa', '', '', '5 001,24', '60 014,88']], AR, 5001, 12],
+      [[[E3, '2', '500,00', '1 000,00'], ['Antal artiklar', '1', '', '1 000,00']], , 1000, 2],
+      [[[E3, '24', '416,77', '10 002,48'], ['Moms %', '25', '10 002,48', '2 500,62']], , 10002, 24],
+      [[[E3, '10', '5 000,00', '50 000,00']], , 5000, 10],   // modellen tog à-priset för radens belopp
+      [[[E3, '5', '420,00', '2 100,00'], ['Abonnemang', '1', '2 100,00', '2 100,00']], , 2100, 5],   // raden under går också ihop
+      // Rabatten gör att radens tal inte går ihop, men en rad under går ihop: raden är ändå licensens.
+      [[[E3, '10', '500,00', '10 %', '4 500,00'], ['Abonnemang', '1', '4 500,00', '', '4 500,00']], ['Beskrivning', 'Antal', 'À-pris', 'Rabatt', 'Belopp'], 4500, 10],
+    ]) for (const modellen of [1, 9, 15, 25, null]) assert.deepEqual(lasta([{ amount, quantity: modellen }], await tryckt(rader, rubrik)), [[antal, 'avlast']], rader[0].join(' '));
+    // Årsbeloppet på en rad är en annan posts månadsbelopp: 1 × 500 kr i månaden är 6 000 kr om året, och raden behåller sitt antal.
+    assert.deepEqual(lasta([{ amount: 500, quantity: 3 }, { amount: 6000, quantity: 3 }],
+      await tryckt([[E3, '1', '500,00', '500,00', '6 000,00'], [E3, '12', '500,00', '6 000,00', '72 000,00']], AR))[0], [1, 'avlast']);
+    // Ett antal är inte ett belopp: 20 st i en månad gör inte raden till posten på 20 kr.
+    assert.deepEqual(lasta([{ amount: 10, quantity: 3 }, { amount: 20, quantity: 3 }],
+      await tryckt([['SMS', '20', '1', '0,50', '10,00'], ['Fax', '2', '1', '10,00', '20,00']], ['Beskrivning', 'Antal', 'Mån', 'À-pris', 'Belopp']))[0], [20, 'avlast']);
+    // Två poster med samma belopp: tryckt ordning, eller modellens antal när båda står på raderna. En tredje post får inte en främmande rad.
+    const tva = await tryckt([[E3, '5', '420,00', '2 100,00'], ['Microsoft 365 Business Premium', '10', '210,00', '2 100,00'], ['Tjänst', '1', '2 100,00', '25 200,00']]);
+    const lika = (...antal) => lasta(antal.map((quantity) => ({ amount: 2100, quantity })), tva).map(([q]) => q);
+    assert.deepEqual([lika(5, 10), lika(10, 5), lika(null, null), lika(1, 1), lika(7, 5)], [[5, 10], [10, 5], [5, 10], [5, 10], [5, 10]]);
   });
 
   test('FK-13 · råtexten kan inte läcka genom en spridning eller en serialisering', async () => {

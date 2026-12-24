@@ -936,15 +936,25 @@ Var och en byggs i en egen PR, med egen granskning.
   Korpusens 64 lästa fakturor bär inget sådant fall (0 av 173 rader fel, före och efter), så ingen tidigare mätning kunde visa det.
   *Blind:* en rad som bara går att skilja på sin beskrivning. Då avgör modellens antal, och är det fel eller går den rätta radens
   antal inte att läsa gäller första raden, som förut.
-  *Första blicken på PR #101: BLOCKERAR (`ops/GRANSKNING-licensrader.md`, 4e0737d3), tre [KUND] som PR:en själv infört:*
-  · L-1: läsaren krävde att beloppet stod sist på raden eller under beloppsrubriken. Med moms och totalt till höger tappades antal
-    som main läste rätt. Kravet är struket. Sökningen är mains, och en träff som är radens à-pris (antal × talet står också på raden)
-    väljs bort bara när en annan rad också bär talet. Granskarens svep, tre frön, 19 743 prov: 0 tappade. Den fällda versionen tappade 910 rader av 2 181.
-  · L-2: tjänsteordet söktes i hela raden och strök «E3 – Avd. Support». Nu ska raden börja med tjänsten (LN-12, 18 motprov).
-  · L-3: en licensrad som modellen märkt som tillägg tystade raden. Villkoret är struket: 0 av 4 620 rena licensfakturor tystnar.
-  · L-5: de fem sabotage som inte fällde något test fäller nu, eller så är raden borta. L-6: kommentaren är rättad.
-  *Kvar, loggat, förexisterande:* en tjänst som står efter produktnamnet («Microsoft 365 E3 supportavtal») eller heter något utanför
-  listan («IT-support för», «Teknisk support», «Hantering av», «Veeam backup för») räknas som en licens, som på main.
+  *Två fällda varv på PR #101 (`ops/GRANSKNING-licensrader.md`, `-andra.md`), sex [KUND] som PR:en själv infört.* Tre kom ur en regel om
+  à-priset, som valde Summa-raden så snart licensraden också bar ett årsbelopp eller ett avtalsvärde (L-1, V-1). Två kom ur en ordlista över
+  tjänster, som strök riktiga licensrader («Helpdesk – Microsoft 365 E3», «Avd. Support»). Den sista tystade en ren licensrad (L-3, V-3).
+  *Avgjort 24 dec, efter två fällda varv.* Fable svarade 429 (inga krediter), så byggaren avgjorde enligt eskaleringsregeln; underlaget står i
+  `ops/KORPLAN-VAG1.md`. Båda reglerna är strukna. I stället: **en tryckt rad hör till en radpost, störst belopp först** (FK-15). Raden
+  under «10 × 500 = 5 000» är redan tagen av sin egen post när beloppet 500 söks. Läsaren lämnar mains val bara när den raden bevisligen
+  är en annan posts, så en ensam licensrad läses exakt som på main (FK-16).
+  *Mätt:* den andra granskarens layouter (månad och år, månad och kvartal, avtalsvärde, moms, summering), hela fakturor genom läsaren, tre
+  frön: 0 av 139 000 rätta antal tappade i tryckt ordning och 4 490 av 4 908 fel rättade. Saknar modellen en rad: 0 av 108 700.
+  Svarar modellen i en annan ordning än fakturan och två rader har samma belopp kan paret bli omkastat: 115 av 130 400.
+  *Sabotage:* 13 av 14 fäller. Det fjortonde (toleransen per styck hundra gånger större) fäller inget test: en vidare tolerans känner igen fler
+  egna rader. Hela kedjan prövas i FV-M1: tio licenser och en tillagd blir 11 à 500 kr och 8 789 kr netto.
+  *Loggat, förexisterande [KUND], egna PR:er:*
+  · En tjänst som namnger nivån räknas som en licens: «Supportavtal Microsoft 365 E3 1 × 833» bredvid 10 E3 till listpris ger 11 licenser
+    och 3 998 kr i påhittad besparing. En ordlista håller inte. Nästa försök kräver tre samtidiga tecken: raden börjar med ett tjänsteord,
+    en annan rad bär samma nivå utan tjänsteord, och styckpriset ligger långt från den radens.
+  · **En rabattrad räknas inte in i licenspriset:** 10 E3 à 500 kr och «Rabatt −832» är exakt listpris, men svaret blir «+7 990 kr första
+    året». Går före kön.
+  · «10 × 450 (rabatterat från 500)» följt av «1 × 500»: raden är inte bevisat en annan posts, så antalet blir 10, som på main.
 - **Avläst 22 dec: GitHubs regel `main-2` kräver fortfarande en godkänd review.** PR #95 gick igenom för att kontot får gå
   förbi regeln. Grundarordern 11 nov säger att kravet är borttaget. Agenten ändrar inte inställningen; den står under
   grundarens åtgärder i `ops/KORPLAN-VAG1.md` (punkt 7).

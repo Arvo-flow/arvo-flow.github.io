@@ -573,6 +573,10 @@ describe('FV · fakturakedjan, hela handlern med stubbat nätverk (S1)', () => {
     assert.equal(it.rek.netSaving, it8821.expected.netSaving);
     assert.equal(it.rad?.should_switch, true);
     assert.equal(it.rum?.rum?.hasSwitchAction, true, 'IT-8821: rummet tappade bytet');
+    // Den tillagda licensen räknas en gång: 11 licenser à 500 kr, inte 20 à 275.
+    const till = ut.get('motprov·tillagd');
+    assert.equal(till.rek.netSaving, 8789, `tillagd licens: ${JSON.stringify(till.rek)}`);
+    assert.match(JSON.stringify(till), /Ni betalar 500 kr per användare och månad för era 11 E3-licenser/);
   });
 });
 

@@ -76,35 +76,6 @@ describe('LICENSNIVÅ · jämförelsen gäller kundens egen produkt', () => {
     assert.equal(lasLicensniva([{ description: 'Microsoft 365 E3 (EES exkl. Teams)' }]), null);
   });
 
-  test('LN-12 · en tjänst kring licensen räknas inte som en licens', async () => {
-    const { computeLikeForLikeSaasTarget } = await import('../agents/recommender/recommend.js');
-    const { BRANCHINDEX } = await import('../agents/recommender/branchindex.js');
-    const bok = BRANCHINDEX['saas-productivity'].licenseTierBenchmarks;
-    const E3 = { description: 'Microsoft 365 E3', type: 'recurring_subscription', quantity: 10, unitPrice: 417, unitPriceOre: 41677, amount: 4168, amountOre: 416770 };
-    for (const d of ['Supportavtal Microsoft 365 E3', 'Serviceavtal Microsoft 365 E3', 'Driftsavtal, Microsoft 365 E3', 'Underhållsavtal Microsoft 365 E3',
-      'Förvaltningsavtal Microsoft 365 E3', 'Förvaltning av Microsoft 365 E3', 'Service för Microsoft 365 E3', 'Konsulttid Microsoft 365 E3', 'Konsultarvode Microsoft 365 E3',
-      'Support for Microsoft 365 E3', 'Installation of Microsoft 365 E3',
-      'Backup för Microsoft 365 E3', 'Molnbackup Microsoft 365 E3', 'Säkerhetskopiering Microsoft 365 E3', 'Migrering till Microsoft 365 E3', 'Migration Microsoft 365 E3',
-      'Startavgift Microsoft 365 E3', 'Administrationsavgift Microsoft 365 E3', 'Molndrift Microsoft 365 E3', 'Helpdesk Microsoft 365 E3', 'Konsulttimmar Microsoft 365 E3',
-      'Teams Phone, tillägg till Microsoft 365 E3', 'Teams Rooms för Microsoft 365 E3', 'Support för Microsoft 365 E3', 'Drift av Microsoft 365 E3',
-      'Installation av Microsoft 365 E3', 'Utbildning för Microsoft 365 E3', 'Uppstart av Microsoft 365 E3', 'Onboarding till Microsoft 365 E3']) {
-      assert.equal(lasLicensniva([{ description: d }]), null, d);
-      // En kund på listpris med en tjänst för 833 kr har elva rader men tio licenser, och inget att spara.
-      const mal = computeLikeForLikeSaasTarget([E3, { description: d, type: 'recurring_subscription', quantity: 1, unitPrice: 833, amount: 833 }], bok, 60012);
-      assert.deepEqual([mal.tierLines.map((t) => t.quantity), mal.savingPerYear < 60], [[10], true], `${d}: ${JSON.stringify(mal)}`);
-    }
-    // Motprovet: samma ord i en licensrad är en avdelning, en ort, ett villkor eller en del av licensen (granskningens L-2).
-    for (const d of ['Microsoft 365 E3 tillägg', 'Microsoft 365 E3 (Prorata tillägg)', 'Microsoft 365 E3 – tillagda användare', 'Microsoft 365 Enterprise E3, årsavtal',
-      'Microsoft 365 E3 – Avd. Support', 'Microsoft 365 E3, driftställe Malmö', 'Microsoft 365 E3, monthly installment', 'Microsoft 365 E3 (migrerat från E1)',
-      'Microsoft 365 E3 – konsulter', 'Microsoft 365 E3 – Fastighetsförvaltning AB', 'Microsoft 365 E3, uppstartsdatum 1 maj', 'Support – Microsoft 365 E3, 5 st',
-      'Drift: Microsoft 365 E3', 'Konsultbolaget AB, Microsoft 365 E3', 'Avdelning Drift, Microsoft 365 E3', 'Migrationsverket, Microsoft 365 E3', 'Microsoft 365 E3 inkl. backup'])
-      assert.equal(lasLicensniva([{ description: d }])?.nyckel, 'e3', d);
-    assert.equal(lasLicensniva([{ description: 'Microsoft 365 E5 (inkl. Teams Phone)' }])?.nyckel, 'e5');
-    // Två avdelningar med tio licenser à 500 kr: hela överbetalningen syns, också avdelningen Support.
-    const avd = (namn) => ({ description: `Microsoft 365 E3 – Avd. ${namn}`, type: 'recurring_subscription', quantity: 5, unitPrice: 500, amount: 2500 });
-    assert.equal(computeLikeForLikeSaasTarget([avd('Ekonomi'), avd('Support')], bok, 60000).tierLines[0].quantity, 10);
-  });
-
   test('LN-05 · blandad faktura → ingen enskild nivå att mäta helheten mot', () => {
     // Två olika nivåer på samma faktura: årskostnaden hör inte till någon av dem ensam.
     // Båda raderna bär produktfamiljen — annars prövar testet inte blandningen utan familjekravet.
