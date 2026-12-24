@@ -13,7 +13,7 @@ import { getCategoryMeta } from '../../lib/categoryMeta';
 // LÄGESREGISTRET (2026-09-23): rummets och radernas LÄGE kommer färdigt från API:t (`data.rum`,
 // `a.lage`, räknade i lib/lagesregister.js). Sidan väljer aldrig läge ur rådata — den slår upp
 // ordalydelsen per kod (src/lib/rumstext.js för raderna, DOMTEXT nedan för domen). LR-01..08.
-import { radarRader } from '../../lib/holdings';
+import { radarRader, STOPPAD_ETIKETT } from '../../lib/holdings';
 import { radMotivering, radMarke } from '../../lib/rumstext';
 import { valjAnkare } from '../../lib/ankarval';
 import FindingCard from '../../components/FindingCard';
@@ -43,7 +43,8 @@ const fileToBase64 = (file) => new Promise((resolve, reject) => {
 // Statuskoden är diagnosen — 429 dagskvot, 504 timeout, 401 session, 413 storlek, 404 fel ursprung.
 function failReason(status, apiError, code) {
   switch (status) {
-    case 429: return ['Dagskvot nådd', apiError || 'Ni har nått max antal fria analyser idag — försök igen imorgon eller aktivera ert konto.'];
+    case 429: if (/^kv-/.test(code ?? '')) return ['Tillfälligt serverfel', apiError];   // vi kunde inte räkna; ingen kvot är nådd
+      return ['Dagskvot nådd', apiError || 'Taket för i dag är nått. Försök igen i morgon.'];
     case 504: return ['Tog för lång tid', 'Analysen hann inte klart i tid. Vänta en stund och försök igen.'];
     case 401: return ['Sessionen löpte ut', `Ladda om sidan och försök igen.${code ? ` (orsak: ${code})` : ''}`];
     case 413: return ['Filen för stor', apiError || 'PDF:en överstiger maxstorleken — komprimera eller dela upp den.'];
@@ -352,7 +353,7 @@ export default function Portfolio() {
         } else if (data.route === 'auto' || data.route === 'monitoring') {
           status = 'done';                                   // riktig analys → leder till rummet
         } else if (data.route === 'review_queue' || data.route === 'unsupported') {
-          status = 'review'; reviewCount++;                  // mottagen men kräver manuell granskning — ärligt kvitto
+          status = 'review'; reviewCount++;                  // mottagen, men utan prisjämförelse
         } else {
           // Varje fel blir en tillgång (regel 7): visa det FAKTISKA skälet, inte ett tomt "Misslyckades".
           [label, hint] = failReason(res.status, data?.error, data?.code);
@@ -367,16 +368,17 @@ export default function Portfolio() {
 
     setUploading(false);
     if (gated) {
-      setUploadNote('Ni har nått gränsen för fria analyser. Vidarebefordra resten till faktura@inbox.arvoflow.se — eller aktivera ert konto — så fortsätter vi.');
+      setUploadNote('Ni har nått gränsen för fria analyser. Logga in för att fortsätta, eller vidarebefordra resten till faktura@inbox.arvoflow.se.');
     } else if (reviewCount > 0) {
-      setUploadNote('En eller flera fakturor behöver manuell granskning (t.ex. utländsk valuta eller låg läsbarhet). Vi tittar på dem och återkommer — ladda gärna upp fler under tiden.');
+      setUploadNote('En eller flera fakturor fick ingen prisjämförelse. Skälet står på varje faktura här i rummet.');
     } else if (lastHint) {
       setUploadNote(lastHint);
     }
     try { await loadOffice(); } catch { /* behåll intaget om hämtning fallerar */ }
   }
 
-  const onPick = (e) => { const fl = e.target.files; e.target.value = ''; processFiles(fl); };
+  // Listan är levande: den töms när fältet nollställs, så filerna kopieras först. Förut skickades ingenting i Chromium.
+  const onPick = (e) => { const fl = [...e.target.files]; e.target.value = ''; processFiles(fl); };
   const onDrop = (e) => { e.preventDefault(); setDragOver(false); processFiles(e.dataTransfer?.files); };
   const onDragOver = (e) => { e.preventDefault(); if (!dragOver) setDragOver(true); };
   const onDragLeave = () => setDragOver(false);
@@ -579,6 +581,53 @@ export default function Portfolio() {
   const totalSaving  = rum?.totalSaving ?? 0;
   const arvoScore    = rum?.score ?? null;
   const standing     = rum?.standing ?? { pointer: null, label: null, niva: null, satt: false };
+  // Liggare 2: fakturorna vi inte prissatt (Zero Trust gjort synligt). Visas i både det fyllda rummet och det där ingen faktura
+  // fått ett pris: till 23 dec 2026 visade det senare «Innan första fakturan», fast mejlet sagt att skälet står i rummet.
+  const bevakat = watched.length > 0 && (
+    <Watched>
+      {/* Talet räknade fakturor medan blocken nedan är SKÄL — fyra fakturor i tre block
+          ser ut som ett räknefel. Båda enheterna sägs ut, precis som i radarn. */}
+      <div className="w-eyebrow">
+        {STOPPAD_ETIKETT} · {watched.length === 1 ? '1 faktura' : `${watched.length} fakturor`}
+        {watchedGroups.length !== watched.length && <> · {watchedGroups.length} skäl</>}
+      </div>
+      {/* ── TVÅ MENINGAR SOM MÅSTE BORT (grundargranskning 2026-08-15) ────────────────
+          1. "Inget föll mellan stolarna" var ett LÖFTE OM FULLSTÄNDIGHET som ingen kod
+             kunde belägga. Rummet kan räkna det som landat (prissatt, bevakat, på väg,
+             misslyckat) — men en faktura som avslutades UTAN att bokföra sitt beslut syns
+             i ingen av de fyra. Exakt den formen inträffade: nätavgifts-grinden svarade
+             ok:true utan att skriva en rad, och kunden såg nio av tio med den här
+             meningen ovanför. Ett löfte utan mekanik är förbjudet (regel 9), och när
+             mekaniken saknas är det MENINGEN som ska bort, inte kravet.
+          2. Manifestet räknade upp skälen ("utländsk valuta eller en kategori utan
+             verifierat svenskt golv"). Det finns nu tre — balansfelet kom till — och
+             introt motsade kortet det introducerade. Skälen bor i korten, ett per kort.
+             Introt äger disciplinen; korten äger sina egna sanningar. */}
+      <p className="w-manifesto">
+        {watched.length === 1
+          ? 'Den här prissätter vi medvetet inte, och skälet står nedan. '
+          : <>Dessa <b>{watched.length}</b> prissätter vi medvetet inte. Vart och ett bär sitt eget skäl nedan. </>}
+        Vi sätter hellre ingen siffra än en vi inte kan stå för.
+      </p>
+      {watchedGroups.map((g) => (
+        <div className="w-row" key={g.kind}>
+          <div className="w-top">
+            <span className="w-sup">{g.suppliers.length === 1 ? g.suppliers[0] : `${g.suppliers.length} fakturor`}</span>
+            <span className="w-kind">{g.kind}</span>
+          </div>
+          <div className="w-head">{g.headline}</div>
+          <p className="w-detail">{g.detail}</p>
+          {g.suppliers.length > 1 && <div className="w-list">{g.suppliers.join(' · ')}</div>}
+          {/* ⚠️ INGEN PIL UTAN VÄG (grundarens Q2, mätt 2026-09-18). Blocket bär noll
+              input, knapp, länk eller klickhanterare — en uppmaning här är en
+              återvändsgränd. Saknas åtgärd är kortet ett konstaterande, och då ska
+              ingen pil antyda att något väntar på kunden. */}
+          {g.action && <div className="w-action"><span className="w-arrow">→</span> {g.action}</div>}
+        </div>
+      ))}
+    </Watched>
+  );
+
   const companyName  = companyFromEmail(apiEmail);
   const antalByten   = rum?.switchables ?? 0;
 
@@ -841,6 +890,13 @@ export default function Portfolio() {
       <Shell>
         {/* Riktig inloggning: vem är inne, logga ut/byt konto (varaktig session, ej fingerprint-gissning) */}
         <AccountBar email={authEmail} onLogout={handleLogout} />
+        {/* En fråga, ingen uppgift: vi vet inte vems analyserna på datorn är. Rummet visar de 30 senaste, och en omladdad faktura
+            behåller sin plats, så rådet ges bara när rummet har gott om utrymme. */}
+        {authEmail && apiEmail && (analyses ?? []).length + watched.length <= 10 && (
+          <p style={{ margin: '-6px 4px 18px', color: 'rgba(236,244,241,0.62)', fontSize: 12.5, lineHeight: 1.6 }}>
+            Laddade ni upp fakturor innan ni loggade in? Saknas någon här, ladda upp den igen.
+          </p>
+        )}
         {/* Bortfalls-besked: aldrig tyst tapp. Namnger VILKA föll + Arvo kör om dem på ett klick. */}
         {/* ── DET SOM INTE VISAS SÄGS (2026-08-14) ──────────────────────────────────────────
             Rummet slog tidigare ihop e-postens historik med webbläsarens. En kund som mejlat in
@@ -943,10 +999,10 @@ export default function Portfolio() {
                   <div className="radar-title"><strong>Vakten</strong>bevakar era avtal</div>
                 </div>
                 {/* Variant C — grupp 1: ERA AVTAL (intaget). Aldrig blandat med marknaden. */}
-                {/* EN enhet (fakturor) och en summa kunden kan göra i huvudet: prissatta +
-                    bevakade = fakturor. "Bevakade" heter samma sak som sektionen längre ned
-                    ("Bevakat — inte prissatt"); det hette "Under uppsikt" här och tvingade kunden
-                    att själv lista ut att det var samma rader. */}
+                {/* EN enhet (fakturor) och en summa kunden kan göra i huvudet: prissatta + mottagna +
+                    stoppade = fakturor. «Prissättning stoppad» heter samma sak som sektionen längre ned. Raden hette
+                    «Bevakade», men ingen kod bevakar en faktura vi inte prissatt. Sedan hette den «Inte prissatta», men
+                    de mottagna är inte heller prissatta, så talet sa emot innehavet i samma vy (N3, femte blicken). */}
                 <div className="radar-stats">
                   <div className="rgroup-label">Ert underlag</div>
                   {/* ⚠️ RADERNA KOMMER UR radarRader() I src/lib/holdings.js — samma funktion
@@ -1464,13 +1520,13 @@ export default function Portfolio() {
                                 <span className="u-spec">{p.unitLabel}</span>
                                 <span className="u-bel">{fmtNum(p.perEnhet)} kr</span>
                               </div>
-                              {/* Referensprodukten NAMNGES. Utan den läses "billigaste publicerade
-                                  pris" som kundens egen leverantörs pris — och på en Google-rad är
+                              {/* Referensprodukten NAMNGES. Utan den läses "listpris"
+                                  som kundens egen leverantörs pris — och på en Google-rad är
                                   talet M365 Business Standard. Ett pris utan produkt är ett tal
                                   utan påstående (MK-08). */}
                               <div className="u-rad">
                                 <span className="u-txt">
-                                  {p.nivaBekraftad ? 'Listpris för er nivå' : 'Billigaste publicerade pris'}
+                                  {p.nivaBekraftad ? 'Listpris för er nivå' : 'Listpris'}
                                   {p.referensProdukt ? <em className="u-prod">{p.referensProdukt}</em> : null}
                                 </span>
                                 <span className="u-spec">
@@ -1494,10 +1550,9 @@ export default function Portfolio() {
                                   ? <>Hur långt ni ligger från <b>det billigaste priset i kategorin</b> säger vi inget om,
                                      eftersom produkterna i kategorin har olika listpris.</>
                                   : p.ovissNiva
-                                  ? <>Vad ni betalar och vad den billigaste jämförbara produkten
-                                     kostar står ovan. <b>Hur långt ifrån ni ligger kan vi inte
-                                     säga</b> förrän vi vet vilken produkt ni har, eftersom
-                                     produkterna i kategorin har olika listpris.</>
+                                  ? <>Vad ni betalar och ett listpris i samma kategori står ovan.{' '}
+                                     <b>Hur långt ifrån ni ligger kan vi inte säga</b> förrän vi vet vilken
+                                     produkt ni har, eftersom produkterna i kategorin har olika listpris.</>
                                   : p.nivaBekraftad
                                   ? (p.underGolv
                                     ? <>Ni ligger <b>{Math.abs(p.avstandPct)} % under</b> listpriset för
@@ -1505,10 +1560,8 @@ export default function Portfolio() {
                                     : <>Ni ligger <b>{p.avstandPct} % över</b> listpriset för er egen
                                       licensnivå — samma produkt, högre pris.</>)
                                   : (p.underGolv
-                                    ? <>Ni ligger <b>{Math.abs(p.avstandPct)} % under</b> det billigaste priset
-                                      som går att köpa över disk. Det kräver att någon har förhandlat.</>
-                                    : <>Ni ligger <b>{p.avstandPct} % över</b> det billigaste priset som går
-                                      att köpa över disk.</>)}
+                                    ? <>Ni ligger <b>{Math.abs(p.avstandPct)} % under</b> listpriset ovan.</>
+                                    : <>Ni ligger <b>{p.avstandPct} % över</b> listpriset ovan.</>)}
                               </div>
                               <p className="u-not">
                                 {p.nivaBekraftad
@@ -1519,10 +1572,10 @@ export default function Portfolio() {
                                   ? <>Ett avstånd till det billigaste priset i kategorin hade mätt vilken produkt ni
                                      valt, inte vad ni betalar för den.</>
                                   : p.ovissNiva
-                                  ? <>Vi sätter varken avstånd eller poäng här. Ett tal mot det billigaste
-                                     hade mätt vilken produkt ni valt, inte vad ni betalar för den.</>
-                                  : <>Jämförelsen görs mot den billigaste jämförbara produkten. Scoren mäts
-                                     mot priset ovan, inte mot vad andra bolag faktiskt betalar.</>}
+                                  ? <>Vi sätter varken avstånd eller poäng här. Ett sådant tal hade mätt
+                                     vilken produkt ni valt, inte vad ni betalar för den.</>
+                                  : <>Scoren mäts mot listpriset ovan, inte mot vad andra bolag faktiskt
+                                     betalar.</>}
                                 {/* «Den jämförelsen» syftar på vad andra bolag betalar, som bara de två andra
                                     grenarna nämner. Efter den obekräftade grenen hade den syftat på talet mot
                                     det billigaste priset (MS-04). */}
@@ -1859,7 +1912,7 @@ export default function Portfolio() {
                           <AvtalUpload>
                             <div className="au-eyebrow">Bindningstiden är okänd</div>
                             <p className="au-txt">
-                              Fakturan visar inte när ert avtal löper ut. Ladda upp avtalet, så läser
+                              Vi har inget slutdatum för ert avtal. Ladda upp avtalet, så läser
                               vi datumen och räknar ut er sista uppsägningsdag — fönstret bevakas sedan
                               i kontraktskalendern.
                             </p>
@@ -1884,50 +1937,7 @@ export default function Portfolio() {
               })}
             </Holdings>
 
-            {/* ── Liggare 2: "Bevakat — inte prissatt" — disciplinmontern (Zero Trust gjort synligt) ── */}
-            {watched.length > 0 && (
-              <Watched>
-                {/* Talet räknade fakturor medan blocken nedan är SKÄL — fyra fakturor i tre block
-                    ser ut som ett räknefel. Båda enheterna sägs ut, precis som i radarn. */}
-                <div className="w-eyebrow">
-                  Bevakat — inte prissatt · {watched.length} {watched.length === 1 ? 'faktura' : 'fakturor'}
-                  {watchedGroups.length !== watched.length && <> · {watchedGroups.length} skäl</>}
-                </div>
-                {/* ── TVÅ MENINGAR SOM MÅSTE BORT (grundargranskning 2026-08-15) ────────────────
-                    1. "Inget föll mellan stolarna" var ett LÖFTE OM FULLSTÄNDIGHET som ingen kod
-                       kunde belägga. Rummet kan räkna det som landat (prissatt, bevakat, på väg,
-                       misslyckat) — men en faktura som avslutades UTAN att bokföra sitt beslut syns
-                       i ingen av de fyra. Exakt den formen inträffade: nätavgifts-grinden svarade
-                       ok:true utan att skriva en rad, och kunden såg nio av tio med den här
-                       meningen ovanför. Ett löfte utan mekanik är förbjudet (regel 9), och när
-                       mekaniken saknas är det MENINGEN som ska bort, inte kravet.
-                    2. Manifestet räknade upp skälen ("utländsk valuta eller en kategori utan
-                       verifierat svenskt golv"). Det finns nu tre — balansfelet kom till — och
-                       introt motsade kortet det introducerade. Skälen bor i korten, ett per kort.
-                       Introt äger disciplinen; korten äger sina egna sanningar. */}
-                <p className="w-manifesto">
-                  Dessa <b>{watched.length}</b> prissätter vi medvetet inte. Vart och ett bär sitt eget skäl
-                  nedan — vi sätter hellre ingen siffra än en vi inte kan stå för. Vakten håller dem under
-                  uppsikt.
-                </p>
-                {watchedGroups.map((g) => (
-                  <div className="w-row" key={g.kind}>
-                    <div className="w-top">
-                      <span className="w-sup">{g.suppliers.length === 1 ? g.suppliers[0] : `${g.suppliers.length} fakturor`}</span>
-                      <span className="w-kind">{g.kind}</span>
-                    </div>
-                    <div className="w-head">{g.headline}</div>
-                    <p className="w-detail">{g.detail}</p>
-                    {g.suppliers.length > 1 && <div className="w-list">{g.suppliers.join(' · ')}</div>}
-                    {/* ⚠️ INGEN PIL UTAN VÄG (grundarens Q2, mätt 2026-09-18). Blocket bär noll
-                        input, knapp, länk eller klickhanterare — en uppmaning här är en
-                        återvändsgränd. Saknas åtgärd är kortet ett konstaterande, och då ska
-                        ingen pil antyda att något väntar på kunden. */}
-                    {g.action && <div className="w-action"><span className="w-arrow">→</span> {g.action}</div>}
-                  </div>
-                ))}
-              </Watched>
-            )}
+            {bevakat}
 
             {/* ── Intaget finns kvar när rummet är fyllt (grundargranskning 2026-08-15) ──────
                 Samma adress, samma dropzone och samma handlers som tomma rummet — ingen kopia
@@ -1971,7 +1981,7 @@ export default function Portfolio() {
                         title={u.status === 'fail' ? (u.hint || '') : ''}
                       >
                         {u.status === 'done' ? 'Klar'
-                          : u.status === 'review' ? 'Manuell granskning'
+                          : u.status === 'review' ? 'Utan prisjämförelse'
                           : u.status === 'fail' ? (u.label || 'Misslyckades')
                           : u.status === 'gate' ? 'Gräns nådd' : 'Analyserar…'}
                       </span>
@@ -2026,7 +2036,9 @@ export default function Portfolio() {
                 <div className="confidential">Konfidentiellt · {companyName ?? 'Ert konto'} · {today}{testMode ? ' · TESTKONTO (?reset=off för skarpt)' : ''}</div>
                 <h1>{ingesting > 0
                   ? <>Arvo analyserar<br />{ingesting} {ingesting === 1 ? 'faktura' : 'fakturor'}…</>
-                  : <>Se ert bolag<br />som marknaden ser det.</>}</h1>
+                  : watched.length > 0
+                    ? <>{watched.length === 1 ? 'En faktura' : `${watched.length} fakturor`}<br />utan prisjämförelse.</>
+                    : <>Se ert bolag<br />som marknaden ser det.</>}</h1>
               </Ident>
             </TopRow>
 
@@ -2038,7 +2050,7 @@ export default function Portfolio() {
                 <p className="work">Kontoret fylls i takt med att varje analys blir klar — sidan uppdateras automatiskt, ni behöver inte göra något. Det tar oftast någon minut.</p>
                 <IntagFlode intag={intag} />
               </Verdict>
-            ) : (
+            ) : watched.length > 0 ? null : (
               /* Avslöjandet LEDER (grundarbeslut 2026-07-01): dörren bevisar intelligensen omedelbart
                  istället för att pitcha. Teasern visar formen på magin innan man skrivit sin mejl. */
               <>
@@ -2049,6 +2061,8 @@ export default function Portfolio() {
                 {!reveal && !revealLoading && <RevealTeaser />}
               </>
             )}
+
+            {bevakat}
 
             {/* Handlingen — dörrarna, flyttade UPP direkt efter avslöjandet */}
             <IntakeDoors>
@@ -2089,7 +2103,7 @@ export default function Portfolio() {
                           title={u.status === 'fail' ? (u.hint || '') : ''}
                         >
                           {u.status === 'done' ? 'Klar'
-                            : u.status === 'review' ? 'Manuell granskning'
+                            : u.status === 'review' ? 'Utan prisjämförelse'
                             : u.status === 'fail' ? (u.label || 'Misslyckades')
                             : u.status === 'gate' ? 'Gräns nådd' : 'Analyserar…'}
                         </span>

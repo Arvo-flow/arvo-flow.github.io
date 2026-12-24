@@ -43,7 +43,7 @@ import { ARVO_FEE_RATE, feeOf, netOf } from '../lib/fee.js';
 import { computeHardwareAdjustment } from '../lib/hardware-installments.js';
 import { saveIntegrityOverrides, flagNewSupplier } from '../lib/labeled-corrections.js';
 import { upsertSupplier, recordSupplierPrice, recordContractTimeline } from '../lib/invoice-graph.js';
-import { validateCategory } from '../lib/category-validator.js';
+import { validateCategory, kategorikonflikt } from '../lib/category-validator.js';
 import { validateSeatPrice, prisprovningensIndata } from '../lib/supplier-price-intel.js';
 import { detectPriceAlert, getMarketIntelligence } from '../lib/price-alert.js';
 import { verifySession } from '../lib/session.js';
@@ -69,7 +69,7 @@ const PIPELINE_TIMEOUT_MS = 55_000;             // 5 s marginal mot Vercels 60 s
 // Höjt 5 → 10 (2026-09-08) för att tio försök ska gå att ta i ETT svep. Utan den här raden hade
 // besökaren fått fem i dag och fem i morgon — begäran uppfylld på pappret, inte i verkligheten.
 // GLOBALTAKET (200/dygn) är orört och förblir det som skyddar plånboken.
-const RATE_LIMIT_MAX        = 10;                 // Max analyser per IP per 24h
+const RATE_LIMIT_MAX        = 10;                 // Max analyser per IP och dygn, för den som inte är inloggad
 // ── MITT EGET OMDÖME VAR FÖR KONSERVATIVT (2026-09-05) ────────────────────────────────────────
 // När grundaren bad om e-postgrinden borttagen i 24 h för att «testa för fullt» behöll jag
 // IP-taket och skrev att kostnadsskyddet stod kvar. Det lät disciplinerat och blockerade exakt
@@ -83,7 +83,10 @@ const RATE_LIMIT_MAX        = 10;                 // Max analyser per IP per 24h
 // (GP-03). Ingen ny tidsgräns att glömma.
 const RATE_LIMIT_TEST       = 25;                 // under grindpausens fönster
 const takPerDygn = () => (grindPausad() ? RATE_LIMIT_TEST : RATE_LIMIT_MAX);
-const RATE_WINDOW_TTL       = 24 * 60 * 60;      // 24 timmar
+const RATE_WINDOW_TTL       = 26 * 60 * 60;      // räknaren städas efter dygnet; det längsta svenska dygnet är 25 timmar
+// Taken räknar svenska kalenderdygn, för beskedet säger «i morgon» (GK-11). Förut förlängde varje analys fönstret 24 timmar,
+// och den som kom tillbaka nästa dag kunde få samma besked en gång till.
+const dygn = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Stockholm' });
 
 // ── IP-baserad rate limiting ──────────────────────────────────────────────────
 const WHITELISTED_IPS = new Set([
@@ -113,7 +116,7 @@ async function checkRateLimit(kv, ip) {
   if (!kv) return 'kv-saknas';                    // kan inte räkna → släpper inte igenom
   if (!ip) return 'ip-saknas';                    // kan inte identifiera → släpper inte igenom
   if (WHITELISTED_IPS.has(ip)) return null;       // ägarens egna IP:n — men GLOBALTAKET gäller ändå
-  const key = `ratelimit:ip:${createHash('sha256').update(ip).digest('hex').slice(0, 24)}`;
+  const key = `ratelimit:ip:${dygn()}:${createHash('sha256').update(ip).digest('hex').slice(0, 24)}`;
   try {
     const count = (await kv.get(key)) ?? 0;
     if (count >= takPerDygn()) return 'ip-tak';
@@ -138,8 +141,7 @@ const GLOBAL_DAILY_CAP = Number(process.env.ANALYSIS_DAILY_CAP) || 200;
 
 async function checkGlobalCap(kv) {
   if (!kv) return 'kv-saknas';                    // samma princip: kan inte räkna → nej
-  const dag = new Date().toISOString().slice(0, 10);
-  const key = `ratelimit:global:${dag}`;
+  const key = `ratelimit:global:${dygn()}`;
   try {
     const n = await kv.incr(key);
     if (n === 1) await kv.expire(key, 48 * 60 * 60);
@@ -528,7 +530,6 @@ export default async function handler(req, res) {
   // gången. En cachad v28-payload saknar dem — och då renderas inget kort, trots att motorn fann ett.
   // v30 (2026-09-23): avtalsklockan — `cancellationNoticeDays`/`monitoringDate` borta, `uppsagning` +
   // klockans läge och påminnelsedatum in. En v29-payload bär de gamla fälten och den gamla lögnen.
-  const cacheKey = `pdf:result:v33:${deploySha}:${pdfHash}:e${employeesNum}`;
   // isBypass: hoppar över token-validering, PDF-cache, rate limit och saving gate.
   // Kräver ARVO_BYPASS_SECRET i miljön — ingen hårdkodad dev-sträng.
   const isBypass = !!(bypass && typeof bypass === 'string'
@@ -545,6 +546,11 @@ export default async function handler(req, res) {
     ? (typeof body.userEmail === 'string' && body.userEmail.trim() ? body.userEmail : null)
     : (verifySession(body.session)?.email ?? null);
 
+  // Svaret bär besökarens inloggning (avtalsklockan säger om vi kan mejla), och raden lagras i besökarens rum. Därför delas
+  // cachen aldrig mellan två besökare: den som loggat in får en egen körning, med rätt text och en egen rad (GK-12).
+  const vem = createHash('sha256').update(String(bevisadEpost ?? fingerprint ?? '')).digest('hex').slice(0, 16);
+  const cacheKey = `pdf:result:v33:${deploySha}:${pdfHash}:e${employeesNum}:${vem}`;
+
   const clientIp = (req.headers['x-forwarded-for'] ?? req.socket?.remoteAddress ?? '').split(',')[0].trim();
   const isWhitelisted = WHITELISTED_IPS.has(clientIp);
 
@@ -557,7 +563,7 @@ export default async function handler(req, res) {
   if (capSkal) {
     return send(res, 429, {
       error: capSkal === 'globaltak'
-        ? 'Analysen är pausad för dygnet — vi har nått vårt eget säkerhetstak. Hör av er så öppnar vi.'
+        ? 'Analysen är pausad för dygnet — vi har nått vårt eget säkerhetstak. Försök igen i morgon.'
         : 'Vi kan inte verifiera kvoten just nu. Det är vårt fel, inte ert — försök om en stund.',
       rateLimited: true,
       code: capSkal,
@@ -591,7 +597,9 @@ export default async function handler(req, res) {
           // cacha dem fick nästa kund svaret men INGEN rad i sin liggare — bokföringsplikten
           // (14 aug) bruten av min egen cachefix. Ett obokfört beslut är för kunden omöjligt att
           // skilja från ett tapp.
-          if (cached.route && cached.route !== 'auto') {
+          // Bara stoppade fakturor skrivs igen. Ett bundet avtal (`monitoring`) har redan sin rad med årskostnad och
+          // slutdatum, och `storeTriaged` gjorde om den till en stoppad faktura vid andra uppladdningen (GK-17).
+          if (cached.route && !['auto', 'monitoring'].includes(cached.route)) {
             storeTriaged({
               fingerprint, pdfHash,
               invoiceNumber: cached.extracted?.invoiceNumber ?? null,
@@ -611,9 +619,10 @@ export default async function handler(req, res) {
       } catch { /* non-fatal */ }
     }
 
-    // IP-baserad rate limiting (fail-closed): max 5 analyser per IP per 24h.
-    // Kan vi inte räkna släpper vi inte igenom — se checkRateLimit.
-    const rlSkal = await checkRateLimit(kv, clientIp);
+    // IP-taket gäller den som inte är inloggad (GK-11).
+    // Spärren efter tio analyser säger «Logga in för att fortsätta», så inloggningen måste gälla här också (GK-11).
+    // Rummets egen uppladdning (api/kontor-ingest) har aldrig haft taket. Globaltaket ovan gäller alla.
+    const rlSkal = bevisadEpost ? null : await checkRateLimit(kv, clientIp);
     if (rlSkal) {
       const kvProblem = rlSkal === 'kv-saknas' || rlSkal === 'kv-fel';
       console.log(`[test-invoice] 429 rate limit: ${rlSkal}`);
@@ -622,7 +631,7 @@ export default async function handler(req, res) {
           // Ärligt: det är vårt fel, inte kundens. Vi säger aldrig "du har gjort för många" till
           // någon som inte har det (regel 3 — ett påstående om kunden kräver täckning).
           ? 'Vi kan inte verifiera er kvot just nu. Det är vårt fel, inte ert — försök om en stund.'
-          : 'Du har analyserat för många fakturor idag. Försök igen imorgon eller kontakta oss för att utöka din kvot.',
+          : `Taket för i dag är nått här på sidan. Försök igen i morgon. ${LOFTEN.vidarebefordran.text}`,
         rateLimited: true,
         code: rlSkal,
         // Taket följer med svaret. «max 5/dag» stod hårdkodat i frontend medan backend ägde
@@ -824,7 +833,9 @@ export default async function handler(req, res) {
       storeLeadFinding({ fingerprint, pdfHash, leadFinding: lead }).catch(bokforFel);
       const kvRef = getKv();   // `kv` ovan är scopad i !isBypass-blocket; getKv() är memoiserad
       if (kvRef && !isBypass && !isWhitelisted) {
-        kvRef.set(cacheKey, _svar, { ex: PDF_CACHE_TTL }).catch(() => {});
+        // Spärren hör till besökaren, inte till fakturan. Låg den i cachen fick kunden den tillbaka efter inloggningen (GK-08).
+        const { gate: _sparr, gateType: _typ, ...attSpara } = _svar;
+        kvRef.set(cacheKey, attSpara, { ex: PDF_CACHE_TTL }).catch(() => {});
       }
       return send(res, 200, {
         ...rest,
@@ -1173,7 +1184,7 @@ export default async function handler(req, res) {
         // mellan körningar trots att kategorin låg still — samma kort, olika rutt, igen.
         const _validation = _fryst
           ? { validatorCategory: _fryst.validatorKategori,
-              conflict: _fryst.validatorKategori != null && _fryst.validatorKategori !== categorized.category }
+              conflict: kategorikonflikt(categorized.category, _fryst.validatorKategori) }
           : await validateCategory({
             supplier:         extracted.supplier,
             amount:           extracted.amount,
@@ -1320,6 +1331,11 @@ export default async function handler(req, res) {
               AND normalized_supplier = ${categorized.normalizedSupplier ?? ''}
               AND route              = 'auto'
               AND annual_cost        > 0
+              -- Bara fakturor som fanns innan den här filen först lästes. Varje inloggning ger en egen körning, så annars
+              -- jämfördes en äldre faktura med en nyare, eller med sig själv (GK-20).
+              AND created_at         < COALESCE((
+                SELECT egen.created_at FROM invoice_analyses egen   -- liggare: internt: när samma fil först lästes
+                WHERE egen.fingerprint = ${_fpHash} AND egen.pdf_hash = ${pdfHash}), NOW())
             ORDER BY created_at DESC
             LIMIT 1
           `;
@@ -2417,7 +2433,8 @@ export default async function handler(req, res) {
       // PDF-cachen. Första versionen av den här ändringen gjorde precis det.
       // Konsekvens, uttalad: under fönstret räknas heller inga savegate-summor upp — grinden är
       // av, alltså mäter den inte. Det är innebörden av beslutet, inte en bieffekt.
-      if (!grindPausad()) {
+      // En bevisad inloggning öppnar grinden: det är registreringen den ber om (GK-07).
+      if (!grindPausad() && !bevisadEpost) {
         const gateHit = await checkSavingGate(kv, {
           orgNumber: extracted.customerOrgNumber,
           email: typeof email === 'string' ? email : null,

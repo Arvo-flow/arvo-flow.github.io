@@ -37,7 +37,7 @@ const rot = (p) => new URL(`../${p}`, import.meta.url);
 const LEV = { mobil: 'Tele2', 'saas-productivity': 'Microsoft' };
 const rad = (id, category, annualCost, seats, rader = [], byte = null) => ({
   id, category, route: 'auto', supplier: LEV[category] ?? 'Leverantör', normalized_supplier: null,
-  annual_cost: annualCost, seat_count: seats, should_switch: false, _rader: rader,
+  annual_cost: annualCost, seat_count: seats, billing_period: 'monthly', should_switch: false, _rader: rader,
   ...(byte ? { should_switch: true, suggested_annual_cost: byte.suggested, gross_saving: annualCost - byte.suggested,
     net_saving: Math.round((annualCost - byte.suggested) * 0.8) } : {}),
 });
@@ -186,13 +186,13 @@ describe('MS · mobil kräver bekräftat abonnemang (grundarbeslut 2026-10-22)',
     assert.equal(utanAntal.prisunderlag, null, 'en mobilrad har inget underlag');
     assert.equal(utanAntal.should_switch, false);
     assert.equal(utanAntal.lage.score, null);
-    const [bevakad] = await rummet([{ ...rad(7, 'mobil', 349 * 12 * 10, 10, [], { suggested: 269 * 12 * 10 }), route: 'monitoring' }]);
+    const [bevakad] = await rummet([{ ...rad(7, 'mobil', 349 * 12 * 10, 10, [], { suggested: 269 * 12 * 10 }), route: 'monitoring', contractClock: {} }]);
     assert.equal(bevakad.should_switch, false);
     assert.equal(bevakad.lage.kod, 'bevakat_avtal');
     assert.doesNotMatch(radMotivering(bevakad), /Vi har inte jämfört priset/, 'säger emot förklaringen');
     assert.ok(radMotivering(bevakad).endsWith(BYTE_UTAN_DELAR));
     // Motprov: en M365-rad med bekräftad nivå och ett byte behåller bytet.
-    const [m] = await rummet([rad(2, 'saas-productivity', 600 * 12 * 10, 10, E3, { suggested: 416.77 * 12 * 10 })]);
+    const [m] = await rummet([rad(2, 'saas-productivity', 600 * 12 * 10, 10, [{ ...E3[0], unitPrice: 600, amount: 6000 }], { suggested: 416.77 * 12 * 10 })]);
     assert.equal(m.should_switch, true);
     assert.equal(m.lage.kod, 'byte');
     assert.equal(m.bytetUndanhallet, undefined);

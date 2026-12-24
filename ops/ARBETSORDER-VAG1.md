@@ -770,6 +770,154 @@ Var och en byggs i en egen PR, med egen granskning.
     låser sig när det uteblir. Utfallsenkäten fastnar också. Egen PR.
   · U4-4 [KUND], förexisterande, synligt: Visma på `/connect` lovade ett svar som servern avvisade varje gång. Lagat i PR:en
     «Ingen koppling lovas». Rutten, spärrens «Koppla Fortnox» och låset i `lib/kundmeningar.js` följer med «Spärren».
+- **Spärren efter tio analyser hade ingen väg ut (avläst 23 dec, egen PR «Spärren»).** [KUND], förexisterande. Efter tio
+  lyckade analyser bad fakturasidan om en adress, sparade den bara i webbläsaren och skickade kunden till Fortnoxkopplingen,
+  som är pausad. Ingen kod satte det värde som öppnar spärren, och en inloggning räknades inte: i webbläsaren skickade en
+  inloggad kund ingen analys alls. Servern sparade dessutom spärren med fakturan i cachen.
+  · Nu skickar rutan en inloggningslänk (samma väg som menyn), och en inloggad kund spärras varken av sidan eller servern
+    (GK-06..08). En ändrad session öppnar ingenting. Rutan går att stänga.
+  · En bunt fakturor skickades utan rummets nyckel, så den kom aldrig in i rummet. Nu bär varje faktura nyckeln och
+    inloggningen (GK-09).
+  · Taket per dygn hänvisade till en adress som inte tar emot mejl. Nu säger det «i morgon», eller vidarebefordran (GK-10).
+  · Sond: `scripts/screenshot-sparren.mjs`, röd på main i varje fall.
+  *Loggat, egna PR:er:*
+  · [VAKT], mätt 23 dec: `lib/prose-guard.js` loggar tal i modellens text som inte står i prompten. Jag trodde först att de
+    var påhittade. I 115 riktiga texter ur 13 veckors E2E-loggar är de avrundningar (210,29 → 210, 9 588 → 9 600), delningar
+    per månad (4 788 / 12 = 399) och elpriser med två decimaler. Ett tal, «600», gick inte att spåra, eftersom loggen inte
+    sparar meningen. Att stryka hade alltså tagit sanna meningar från kunden. Vakten ska förstå en riktig avrundning och
+    logga meningen.
+  · [VAKT]: `e2e.yml` har varit röd 13 av 13 veckor på fem krav som ändrats sedan de skrevs (skrivarleasing och CRM är
+    grindade, planvalsgrinden, granskningsläget för överlicenser och molnväxeln). Ärende #74 har 29 kommentarer som ingen läst.
+  · [VAKT]: en faktura som svarar ur cachen lagras inte i rummet när den är prissatt, bara när den är triagerad. *Stängt för en
+    ny besökare av GK-12: cachen delas inte längre.*
+  *Första blicken blockerade (`ops/GRANSKNING-sparren.md`, 3c9e5e3e). Felen satt i stegen efter spärren. Lagat 23 dec:*
+  · F1: IP-taket är också tio per dygn och frågade aldrig efter inloggningen, så «Logga in för att fortsätta» var osant samma dag.
+    Taket gäller nu bara den som inte är inloggad; rummets egen uppladdning har aldrig haft det (GK-11).
+  · F2: varje analys förlängde fönstret 24 timmar, så «i morgon» kunde vara osant. Taken räknar svenska kalenderdygn (GK-11).
+  · F3: cachen bar den förra besökarens inloggning i avtalsklockans text, och ingen rad lagrades. Cachen delas inte mellan
+    besökare (GK-12). Priset är en ny körning när samma fil kommer från en annan besökare.
+  · F6: rummet nämnde inte analyserna från före inloggningen. Enhetens nyckel följer nu med, och meningen säger hur de kommer hit.
+  · F4 (bunten säger skälet), F7 (första fliken märker inloggningen, och ett gammalt fel visas inte igen) och F5 (rummets
+    spärr säger «logga in»).
+  · F8, förexisterande: rummets filväljare skickade ingenting i Chromium, eftersom fillistan tömdes innan den lästes. Den togs med
+    här, för PR:en gjordes ändå om och felet stänger vägen in för varje kund. Safari och Firefox är inte prövade.
+  · V1 och V2: sonden öppnar nu en riktig länk i en andra flik och väljer en fil i rummet, och KV-stubben döljer inte längre räknaren.
+  · Loggat, [KUND] liten, förexisterande: på en delad dator tar den som laddar upp samma PDF över raden, eftersom raden är unik per
+    enhet och fil och adressen skrivs över (`lib/invoice-store.js`, tre `ON CONFLICT`). Den första ägaren ser den då inte längre.
+  *Andra blicken blockerade också (`ops/GRANSKNING-sparren-andra.md`, d6f95eb2). Fem av sju fel kom ur två tillägg i lagningen
+  ovan, och tilläggen är strukna 23 dec (beslutet står i körplanen, «Nu»):*
+  · G1, G5, G6: rummet frågar åter bara efter kontot, som på main. Räkningen av datorns analyser visas inte för en inloggad. I
+    stället står en fast mening utan tal: fakturor som laddats upp utan inloggning syns inte i rummet.
+  · G2, G7: ingen flik byter identitet av sig själv. Fakturasidan tar emot en inloggning när ingen är inloggad där. Rummet laddas
+    om när någon loggar in eller ut i en annan flik, efter att filerna är skickade.
+  · G3: ett anrop som inte når fram, eller ger en felsida, förklaras på svenska.
+  · G4: taket för alla går igenom rummets uppladdning som ett tak, inte som ett serverfel (GK-13).
+  · V1–V4: globaltaket i svensk tid, två anonyma besökare med samma fil och räknarens livslängd har tester (GK-11..13).
+    KV-stubben har fått utgångstider, och sonden prövar inloggning, kontobyte och utloggning med rummet öppet.
+  *Tredje blicken blockerade på lagningen av lagningen (`ops/GRANSKNING-sparren-tredje.md`, f8743166). Omladdningen är struken:*
+  · H2, H6: rummet laddas inte om av sig självt. Fliken visar den som var inloggad när rummet öppnades, med rätt adress och rader,
+    precis som på main.
+  · H3: meningen är nu en fråga, och den visas bara i rum med högst tio fakturor. Rummet visar de 30 senaste, och en omladdad
+    faktura behåller sin gamla plats.
+  · H1: orsaken följer med taket till rummet, så «Dagskvot nådd» står bara när ett tak är nått (GK-13).
+  · V1, V2: räknarnas livslängd prövas sju och sexton timmar senare samma dygn (GK-11, GK-13). Sonden prövar gränsen tio.
+  · *Loggat, förexisterande, egna PR:er:*
+    1. [KUND]: globaltaket räknas före biljetten, så 200 ogiltiga anrop stänger analysen för alla till midnatt. Går först.
+    2. [KUND]: en inloggad kund har inget eget tak, varken på fakturasidan eller i rummet. Ett konto kan ta hela dygnets utrymme.
+    3. [KUND] liten: när inloggningen gått ut (90 dagar) står kundens namn kvar i rummet, och rummet är tomt utan förklaring.
+    4. [KUND] liten: vid taket för alla svarar mejlvägen inte att det gäller till i morgon. Tas med punkt 1.
+    5. [KUND]: öppnas Bos länk till rummet där Anna är inloggad visar rummet Bos namn med Annas adress (8 av 8, även på main).
+    6. [KUND], synligt i dag, mätt 23 dec i sonden: har ingen faktura fått ett pris visar rummet «Innan första fakturan» och inget av
+       skälen, fast mejlet säger «skälet står i ert rum». Lagat i samma PR efter fjärde blicken, se J1.
+  *Fjärde blicken blockerade på rådet i rummet (`ops/GRANSKNING-sparren-fjarde.md`, 49cb580a):*
+  · J1: den som följde rådet och laddade upp en faktura som inte fick något pris såg den aldrig, och rådet stod kvar. Orsaken var
+    punkt 6. Rummet visar nu mottagna fakturor och deras skäl också när ingen har fått ett pris, så rådet går att följa. Sonden följer
+    det från ett tomt rum till en synlig faktura; den förra versionen är röd i båda bredderna.
+  · Fler kunder ser nu korten, så deras löften utan kod är strukna i samma steg: «Vakten håller dem under uppsikt», «Vi bevakar er
+    nättariff och larmar vid förändring», «Vi återkommer», «så bygger vi en ärlig jämförelse» och «En människa läser om
+    fakturan» (larmet studsar, mätt 29 sep). BK-14 prövar varje skäl och kategori. «Bevakat» hette «Inte prissatt» i rummet till sjätte versionen (N3 nedan).
+  · V1: sonden prövar ett rum med en adress men utan inloggning. Då ställs ingen fråga.
+  · *Loggat:* J2 [KUND] förexisterande: en gammal anonym rumsflik säger «Logga in» efter inloggning i en annan flik. J3 [KUND]
+    förexisterande, sällsynt: «Försök igen i morgon» vid inloggning mitt i en bunt eller med utgången session. J4: beskedet vid
+    dygnets tak säger inte att en inloggning hjälper direkt; tas med dygnstakets PR.
+  *Femte blicken blockerade på korten i rummet (`ops/GRANSKNING-sparren-femte.md`, f964e825). Roten var att korten valdes på
+  leverantörens namn före skälet. Lagat genom strykning:*
+  · N1 och N6: de tre namnlistorna (elnät, webbhotell, internationell SaaS) är borta. Bara skälet och kategorin väljer kort. BK-16
+    prövar 13 namn mot varje skäl. «Vattenfall Försäljning AB» och «Neonskyltar i Malmö AB» fick förr «Elnätet går inte att byta».
+  · N2: en försäkringsfaktura stoppas före kategoriseringen och får nu försäkringsbeskedet på skälet. Nätavgiften får elnätskortet
+    vilket nätbolag det än är. Reservkortet säger «Vi har läst fakturan men är inte säkra nog på underlaget» i stället för «Skälet är
+    tekniskt, och vi översätter det hellre inte», så kvittots «Skälet står på varje faktura» stämmer (BK-07, BK-17).
+  · N3: radarns rad och sektionen heter «Prissättning stoppad» (RR-12). De mottagna raderna har inte heller fått ett pris.
+  · N4: BK-14 läser också kvittot, BK-16 använder verkliga namn, och sondens rum bär granskarens fall med texter skrivna för hand.
+  · N5: valutakortet nämner ingen valuta och ingen prislista, så en dansk och en norsk faktura kan stå i samma grupp.
+  · *Nytt, loggat, förexisterande [KUND], egen PR:* på mobil klipps radens årskostnad i innehavet när besparingen är lång
+    («184 680 kr/å» bredvid «+25 662 kr första året», 390 px). Sett i sondens bild 24 dec.
+  *Sjätte blicken blockerade på ett bundet avtal som laddas upp två gånger (`ops/GRANSKNING-sparren-sjatte.md`, 85ce2a97):*
+  · P1: den andra uppladdningen svarar ur cachen, och cacheträffen skrev om avtalets rad till en stoppad faktura. Kunden förlorade
+    «Avtalsbevakad» och årskostnaden och fick «Osäkert underlag». Cacheträffen skriver nu bara stoppade fakturor, och en rad som
+    redan skrivits om läses rätt (GK-17 laddar upp två gånger genom handlern, RU-02).
+  · P4: korttexterna är låsta ordagrant (BK-18). Vid låsningen rättades ett kort: «Fakturans egna tal stämmer inte» stod också när
+    felet var vårt, som på Slacks och Salesforces dollarfakturor. Nu gäller det talen vi läste.
+  · *Loggat, förexisterande [KUND], nästa PR (bara `src/`):* P2, intagets lista säger «Granskas» om stoppade fakturor, «Prissatt» om
+    mottagna och «Utanför vårt område» om en kreditnota. P3, rummet utan pris lovar jämförelse mot listpris för telefoni.
+  · *Loggat, förexisterande [KUND], egen PR före bredbandet, mätt 24 dec med rummets egna funktioner:* en Microsoft-rad 20 % över
+    listpris ger poäng 69, och 67 räknas som «Bättre än listpris». Rummet säger då «Allt är under kontroll. Era priser står sig mot
+    verifierat listpris» medan raden säger «Ni betalar 20 % mer» (`marknadslage` i `lib/lagesregister.js`).
+  *Sjunde blicken: P1 är lagad, men två texter var falska (`ops/GRANSKNING-sparren-sjunde.md`, 1c3aaa1b):*
+  · Q1 och Q4: en rad utan slutdatum, eller med ett som passerat, hänvisade till en avtalsklocka som inte visas. Raden är nu
+    «Avtalsbevakad» bara när den har en klocka. Annars döms den som andra rader (GK-18, genom rummets egen handler).
+  · *Loggat, förexisterande [KUND], egen PR:* en bevakad licensrad har en poäng (92) men texten säger «Vi har inte jämfört priset».
+  · Q2: kortet «Våra kontroller sa emot varandra» sa att leverantörskontrollen svarat också när den inte gjort det (Dustin,
+    Atea, Nets). Texten säger nu «Två av våra kontroller», som är sant i båda fallen (BK-18).
+  · Q6: korten per kategori är låsta ordagrant (BK-18), och elens fasta avtal laddas upp två gånger i GK-17.
+  · *Loggat, förexisterande [KUND], egen PR:* Q3, svaret sparas i cachen också när lagringen föll, så fakturan når inte rummet på
+    sex timmar. Q5, samma fil med ett annat antal anställda och tillbaka: svaret och rummet säger olika saker.
+  *Åttonde blicken blockerade på två saker (`ops/GRANSKNING-sparren-attonde.md`, 13f79a23):*
+  · Å-1: samma faktura fick ett pris utloggad och «Våra kontroller sa emot varandra» efter inloggningen. Kategorin läses andra gången
+    ur det frysta beslutet, och där räknades en närstående kategori som en konflikt. Nu ställer båda vägarna frågan till samma
+    funktion (`kategorikonflikt`, GK-19 laddar upp samma fil utloggad och inloggad).
+  · Å-2: «mer än det billigaste publicerade priset» om kundens egen licensnivå. Texten säger nu «listpriset för er nivå» (LR-08).
+  · Å-3 och Å-4: en prissatt rad med klocka och villkoret för rutan «Bindningstiden är okänd» har fått test (LR-08, GK-18).
+  · *Loggat, förexisterande [KUND], egen PR:* bytestexten säger «det billigaste verifierade alternativet» också när målet är listpriset
+    för kundens egen nivå. Avfall kallas offertprissatt fast kommunernas taxor är publika. Ett elavtal med fast pris «kan inte sägas
+    upp i förtid» i fakturavyn, medan rummets klocka säger att uppsägningstiden avgör.
+  *Nionde blicken blockerade på tre saker (`ops/GRANSKNING-sparren-nionde.md`, 6d671835):*
+  · N-1: «er kostnad har stigit med 25 %» försvann när kunden loggade in och körde samma fil igen, för fakturan jämfördes med sig
+    själv. Frågan mot historiken utesluter nu samma fil (GK-20).
+  · N-2: «Det billigaste publicerade priset är 1 606 kr (Business Standard)», fast boken har Business Basic för hälften. Raden, märket
+    och rutan säger nu vilken produkts listpris talet är, aldrig «det billigaste» (LR-08).
+  · N-3: E3 till exakt listpris blev «20 % över listpris» i rummet när fakturan också bar Teams Phone. En licensrad med ett tillägg
+    i årskostnaden får nu ingen procent och ingen poäng (GK-21). Lagat genom strykning.
+  *Tionde blicken blockerade på tre saker (`ops/GRANSKNING-sparren-tionde.md`, bc428b51):*
+  · T-1, infört av lagningen ovan: en licensrad med ett byte och ett tillägg föll till reservformeln för poäng, där tillägget ligger i
+    nämnaren. Dubbla listpriset plus ett driftavtal gick från 15 till 75. Raden får nu ingen poäng alls, och rummet säger «1 avtal kan
+    skärpas» (GK-21).
+  · T-2: ett tillägg för en del av månaden syntes inte, för lagningen räknade upp radtyper. Nu jämförs årskostnaden med nivåns egna
+    rader (`kostnadenBarMer`), så att varje orsak till en högre kostnad räknas. En öresrad tystar inte längre raden (del av T-4).
+  · T-3: varje inloggning ger en egen körning, och en äldre faktura jämfördes då med en nyare: «stigit med 25 %» när priset sjunkit.
+    Frågan tar nu bara fakturor som fanns innan filen först lästes (GK-20). Körd mot en riktig Postgres.
+  · *Loggat:* T-4, en rad utan familjenamn («E3 extra licenser») eller en avgift över en promille av kostnaden tystar licensraden.
+    *Förexisterande, utanför PR:en:* en tillagd E3-licens med fel antal gav dubbel årskostnad och «67 % över» i granskarens sond.
+  · *Senare, egen PR:* räkna licensraden för sig i rummet med samma funktion som fakturavyn, så att raden får sin jämförelse tillbaka.
+  *Kvar:* V3 (formen «koppla Fortnox» stryker sanna meningar ur modellens text; den vägen stängs av nästa PR) och V4
+  (`api/fortnox/callback.mjs` skickar fel till `/connect`; ingen sida länkar dit).
+
+- **Den veckovisa E2E-körningen är grön (51329611010, cb3c726c, 23 dec): 37 av 37, ärende #74 stängt.** Utskriften av
+  kundtexten visade ett fel som ingen svit sett. [KUND], förexisterande, synligt i dag, egen PR direkt efter «Spärren»:
+  modellens text bedömer priser vi inte mätt. «… ligger väl i linje med vad ett företagsbredband på den hastigheten normalt
+  kostar», «en rimlig nivå för en anslutning i den klassen» och «Ert avtal är korrekt prissatt» stod på fakturor där vi
+  saknar jämförelsepris. Kundmeningsfiltret (KM-12) känner andra formuleringar av samma beröm.
+  **Mätt vidare samma dag med märkord och ovanliga tal i varje fält modellen fyller, genom hela handlern. Felet är större än texten:**
+  · *Talen.* `recommend()` börjar med modellens svar, och koden skriver bara över det när den har ett pris. En bredbandsfaktura utan
+    läsbar hastighet fick modellens egen besparing, vårt arvode på den och ordet «verifierat listpris».
+  · *Namnet.* På bredband kom leverantörens namn från modellen och priset från Tele2: «3 828 kr/år hos Bahnhof Företag».
+  · *Utfallet.* Samma faktura (260 kr, 100 Mbit/s) fick poängen 85 eller ingen poäng, beroende på modellens ja eller nej.
+  Lagningen är byggd och ligger som nästa PR: resultatet börjar tomt och bara koden fyller det. Mot main, 564 fakturor: ingen byter
+  väg, och tolv byten försvinner. Alla tolv vilade på modellens eget pris.
+- **Bredbandspriserna, avlästa 23 dec (`probe-bredband-direct`, körning 51333616179), underlag för bredbandssteget:** Max kostar
+  199/239/239 kr med 12 månaders bindning på Götgatan, mot bokens 239/279/319. Hastigheten är 1200/1200, inte 1200/100. Standard
+  kostar 279–543 kr i Sundbyberg och 399–487 kr i Östersund. **Öppet:** priserna kommer ur Tele2:s katalog `REGULAR`, och katalogen
+  `BUSINESS` svarar 400. Om `REGULAR` är privatutbudet jämför vi företag med priser de kanske inte får köpa till. Avgörs i steget.
 - **PR A är mergad:** PR #95, merge-commit bb636c51 (22 dec), efter fem granskningsvarv. Femte blicken loggade tre [VAKT]
   (`ops/GRANSKNING-fortnoxpriser-femte.md`): F5-1 (inget test går från lagrad kreditnota via `watchedCard` till `rumLage`),
   F5-2 (en ny avisering utan årtal blir grön efter årsskiftet) och F5-3 (rubriken i `lugn_omatt` låses bara av sonden).

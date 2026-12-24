@@ -4,7 +4,7 @@
 `tests/ytinventering.mjs` (YI-01..11) hittar själv varje mejlavsändare, varje route och varje endpoint och fäller
 sviten när en yta saknas här.*
 
-**86 ytor** — 19 registret · 9 marknad · 12 mejlyta · 27 ingen_prisdom · 19 intern.
+**85 ytor** — 19 registret · 8 marknad · 12 mejlyta · 27 ingen_prisdom · 19 intern.
 
 | Yta | Kanal | Mottagare | Klass | Vad den påstår i dag (mätt i koden 2026-09-23/24) |
 |---|---|---|---|---|
@@ -30,7 +30,6 @@ sviten när en yta saknas här.*
 | `/` | sida | besökare | **marknad** | marknadssida; bytet «förbereds», aldrig «genomförs» |
 | `/aktivera` | sida | besökare | **marknad** | aktiveringsformulär; talet ur URL:en visas och skickas inte längre |
 | `/bias` | sida | besökare | **marknad** | statisk transparenssida; Nivå 1 säger «Arvo förbereder bytet, ni signerar» — «genomför (BankID)» borta |
-| `/connect` | sida | besökare | **marknad** | Fortnox-anslutning; raderingslöftet och «redan optimerat» borta |
 | `/cookies` | sida | besökare | **marknad** | cookiepolicy |
 | `/integritet` | sida | besökare | **marknad** | integritetspolicy |
 | `/intelligence` | sida | besökare | **marknad** | produktsida; varje pelare lovar en mekanism som finns, citaten märks Exempel |

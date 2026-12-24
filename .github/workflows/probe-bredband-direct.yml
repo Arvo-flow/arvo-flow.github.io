@@ -1,8 +1,11 @@
 name: Probe bredband direct
 
-# Snabb direkt-fetch-sond mot Tele2:s feasibility-API (ingen Playwright/Chromium).
+# Läser Tele2:s bredbandskataloger och operatörernas företagssidor. Inga hemligheter, skriver ingenting.
 on:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   probe:
@@ -14,4 +17,7 @@ jobs:
         with:
           node-version: '20'
       - name: Probe bredband direct
-        run: node scripts/probe-bredband-direct.mjs
+        run: |
+          npm install --no-save --no-package-lock --prefix /tmp/pw playwright-core@1.56.0 >/dev/null 2>&1
+          mkdir -p node_modules && ln -s /tmp/pw/node_modules/playwright-core node_modules/playwright-core
+          node scripts/probe-bredband-direct.mjs

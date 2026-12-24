@@ -324,8 +324,8 @@ describe('FV · fakturakedjan, hela handlern med stubbat nätverk (S1)', () => {
       'rummets planvalsrad': [MOTIVERING.omatt({ planval: true }, 'mobilabonnemang'),
         'Fakturan är mottagen och klassad som mobilabonnemang. Produkterna i kategorin har olika listpris, och vi vet inte vilken produkt ni har, så vi jämför inte priset mot listpriset.'],
       // Ordagrant lås sedan W-1: sabotaget «… och därför säger vi inget om ert pris» i den här meningen fällde 0.
-      'rummets rad med obekräftad nivå': [MOTIVERING.oviss_niva({ perEnhet: 4188, unitLabel: 'per abonnemang/år', golv: 3228 }, 'mobilabonnemang'),
-        'Ni betalar 4 188 kr per abonnemang/år för mobilabonnemang. Det billigaste publicerade priset är 3 228 kr, men produkterna i kategorin har olika listpris, och vi vet inte vilken produkt ni har, så vi jämför inte ert pris mot det.'],
+      'rummets rad med obekräftad nivå': [MOTIVERING.oviss_niva({ perEnhet: 4188, unitLabel: 'per abonnemang/år', golv: 3228, referensProdukt: 'Tele2 Företag mobilabonnemang' }, 'mobilabonnemang'),
+        'Ni betalar 4 188 kr per abonnemang/år för mobilabonnemang. Listpriset för Tele2 Företag mobilabonnemang är 3 228 kr, men produkterna i kategorin har olika listpris, och vi vet inte vilken produkt ni har, så vi jämför inte ert pris mot det.'],
       'fakturavyns mening om primärdelen': [ovriga[0], '` ${getCategoryMeta(result.categorized?.category).label}: ${formatKr(Math.round(result.extracted.primaryComponentMonthly * 12))}/år.`'],
     };
     const normal = (t) => String(t).replace(/\s/g, ' ');
@@ -676,9 +676,10 @@ describe('FV-L · lagrade mobilbyten i ytorna som läser raden (S1)', () => {
       { id: 3, route: 'unsupported', triage_reason: null },
       { id: 4, route: 'auto', triage_reason: 'no_benchmark' },
       { id: 5, route: 'monitoring', triage_reason: null },
+      { id: 6, route: 'monitoring', triage_reason: 'monitoring' },
     ];
     const { triagerade, prissatta } = delaRummet(rader);
     assert.deepEqual(triagerade.map((a) => a.id), [2, 3, 4]);
-    assert.deepEqual(prissatta.map((a) => a.id), [1, 5]);
+    assert.deepEqual(prissatta.map((a) => a.id), [1, 5, 6]);
   });
 });

@@ -30,7 +30,7 @@ import { getVaktHealth } from '../lib/vakt.js';
 import { refineFinding } from '../lib/forensics.js';
 import { byggUppdelning } from '../lib/fakturarader.js';
 import { byggPrisunderlag, scoreUrUnderlag } from '../lib/prisunderlag.js';
-import { lasLicensniva, nivaGolv } from '../lib/licensniva.js';
+import { lasLicensniva, kostnadenBarMer, nivaGolv } from '../lib/licensniva.js';
 import { TEST_EMAIL } from '../lib/test-surface.js';
 import { getPublicListBenchmark, kohortTackning } from '../lib/benchmark.js';
 import { getDb } from '../lib/db.js';
@@ -304,7 +304,7 @@ export default async function handler(req, res) {
 
 // "Bevakat — inte prissatt": gör en triagad rad till ett dossier-kort med källbelagt SKÄL + väg framåt.
 // Disciplinen ÄR premiumsignalen — vi gissar aldrig (Zero Trust), och vakten talar även när den tiger om tal.
-// reasonCode (lagrat) + leverantörsnamn → kundvänlig, ärlig copy. NOLL siffror (sifferrevisorns tystnad orörd).
+// reasonCode (lagrat) + kategori → kundvänlig, ärlig copy. Leverantörsnamnet väljer aldrig kortet (BK-16). NOLL siffror (sifferrevisorns tystnad orörd).
 
 /**
  * Rummets uppdelning: en triagerad rad (en granskningsrutt eller ett triageskäl) blir ett bevakat kort, varje
@@ -314,7 +314,8 @@ export default async function handler(req, res) {
  */
 const TRIAGE_ROUTES = new Set(['unsupported', 'review_queue']);
 export function delaRummet(rader = []) {
-  const triagerad = (a) => TRIAGE_ROUTES.has(a?.route) || a?.triage_reason != null;
+  // Ett bundet avtal är aldrig stoppat. En rad som laddats upp två gånger före 24 dec 2026 bär ändå ett skäl (GK-17, RU-02).
+  const triagerad = (a) => TRIAGE_ROUTES.has(a?.route) || (a?.triage_reason != null && a.route !== 'monitoring');
   return { triagerade: rader.filter(triagerad), prissatta: rader.filter((a) => !triagerad(a)) };
 }
 
@@ -363,6 +364,7 @@ export function berikaRader(analyses = [], branchAnchors = {}) {
     if (typeof rader === 'string') { try { rader = JSON.parse(rader); } catch { rader = null; } }
     const niva = lasLicensniva(rader);
     const golv = niva ? nivaGolv(niva, BRANCHINDEX[a.category]?.licenseTierBenchmarks) : null;
+    a.kostnadenBarMer = golv != null && kostnadenBarMer(rader, niva.nyckel, a.annual_cost, a.billing_period);
     a.prisunderlag = underlagForRad(a, branchAnchors[a.category] ?? null, golv, niva);
     a._rader = undefined;
     // En rad i en planvalskategori (mobil) har ingen dom, och ett lagrat byte på den visas inte (C1-1, D1-1,
@@ -418,6 +420,8 @@ export function underlagForRad(a, ankare, golv, niva) {
   // planvalsmeningen utan tal (S6:s beslut i ops/KORPLAN-VAG1.md, byggregeln: strykning). Fakturavyn
   // visar inget tal per abonnemang på samma faktura. RM-R8, FV-A19.
   if (BRANCHINDEX[a?.category]?.bytesmalMotKategorigolv === true) return null;
+  // En kund med E3 till exakt listpris och Teams Phone fick «20 % över listpris»: tillägget räknades in i licensens pris (GK-21).
+  if (a.kostnadenBarMer) return null;
   return byggPrisunderlag({
     annualCost: a.annual_cost,
     seats:      a.seat_count,
@@ -428,9 +432,14 @@ export function underlagForRad(a, ankare, golv, niva) {
 
 export function watchedCard(a) {
   const reason = String(a.triage_reason ?? a.route ?? '').toLowerCase();
-  const sup = (a.normalized_supplier || a.supplier || '').toLowerCase();
   const supplierName = a.normalized_supplier || a.supplier || 'Okänd leverantör';
   let kind, headline, detail, action;
+
+  // ── SKÄLET VÄLJER KORTET, ALDRIG LEVERANTÖRENS NAMN (BK-16, femte blicken på PR #100, N1) ──────
+  // Tre namnlistor valde kort före skälet. Vattenfalls elhandelsfaktura fick «Elnätet går inte att byta», «Neonskyltar i
+  // Malmö AB» likaså (e.on mitt i ordet), och «Kontorsgiganten.se» kallades webbhotell. Samma form fällde valutakortet
+  // 14 aug. Listorna är strukna: `natavgift` sätts av pipelinen när fakturan är en nätfaktura, och hosting har en egen
+  // kategori med ett eget besked.
 
   // ── ⚖️ DEN REGULATORISKA GRÄNSEN FRÅGAS FÖRST, FÖRE ALLT ANNAT ─────────────────────────────
   // ⚠️ HÄR LÅG FELET, OCH DET VAR STRUKTURELLT. Karantänen satt först INNE i `no_benchmark`-
@@ -448,7 +457,8 @@ export function watchedCard(a) {
   // En regulatorisk gräns kan inte vara ett fall bland andra. Den är den FÖRSTA frågan, och
   // ingenting nedanför får kunna åsidosätta den. (BK-13 mäter hela matrisen, inte ett stickprov.)
   {
-    const karantan = tystnadsbesked(a.category);
+    // Extraktionen stoppar en försäkringsfaktura före kategoriseringen, med skälet `insurance` och utan kategori (N2).
+    const karantan = tystnadsbesked(/insurance|f[öo]rs[äa]kring/.test(reason) ? 'forsakring-foretag' : a.category);
     if (karantan?.skal === SKAL.TILLSTAND_KRAVS) {
       return { supplier: supplierName, invoiceNumber: a.invoice_number ?? null,
         category: a.category ?? null, reasonCode: reason,
@@ -456,43 +466,20 @@ export function watchedCard(a) {
     }
   }
 
-  // Namnlistan används numera ENBART för att välja etikett när skälet redan säger valuta.
-  const INTL_SAAS = /hubspot|slack|zoom|salesforce|\baws\b|amazon web|atlassian|notion|figma|datadog|stripe|dropbox|\bbox\b|monday|asana|miro/;
-
-  // ── SKÄLET STYR, ALDRIG NAMNET (grundarfynd 2026-08-14) ─────────────────────────────────
-  // Grenen fyrade på LEVERANTÖRSNAMNET (Slack, Salesforce matchar INTL_SAAS) och plockade sedan
-  // split(':')[1] ur ett triage_reason som tillhörde ett HELT ANNAT fel — balanskravets
-  // radsummekontroll. Kunden fick läsa: "Leverantörens publika listpris finns bara i radsumma
-  // 3 991 kr ≠ fakturatotal 382 kr (avvikelse 3 609 kr)". Obegripligt, och värre: vi angav FEL
-  // SKÄL för vår tystnad. Ärlig tystnad kräver ett ärligt skäl, annars är disciplinen en pose.
-  // Namnet får numera bara VÄLJA ETIKETT när skälet redan säger valuta; det får aldrig ensamt
-  // avgöra vad vi påstår om fakturan.
-  // Namnet får fånga NÄR INGET SKÄL FINNS — det är en avsiktlig, testlåst regel (watched-ledger):
-  // vi vet att Slack, HubSpot, Zoom och AWS prissätter i USD, och utan konkurrerande skäl är det
-  // en ärlig slutsats. Vad namnet ALDRIG får är att överrida ett skäl som säger något annat.
-  // Ett bart vägnamn ('review_queue'/'unsupported') räknas som INGET skäl — det säger bara att
-  // raden triagerades, inte varför.
-  const valutaSkal = reason.startsWith('foreign_currency');
-  const oklartSkal = !reason || reason === 'review_queue' || reason === 'unsupported';
-  if (valutaSkal || (oklartSkal && INTL_SAAS.test(sup))) {
-    // Valutakoden tas ur skälet ENDAST om den ser ut som en valutakod. En felsträng är inte en
-    // valuta, och hellre ett kort utan kod än ett kort med skräp i.
-    const rå = (a.triage_reason || '').split(':')[1]?.trim() ?? '';
-    const cur = /^[A-Za-z]{3}$/.test(rå) ? rå.toUpperCase() : null;
-    kind = 'Internationell SaaS';
-    headline = 'Prissatt i utländsk valuta — vi gissar aldrig kursen';
-    detail = cur
-      ? `Leverantörens publika listpris finns bara i ${cur}. Att räkna om till en svensk besparing via dagskurs vore en gissning — och vi sätter aldrig en siffra vi inte kan stå för.`
-      : 'Leverantörens publika listpris finns bara i utländsk valuta. Att räkna om till en svensk besparing via dagskurs vore en gissning — och vi sätter aldrig en siffra vi inte kan stå för.';
-    action = 'Koppla avtalet så jämför vi mot ert faktiska pris i kronor.';
-  } else if (reason.includes('lineSum') || reason.includes('radsumma') || reason.includes('≠')) {
-    // Fakturans egna tal går inte ihop — radsumman möter inte totalen. Det är en HELT annan sak
-    // än valuta, och kunden ska få veta vilken. Inga belopp här: siffrorna är interna mätvärden.
-    kind = 'Fakturan går inte ihop';
-    headline = 'Fakturans egna tal stämmer inte — vi prissätter inte på ett osäkert underlag';
-    detail = 'Raderna summerar inte till fakturans totalbelopp. Innan vi vet vilket tal som gäller '
+  if (reason.startsWith('foreign_currency')) {
+    // Ingen valutakod i texten: korten grupperas per slag, och en dansk och en norsk faktura fick «finns bara i DKK» (N5).
+    kind = 'Utländsk valuta';
+    headline = 'Fakturan är i utländsk valuta — vi gissar aldrig kursen';
+    detail = 'Att räkna om beloppet till kronor utan en kurs vi kan stå för vore en gissning, så vi sätter ingen siffra.';
+    action = 'Ingen åtgärd behövs.';
+  } else if (reason.includes('radsumma') || reason.includes('≠')) {
+    // Talen vi LÄSTE går inte ihop. Felet kan lika gärna vara vårt: Slacks och Salesforces fakturor i dollar stoppades
+    // så i augusti och september, och kortet sa att fakturans egna tal inte stämde (BK-18). Inga belopp här.
+    kind = 'Talen går inte ihop';
+    headline = 'Talen vi läste går inte ihop — vi prissätter inte på ett osäkert underlag';
+    detail = 'Raderna vi läste summerar inte till totalbeloppet vi läste. Innan vi vet vilket tal som gäller '
       + 'sätter vi ingen siffra alls — en jämförelse mot fel underlag är värre än ingen jämförelse.';
-    action = 'Vi läser om fakturan manuellt och återkommer.';
+    action = null;
   } else if (reason.includes('fingerprint_mismatch') || reason.includes('categorization_conflict')) {
     // ── VÅR EGEN KONTROLL, INTE KUNDENS FAKTURA (grundargranskning 2026-08-15) ────────────────
     // Fortnox-fakturan bar `fingerprint_mismatch` — vår leverantörskontroll sa emot vår egen
@@ -504,13 +491,12 @@ export function watchedCard(a) {
     // marknadsförklaring som inte stämmer.
     kind = 'Våra kontroller sa emot varandra';
     headline = 'Vi blev inte överens med oss själva om vad fakturan är';
-    detail = 'Vår leverantörskontroll och vår kategorisering gav olika svar om vilken sorts kostnad '
-      + 'det här är. Vi prissätter aldrig när våra egna kontroller är oense — att jämföra mot fel '
-      + 'marknad är värre än att vänta.';
-    // ⚠️ «och vi återkommer» ströks 2026-09-18 (samma dom som Q2). notifyReviewQueue larmar
-    // OSS, aldrig kunden — det finns ingen mekanik som hör av sig. Att en människa läser är
-    // sant; att vi återkommer är ett löfte utan väg.
-    action = 'En människa läser om fakturan.';
+    // Två skäl delar kortet, och leverantörskontrollen har svarat bara i det ena. Texten säger det som gäller båda (BK-18).
+    detail = 'Två av våra kontroller gav olika svar om vilken sorts kostnad det här är. Vi prissätter '
+      + 'aldrig när våra egna kontroller är oense — att jämföra mot fel marknad är värre än att vänta.';
+    // ⚠️ «och vi återkommer» ströks 2026-09-18: notifyReviewQueue larmar OSS, aldrig kunden. «En människa läser om
+    // fakturan» ströks 2026-12-23: larmet går till en adress utan inkorg och studsar (mätt 29 sep). BK-14.
+    action = null;
   } else if (reason.includes('credit_note')) {
     kind = 'Kreditnota';
     headline = 'En kreditfaktura — ingen kostnad att prissätta';
@@ -520,17 +506,12 @@ export function watchedCard(a) {
     kind = 'Beloppskontroll';
     headline = 'Beloppen bär ett troligt format-/valutafel';
     detail = 'Talen ser inte rimliga ut för en svensk SME — vi prissätter aldrig på en faktura vi misstänker är feltolkad.';
-    action = 'Vi granskar fakturan manuellt och återkommer.';
-  } else if (/ellevio|vattenfall|e\.?on|elnät|elnat|nätavgift|natavgift/.test(sup) || reason.includes('elnat')) {
+    action = null;
+  } else if (reason === 'natavgift') {
     kind = 'Reglerad nätkostnad';
-    headline = 'Elnätet går inte att byta — men vi bevakar tariffen';
+    headline = 'Elnätet går inte att byta';
     detail = 'Elnätsavgiften är en reglerad monopolkostnad utan marknad att byta till. Att lova en besparing vore oärligt.';
-    action = 'Vi bevakar er nättariff och larmar vid förändring.';
-  } else if (/binero|loopia|one\.com|gleSYS|glesys|webbhotell|hosting|domän|doman|\.se$/.test(sup)) {
-    kind = 'Fragmenterad marknad';
-    headline = 'Ingen verifierad prisnivå ännu — under bevakning';
-    detail = 'Webbhotell, domän och hosting är en splittrad marknad utan ett verifierat svenskt golv vi kan jämföra mot. Vi flaggar hellre än gissar.';
-    action = 'Ladda upp avtalet/specen så bygger vi en ärlig jämförelse.';
+    action = 'Ingen åtgärd behövs.';
   // ⚠️ `volume_data_required` TILLKOM 2026-09-17 EFTER MÄTNING MOT PRODUKTIONEN. Granskningens F2:
   // grenen läste bara `no_benchmark`, som sätts ENBART inuti `if (!catDef)` i api/test-invoice.mjs
   // — alltså när kategorin SAKNAS i prisboken. Alla deklarerade kategorier FINNS där, så registret
@@ -545,10 +526,8 @@ export function watchedCard(a) {
   // triagen och hamnar i `analyses`, där revisionsgrinden ger dem talfritt offert-läge. Deras
   // besked har alltså fortfarande ingen yta — det är en annan inkoppling och ett eget beslut.
   } else if (reason.includes('no_benchmark') || reason.includes('out_of_scope')
-    || reason.includes('unsupported_category') || reason.includes('volume_data_required')) {
-    // Efter de leverantörsspecifika grenarna: en KÄND leverantör med ett känt skäl (elnätet,
-    // webbhotellen) ska bära sin egen, mer precisa förklaring. Först när namnet inte säger något
-    // är "ingen verifierad marknadsreferens" den mest specifika sanning vi har.
+    || reason.includes('unsupported_category') || reason.includes('volume_data_required') || a.route === 'unsupported') {
+    // En faktura utanför det vi prissätter kan bära modellens egen kod som skäl; vägen säger vad det gäller.
     // ── TYSTNADEN SÄGER NU VARFÖR (grundarbeslut 2026-09-16, ur Fables dom) ──────────────────
     // Här stod ett LÖFTE: «vi prissätter så snart ett verifierat golv finns». För `larm-bevakning`,
     // `forsakring-foretag` och sex till kommer det golvet ALDRIG att finnas — priset sätts i
@@ -571,23 +550,19 @@ export function watchedCard(a) {
       action = besked.atgard;
     } else {
       kind = 'Ej prissatt kategori';
-      headline = 'Mottagen och klassad — men utan verifierat golv att prissätta mot';
-      detail = 'Vi såg fakturan och la den under uppsikt. Vi sätter ingen siffra förrän vi har en verifierad marknadsreferens — aldrig en gissning.';
-      action = 'Under bevakning — vi prissätter så snart ett verifierat golv finns.';
+      headline = 'Mottagen — men utan verifierat golv att prissätta mot';
+      detail = 'Vi har läst fakturan. Vi sätter ingen siffra förrän vi har en verifierad marknadsreferens — aldrig en gissning.';
+      action = 'Ingen åtgärd behövs.';
     }
   } else {
-    // ── RESERVKORTET FÅR INTE PÅSTÅ ETT SKÄL (grundargranskning 2026-08-15) ───────────────────
-    // Här stod tidigare "utan verifierat golv att prissätta mot" — en SUBSTANTIELL förklaring,
-    // utdelad till varje kod ingen tänkt på. För `fingerprint_mismatch` blev det en osanning i
-    // kundyta, och den formen kan uppstå igen med nästa nya kod: reservkortet vet per definition
-    // INTE varför vi stoppade. Det enda ärliga en okänd kod kan bära är att vi stoppade, att
-    // skälet är tekniskt, och att en människa tar vid. En tystnad med rätt motivering är
-    // premium; en tystnad med påhittad motivering är en pose (bevakat-kortets läxa, andra gången).
-    kind = 'Under granskning';
+    // ── RESERVKORTET SÄGER BARA ATT VI INTE ÄR SÄKRA NOG (BK-07) ──────────────────────────────
+    // Hit kommer det vi läst men tvivlar på: låg säkerhet, okänd period, elfakturan utan förbrukning, ett pris eller en
+    // besparing som våra kontroller inte godkänner. Här stod «Skälet är tekniskt, och vi översätter det hellre inte», också
+    // när skälet var känt och inte tekniskt (N2). Meningen är sann varje gång vi stoppat, vilken kod raden än bär.
+    kind = 'Osäkert underlag';
     headline = 'Mottagen — men vi stoppade prissättningen';
-    detail = 'Vi såg fakturan och la den under uppsikt. Skälet är tekniskt, och vi översätter det '
-      + 'hellre inte till ett påstående om ert avtal som vi inte kan stå för.';
-    action = 'En människa läser om fakturan.';
+    detail = 'Vi har läst fakturan men är inte säkra nog på underlaget för att sätta en siffra på den.';
+    action = null;
   }
   // Fakturanumret följer med kortet: vi säger att vi INTE prissatte den här fakturan, och då
   // måste ekonomichefen kunna slå upp exakt rätt papper. Med två Slack-fakturor i pärmen är

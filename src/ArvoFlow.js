@@ -7,7 +7,6 @@ import GlobalStyle from './assets/styles/global';
 import { AuthProvider } from './contexts/AuthContext';
 
 import Landing from './pages/Landing';
-import Connect from './pages/Connect';
 import Bias from './pages/Bias';
 import Villkor from './pages/Villkor';
 import Integritet from './pages/Integritet';
@@ -30,7 +29,6 @@ const ArvoFlow = () => (
         <ScrollToTop />
         <Routes>
           <Route path="/" element={<Landing />} />
-          <Route path="/connect" element={<Connect />} />
           <Route path="/bias" element={<Bias />} />
           <Route path="/villkor" element={<Villkor />} />
           <Route path="/integritet" element={<Integritet />} />

@@ -48,7 +48,7 @@ const UT = join(ROT, 'results/screenshots/mobilscore');
 if (!existsSync(join(BUILD, 'index.html'))) { console.error('✗ build/ saknas — kör `npm run build` först.'); process.exit(1); }
 
 const rad = (id, supplier, category, annualCost, seats, rader = [], byteTill = null) => ({
-  id, supplier, normalized_supplier: supplier, category, route: 'auto', annual_cost: annualCost, seat_count: seats,
+  id, supplier, normalized_supplier: supplier, category, route: 'auto', billing_period: 'monthly', annual_cost: annualCost, seat_count: seats,
   suggested_annual_cost: byteTill, gross_saving: byteTill ? annualCost - byteTill : null,
   net_saving: byteTill ? Math.round((annualCost - byteTill) * 0.8) : null, should_switch: byteTill != null,
   created_at: `2026-11-${String(id).padStart(2, '0')}T08:00:00Z`, _rader: rader,

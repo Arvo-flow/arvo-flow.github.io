@@ -60,6 +60,12 @@ export function AuthProvider({ children }) {
       });
   }, []);
 
+  // Inloggningslänken öppnas i en ny flik. Fakturasidan frågar själv efter inloggningen när ingen är inloggad där. Ingen annan
+  // flik byter identitet av sig själv: rummet visar den som var inloggad när det öppnades (sonden sparren).
+  const hamtaInloggning = useCallback(() => {
+    try { setEmail(localStorage.getItem(STORAGE_KEY) || null); setSessionToken(localStorage.getItem(SESSION_KEY) || null); } catch {}
+  }, []);
+
   const login = useCallback((e, session) => {
     try { localStorage.setItem(STORAGE_KEY, e); } catch {}
     setEmail(e);
@@ -73,7 +79,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ email, sessionToken, login, logout, magicState }}>
+    <AuthContext.Provider value={{ email, sessionToken, login, logout, magicState, hamtaInloggning }}>
       {children}
     </AuthContext.Provider>
   );

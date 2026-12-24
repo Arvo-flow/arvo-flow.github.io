@@ -2,7 +2,7 @@
 //
 // Kärnan: en triagad faktura (utländsk valuta, ej stödd kategori, kreditnota, granskning) ska ALDRIG
 // försvinna tyst (regel 9) — den blir ett kort med källbelagt SKÄL + väg framåt, och NOLL siffror
-// (sifferrevisorns tystnad orörd). watchedCard översätter rutt/skäl + leverantörsnamn → ärlig copy.
+// (sifferrevisorns tystnad orörd). watchedCard översätter rutt, skäl och kategori → ärlig copy.
 // Disciplinen ÄR premiumsignalen: vi gissar aldrig på en kurs eller ett golv vi inte kan verifiera.
 
 import { test, describe } from 'node:test';
@@ -12,31 +12,25 @@ import { watchedCard } from '../api/invoice-history.mjs';
 const row = (o) => ({ normalized_supplier: null, supplier: 'X AB', category: null, route: 'review_queue', triage_reason: null, ...o });
 
 describe('Bevakat — inte prissatt · watchedCard', () => {
-  test('utländsk valuta (skäl-kod) → Internationell SaaS, USD-copy, väg framåt', () => {
+  test('utländsk valuta (skäl-kod) → valutakortet, utan löfte om en jämförelse', () => {
     const c = watchedCard(row({ supplier: 'Acme Inc.', triage_reason: 'foreign_currency:USD' }));
-    assert.equal(c.kind, 'Internationell SaaS');
+    assert.equal(c.kind, 'Utländsk valuta');
     assert.match(c.headline, /utländsk valuta/i);
-    assert.match(c.detail, /USD/);
-    assert.match(c.action, /Koppla avtalet/i);
+    assert.equal(c.action, 'Ingen åtgärd behövs.');   // «Koppla avtalet så jämför vi»: ingen kod jämför ett avtals pris
   });
 
-  test('USD-leverantör fångas på NAMN även när skälet är tomt (HubSpot/Slack/Zoom/AWS)', () => {
-    for (const s of ['HubSpot, Inc.', 'Slack Technologies', 'Zoom Video', 'Amazon Web Services', 'Salesforce.com']) {
-      const c = watchedCard(row({ supplier: s, triage_reason: null }));
-      assert.equal(c.kind, 'Internationell SaaS', `${s} ska bli Internationell SaaS`);
-      assert.match(c.detail, /utländsk valuta|USD/i);
+  test('utan skäl väljer namnet ingenting: HubSpot, Binero och Ellevio får samma kort som en okänd leverantör', () => {
+    const okand = watchedCard(row({}));
+    for (const s of ['HubSpot, Inc.', 'Slack Technologies', 'Binero Group AB', 'GleSYS AB', 'Ellevio AB']) {
+      assert.equal(watchedCard(row({ supplier: s })).kind, okand.kind, s);
     }
   });
 
-  test('elnät (Ellevio) → reglerad nätkostnad, vi bevakar tariffen', () => {
-    const c = watchedCard(row({ supplier: 'Ellevio AB', triage_reason: 'out_of_scope' }));
+  test('nätavgiften → reglerad nätkostnad, och inget löfte om tariffen', () => {
+    const c = watchedCard(row({ supplier: 'Ellevio AB', triage_reason: 'natavgift', route: 'unsupported' }));
     assert.equal(c.kind, 'Reglerad nätkostnad');
-    assert.match(c.action, /bevakar.*tariff/i);
-  });
-
-  test('webbhotell/hosting (Binero/GleSYS) → fragmenterad marknad, under bevakning', () => {
-    assert.equal(watchedCard(row({ supplier: 'Binero Group AB' })).kind, 'Fragmenterad marknad');
-    assert.equal(watchedCard(row({ supplier: 'GleSYS AB' })).kind, 'Fragmenterad marknad');
+    // Ingen kod läser nättariffer, så kortet lovar inte att de bevakas.
+    assert.doesNotMatch(`${c.headline} ${c.action}`, /bevak|larm/i);
   });
 
   test('kreditnota → ingen kostnad att prissätta', () => {

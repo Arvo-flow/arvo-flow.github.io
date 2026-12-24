@@ -1,5 +1,5 @@
-// api/validate-magic.mjs — Validerar magic link-token och returnerar bypass-värde.
-// POST { token } → { ok, bypass } där bypass = ARVO_BYPASS_SECRET
+// api/validate-magic.mjs — loggar in med en länk ur kundens inkorg.
+// POST { token } → { ok, email, session }. Serverns nyckel (ARVO_BYPASS_SECRET) lämnas aldrig ut hit (GK-10).
 import { getDb } from '../lib/db.js';
 import { issueSession } from '../lib/session.js';
 
@@ -42,7 +42,7 @@ export default async function handler(req, res) {
 
   const row = rows[0];
   if (new Date(row.expires_at) < new Date()) {
-    return send(res, 410, { error: 'Länken har gått ut — kontakta oss för en ny.' });
+    return send(res, 410, { error: 'Länken har gått ut. Logga in igen, så mejlar vi en ny.' });
   }
 
   // Markera som använd (men tillåt återanvändning — stämplar bara första gången)

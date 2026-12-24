@@ -71,6 +71,8 @@ export default async function handler(req, res) {
       }),
     });
     const a = await r.json().catch(() => null);
+    // Dagens tak går vidare som det är. Som 502 blev det «försök igen om en stund» i rummet, fast det gäller till i morgon (GK-13).
+    if (r.status === 429) return send(res, 429, { ok: false, error: a?.error ?? 'Taket för i dag är nått. Försök igen i morgon.', code: a?.code ?? null });
     if (!a || !a.route) {
       return send(res, 502, { ok: false, error: a?.error ?? 'Analysen misslyckades — försök igen.' });
     }

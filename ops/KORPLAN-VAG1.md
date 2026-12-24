@@ -14,17 +14,23 @@
 Byggaren skriver om det här blocket vid varje kontrollpunkt (rutinen, avsnitt 5). En session som
 startar om läser blocket först.
 
-- **Underlag för ett kort Fable-pass, formulärens grundform (Fable kunde inte anropas 23 dec, kontots krediter slut;
-  utlösare 4: PR #96 fälld tre varv i rad, `ops/GRANSKNING-utskick-forsta.md`, `-andra.md` och `-tredje.md`):**
-  *Problemet:* åtta formulär har var sin kopia av «skicka, läs svaret, visa beskedet», och båda varven fann fel i den förra
-  lagningen av dem. *Alternativen:* A strykning: fältet låses medan det skickas, feltexten säger bara det vi vet, varje
-  sida läser svaret; B en delad ren funktion som alla åtta använder, prövad med beteende i sviten; C A eller B, och
-  webbläsarsonden (`scripts/screenshot-utskick.mjs`) in i Grinden. *Beslutat under CTO-mandatet:* A i den här PR:en, och
-  sonden in i Grinden som en egen PR direkt efter. B löser inte det som föll: felen satt i vad skärmen visar medan
-  svaret dröjer, och en ren funktion ser inte skärmen. *Mätt:* sonden med dröjande och tappade svar fäller just de fem
-  [KUND]-fynden på den fällda commiten och är grön på lagningen. En dubbel beställning efter ett tappat svar får ske:
-  den ger två larm till oss om samma adress, och ingen siffra eller avgift. *Frågan till Fable:* håller A, eller är åtta kopior i
-  sig skäl nog för B?
+- **Läget 24 dec.** Mergade 23 dec: #96 (utskicken), #97 (ingen koppling lovas, menyn ryms), #98 (Skärmen, Grindens femte
+  kontroll) och #99 (formulären och E2E-larmet). Kön, en PR i taget: Spärren med det tomma rummet (den här, PR #100, inför elfte granskningen; tionde fällde den på att ett tillägg gav en dyr licens bättre poäng, på tillägg för en del av månaden och på en äldre faktura som jämfördes med en nyare),
+  småfelen i rummet (byggs: `vantar-mobil`), berömmet över listpris, bredbandet och modellens tal och text (tillsammans, byggd: `vantar-bredband`), dygnstaket (byggd: `vantar-tak`), fakturans period, Tele2 mobil och bredbandspriserna, löftessaneringen del 2, ekonomisystemens kategori,
+  avtals- och integritetstexten. Sedan CTO-beslutets punkt 2–4. Privatspåret utreds i en egen chatt (`ops/PRIVATSPARET.md`).
+- **Bredbandspriserna i boken är privatpriser (avläst 23 dec, probe-bredband-direct 51381411640).** Tele2:s katalog har två
+  värden, `REGULAR` och `STUDENT`, och privatsidan läser `REGULAR`. Priset är dessutom en kampanj: «249 kr/mån i 12 mån,
+  tidigare pris 449». Telias, Telenors, Tele2:s, Bredband2:s och Bahnhofs företagssidor visar inget fast fiberpris per
+  hastighet; Telia visar «från 745» och «från 1 195». *Beslut:* bredband räknar ingen besparing förrän vi har ett företagspris
+  per hastighet. PR:en tar modellens tal och text i samma steg, annars når modellens egna tal kunden oftare.
+- **Underlag för ett kort Fable-pass, inloggningen och rummet (Fable kunde inte anropas 23 dec, kontots krediter slut;
+  utlösare 4: PR #100 fälld två varv i rad, `ops/GRANSKNING-sparren.md` och `-andra.md`):** *Problemet:* när en kund loggar in
+  efter att ha analyserat utan inloggning ska rummet och öppna flikar säga vems analyser och vilken adress som visas. *Alternativen:*
+  A stryk räkningen och lyssnaren, en fast mening i rummet (omladdningen vid byte ströks efter tredje blicken); B räkna rader utan ägare på servern och
+  erbjud att flytta in dem med ett klick; C stryk allt och logga. *Verkställt enligt byggregeln:* A. *Skälen:* räkningen kan
+  inte veta vems analyserna är på en delad dator, och B är en ny skrivväg som en blockerande granskning inte ska lagas med.
+  C lämnar en kund som loggat in framför ett tomt rum utan förklaring. *Frågan till Fable:* är B värt en egen PR när de första
+  kunderna finns?
 - **Underlag för ett kort Fable-pass, rummets dom över omätta rader (Fable kunde inte anropas 22 dec, kontots krediter
   slut; utlösare 4: PR #95 fälld två varv i rad, `ops/GRANSKNING-fortnoxpriser-andra.md` och `-tredje.md`):**
   *Problemet:* rummet satte en samlad poäng och sa «Allt är under kontroll. Era priser står sig» över de rader det kunnat
@@ -97,9 +103,7 @@ startar om läser blocket först.
   som bär är den oberoende och verifierbara kostnadsvakten, och kanalen som bär är Fortnox-appen och redovisningsbyråer.
 - **Fable:** tre analyser av gränssnittet, frontend och kontoret står i `ops/ANALYS-GRANSSNITT-FABLE.md`, med Opus
   avläsning av fynden. De förs in i stegen efter S1.
-- **Byggare igång:** nej.
-- **Nästa handling:** löftessaneringen (CTO-beslutet ovan, punkt 1). Inventeringen av vilka löftesfynd som står kvar
-  körs först; sedan en PR med egen lins. Därefter punkt 2–4. De mindre [VAKT]-punkterna (V-A, V-B, V-C, J-2, K-3,
+- **Nästa handling:** kön under «Läget 23 dec», sedan CTO-beslutets punkt 2–4. De mindre [VAKT]-punkterna (V-A, V-B, V-C, J-2, K-3,
   live-sonden som blir grön när analysen faller) tas där de rör samma kod.
 
 ## Målet

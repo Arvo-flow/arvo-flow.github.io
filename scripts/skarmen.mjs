@@ -16,7 +16,7 @@ import { join } from 'node:path';
 const ROT = new URL('..', import.meta.url).pathname;
 
 /** Sonderna som körs: de har egna kontroller, ett eget svar från servern och inget anrop mot produktion. */
-export const SONDER = ['utskick', 'loneadmin', 'prisbesked', 'mobilscore', 'rattstorlek', 'hardvara', 'planvalsgrind', 'prisavvikelse',
+export const SONDER = ['utskick', 'sparren', 'loneadmin', 'prisbesked', 'mobilscore', 'rattstorlek', 'hardvara', 'planvalsgrind', 'prisavvikelse',
   'intag', 'registret', 'lagesregister', 'kundmeningar', 'tystnaden', 'rumsnyckel', 'premiumgrind', 'saasfinance-rightsizing'];
 
 /** Sonderna som inte körs här, med skälet. En ny sond som inte står i någon av listorna fäller sviten (SM-01). */

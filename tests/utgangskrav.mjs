@@ -213,7 +213,7 @@ describe('UK · Kvoten tas bara ut för arbete vi faktiskt utför', () => {
 
   test('UK-14 · cachen läses FÖRE kvoten räknas upp', () => {
     const cache = API3.indexOf('const cached = await kv.get(cacheKey);');
-    const kvot  = API3.indexOf('const rlSkal = await checkRateLimit(kv, clientIp);');
+    const kvot  = API3.indexOf('const rlSkal = bevisadEpost ? null : await checkRateLimit(kv, clientIp);');
     assert.ok(cache > 0 && kvot > 0, 'ankarna hittades inte — vakten mäter inte det den påstår');
     assert.ok(cache < kvot,
       'rate-limitern RÄKNAR UPP kvoten; ligger den före cacheläsningen debiteras kunden för '
@@ -223,7 +223,7 @@ describe('UK · Kvoten tas bara ut för arbete vi faktiskt utför', () => {
   });
 
   test('UK-15 · svara() cachar även triagerade svar', () => {
-    assert.match(API3, /kvRef\.set\(cacheKey, _svar, \{ ex: PDF_CACHE_TTL \}\)/,
+    assert.match(API3, /kvRef\.set\(cacheKey, attSpara, \{ ex: PDF_CACHE_TTL \}\)/,
       'utgången är enda stället cachen kan stängas för ALLA grenar samtidigt');
   });
 
@@ -334,8 +334,8 @@ describe('UK · Fables tre plausibla — nu låsta', () => {
     const block = K.slice(i, i + 1400);
     assert.match(block, /storeTriaged\(\{/,
       'cacheträffen returnerar utan att bokföra — nästa kund ser inget beslut i sin liggare');
-    assert.match(block, /cached\.route && cached\.route !== 'auto'/,
-      'bara triage-rutterna bokförs här; auto-vägens analysrad är en egen, äldre lucka');
+    assert.match(block, /cached\.route && !\['auto', 'monitoring'\]\.includes\(cached\.route\)/,
+      'bara stoppade fakturor bokförs här; ett bundet avtal har redan sin rad (GK-17)');
   });
 
   test('UK-20c · cacheKey skrivs på EXAKT ett ställe', () => {

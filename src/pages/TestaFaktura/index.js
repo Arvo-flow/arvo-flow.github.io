@@ -45,6 +45,13 @@ function truncateReasoning(text, maxSentences = 2) {
   return sentences.slice(0, maxSentences).join(' ').trim();
 }
 
+// Webbläsarens egna fel är på engelska («Failed to fetch») och säger inget till kunden.
+const natfel = () => { throw new Error('Vi nådde inte servern. Kontrollera nätet och försök igen.'); };
+// Talet kommer från servern, aldrig härifrån; saknas det nämns inget tal.
+const takBesked = (data) => (data?.takPerDygn
+  ? `Taket på ${data.takPerDygn} analyser per dygn är nått här på sidan. Försök igen i morgon. ${LOFTEN_TEXT.vidarebefordran}`
+  : (data?.error ?? `Taket för i dag är nått här på sidan. Försök igen i morgon. ${LOFTEN_TEXT.vidarebefordran}`));
+
 function useCountUp(target, duration = 1600) {
   const [val, setVal] = React.useState(0);
   React.useEffect(() => {
@@ -354,7 +361,7 @@ function ContractWatchCard({ analysisId, supplier, email: initEmail, onSaved }) 
 const TestaFaktura = () => {
   const fileInputRef = useRef(null);
   const resultRef    = useRef(null);
-  const { sessionToken } = useAuth();
+  const { sessionToken, hamtaInloggning } = useAuth();
   const [file, setFile] = useState(null);
   const [industry, setIndustry] = useState('konsult');
   const [employees, setEmployees] = useState(5);
@@ -374,7 +381,8 @@ const TestaFaktura = () => {
   const [apiToken, setApiToken] = useState(null);
   const [gateOpen, setGateOpen] = useState(false);
   const [tierOptOpen, setTierOptOpen] = useState(false);
-  const [gateReason, setGateReason] = useState('quota'); // 'saving' | 'quota'
+  const [gateReason, setGateReason] = useState('quota'); // 'saving' | 'quota' | 'saving_limit'
+  const [gateLank, setGateLank] = useState(null);        // adressen som inloggningslänken skickades till
   const [gateEmail, setGateEmail] = useState('');
   const [gateSubmitting, setGateSubmitting] = useState(false);
   const [gateFel, setGateFel] = useState(false);
@@ -419,20 +427,8 @@ const TestaFaktura = () => {
       window.history.replaceState({}, '', window.location.pathname);
     }
 
-    const magicParam = params.get('magic');
-    if (magicParam) {
-      window.history.replaceState({}, '', window.location.pathname);
-      fetch('/api/validate-magic', {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ token: magicParam }),
-      })
-        .then((r) => r.json())
-        .then((d) => {
-          if (d.ok && d.bypass) sessionStorage.setItem('arvo_bypass', d.bypass);
-        })
-        .catch(() => {});
-    }
+    // Inloggningslänken läses av AuthContext, som fångar den innan sidan ritas. Här städas den bara ur adressfältet.
+    if (params.get('magic')) window.history.replaceState({}, '', window.location.pathname);
 
     fetch('/api/token', { method: 'POST' })
       .then((r) => r.json())
@@ -533,6 +529,7 @@ const TestaFaktura = () => {
     } catch { /* keep existing */ }
 
     const bypass = sessionStorage.getItem('arvo_bypass') ?? localStorage.getItem('arvo_bypass') ?? undefined;
+    const fingerprint = await getBrowserFingerprint();   // rummets nyckel: utan den lagras analyserna aldrig (GK-09)
 
     let done = 0, failed = 0;
 
@@ -549,10 +546,12 @@ const TestaFaktura = () => {
             industry,
             employees: parseInt(employees, 10) || 5,
             token: freshToken ?? 'dev',
+            fingerprint,
+            session: sessionToken || undefined,
             bypass,
           }),
-        });
-        const data = await res.json();
+        }).catch(natfel);
+        const data = await res.json().catch(() => ({}));   // en felsida är inte JSON
 
         if (data.route) {
           done++;
@@ -564,7 +563,7 @@ const TestaFaktura = () => {
         } else {
           failed++;
           setBatchInvoices((prev) => prev.map((inv, idx) => idx === i ? {
-            ...inv, status: 'failed', error: data.error ?? 'Analys misslyckades',
+            ...inv, status: 'failed', error: res.status === 429 ? takBesked(data) : (data.error ?? 'Analysen misslyckades. Försök igen om en stund.'),
           } : inv));
         }
       } catch (err) {
@@ -585,13 +584,29 @@ const TestaFaktura = () => {
     setBatchLoading(false);
   };
 
-  const runAnalysis = async (overrideEmail = null) => {
+  // Den som loggar in i en annan flik kommer tillbaka till en öppen ruta med fakturan vald. Är någon redan inloggad här byts
+  // ingen identitet.
+  React.useEffect(() => {
+    if (sessionToken) { setGateOpen(false); return undefined; }
+    hamtaInloggning();
+    window.addEventListener('storage', hamtaInloggning);
+    return () => window.removeEventListener('storage', hamtaInloggning);
+  }, [sessionToken, hamtaInloggning]);
+  /** Loggade kunden in i en annan flik medan svaret var på väg finns ingen spärr att visa. Skickades en inloggning med har den
+   *  gått ut, och då gäller spärren. */
+  const oppnaSparren = () => { try { if (!sessionToken && localStorage.getItem('arvo_session')) return; } catch {} setGateOpen(true); };
+
+  const runAnalysis = async () => {
     if (!file) { setError('Välj en PDF-faktura först.'); return; }
+    setGateLank(null);
+    setGateFel(false);
     // grindPausad(): grundarbeslut 2026-09-05, öppet fönster t.o.m. 6 sep 18:00 UTC. Fönstret
     // stänger sig SJÄLVT — se lib/grindpaus.js. Ingen behöver komma ihåg att sätta tillbaka den.
-    const isUnlocked = grindPausad()
+    // En inloggad kund spärras inte (GK-06). Förut öppnade ingenting spärren: adressen sparades bara i webbläsaren, och
+    // kunden skickades till Fortnoxkopplingen, som är pausad.
+    const isUnlocked = grindPausad() || !!sessionToken
       || !!(sessionStorage.getItem('arvo_bypass') ?? localStorage.getItem('arvo_bypass') ?? localStorage.getItem('arvo_gate_passed'));
-    if (!overrideEmail && !isUnlocked) {
+    if (!isUnlocked) {
       // ⚠️ `hadSaving ||` STOD HÄR OCH GJORDE FREE_SUCCESSFUL NÄSTAN DÖD (2026-09-08).
       // `arvo_had_saving` sätts så fort EN analys hittar en besparing (raden längre ned). Villkoret
       // fyrade därför på uppladdning nummer TVÅ för varje besökare som fick en träff — oavsett vad
@@ -606,9 +621,6 @@ const TestaFaktura = () => {
         setGateOpen(true);
         return;
       }
-    }
-    if (overrideEmail) {
-      localStorage.setItem('arvo_gate_passed', '1');
     }
     setError(null);
     setResult(null);
@@ -647,11 +659,10 @@ const TestaFaktura = () => {
           token: freshToken,
           fingerprint,
           bypass: bypass || undefined,
-          email: overrideEmail || undefined,
           // Adressen bevisas av den signerade sessionen — servern tar aldrig en uppgiven adress.
           session: sessionToken || undefined,
         }),
-      });
+      }).catch(natfel);
 
       clearTimeout(t1);
       clearTimeout(t2);
@@ -663,14 +674,7 @@ const TestaFaktura = () => {
         setPhase('done');
         setResult(data);
         setGateReason('saving_limit');
-        setGateOpen(true);
-        return;
-      }
-
-      // E-postgate aktiverad av servern (legacy fingerprint-gate)
-      if (data.gate) {
-        setPhase(null);
-        setGateOpen(true);
+        oppnaSparren();
         return;
       }
 
@@ -687,9 +691,7 @@ const TestaFaktura = () => {
         // Talet kommer från servern, aldrig härifrån: «max 5/dag» stod hårdkodat här medan
         // backend ägde gränsen, så en höjning gjorde ytans besked falskt. Saknas talet nämner
         // vi inget — hellre tyst än en siffra utan täckning (regel 3).
-        setError(data?.takPerDygn
-          ? `Du har analyserat för många fakturor idag (max ${data.takPerDygn}/dag). Kontakta oss på hej@arvoflow.se för att utöka din kvot.`
-          : 'Du har analyserat för många fakturor idag. Kontakta oss på hej@arvoflow.se för att utöka din kvot.');
+        setError(takBesked(data));
         return;
       }
 
@@ -708,10 +710,10 @@ const TestaFaktura = () => {
         localStorage.setItem('arvo_successful_count', String(count));
         if (data.recommendation?.netSaving > 0) {
           localStorage.setItem('arvo_had_saving', '1');
-          const stillUnlocked = !!(sessionStorage.getItem('arvo_bypass') ?? localStorage.getItem('arvo_bypass') ?? localStorage.getItem('arvo_gate_passed'));
+          const stillUnlocked = !!sessionToken || !!(sessionStorage.getItem('arvo_bypass') ?? localStorage.getItem('arvo_bypass') ?? localStorage.getItem('arvo_gate_passed'));
           if (!stillUnlocked) {
             setGateReason('saving');
-            setGateOpen(true);
+            oppnaSparren();
           }
         }
       }
@@ -745,8 +747,20 @@ const TestaFaktura = () => {
       }
       setGateSubmitting(false);
     } else {
+      // Kvoten är slut: vägen vidare är att logga in. Länken går till den här sidan, och där gäller sessionen.
+      try {
+        const r = await fetch('/api/auth/request-magic-link', {
+          method: 'POST',
+          signal: tidsgrans(),
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: addr }),
+        });
+        if (!r.ok) throw new Error('request-magic-link ' + r.status);
+        setGateLank(addr);
+      } catch {
+        setGateFel(true);
+      }
       setGateSubmitting(false);
-      window.location.href = '/connect';
     }
   };
 
@@ -1390,6 +1404,10 @@ const TestaFaktura = () => {
                 );
               })}
             </BatchInvoiceList>
+            {/* Skälet till det som misslyckades, en gång per skäl. Förut stod bara «Misslyckades» på raden. */}
+            {[...new Set(batchInvoices.filter((inv) => inv.status === 'failed').map((inv) => inv.error))].filter(Boolean).map((skal) => (
+              <ErrorBox key={skal}>{skal}</ErrorBox>
+            ))}
 
             {batchJob?.status !== 'done' && batchJob?.status !== 'failed' && (
               <p style={{ fontSize: 12, color: '#888', textAlign: 'center', margin: 0 }}>
@@ -2919,16 +2937,15 @@ const TestaFaktura = () => {
       {gateOpen && (
         <ModalOverlay>
           <ModalCard>
-            {gateReason === 'saving_limit' ? (
-              <>
-                <h3>Ni har hittat er besparing — nu är det dags att <em>realisera</em> den.</h3>
-                <p className="sub">
-                  Arvo har identifierat besparingar i era fakturor. Koppla Fortnox eller Visma
-                  så analyserar vi hela er leverantörsreskontra och sköter varje byte —
-                  från uppsägning till nytt avtal.
-                </p>
-              </>
-            ) : gateReason === 'saving' ? (
+            {gateReason !== 'saving' && <button className="close" onClick={() => setGateOpen(false)} aria-label="Stäng">×</button>}
+            {gateReason !== 'saving' && gateLank ? (
+              <div className="sent-state">
+                <span className="sent-icon"><Icon name="check" size={20} stroke={2.5} /></span>
+                <p className="sent-title">Kolla inkorgen.</p>
+                <p className="sent-sub">Vi har skickat en inloggningslänk till {gateLank}. Öppna länken, så fortsätter ni där.</p>
+              </div>
+            ) : (<>
+            {gateReason === 'saving' ? (
               <>
                 <div className="gate-saving">
                   <span className="gate-saving-label">Möjlig nettobesparing</span>
@@ -2945,11 +2962,8 @@ const TestaFaktura = () => {
               </>
             ) : (
               <>
-                <h3>Redo att <em>gå vidare</em>?</h3>
-                <p className="sub">
-                  Koppla Fortnox / Visma för en komplett analys av hela er leverantörsreskontra
-                  — Arvo förbereder varje byte, och ni signerar själva.
-                </p>
+                <h3>Ni har använt era <em>fria</em> analyser.</h3>
+                <p className="sub">Logga in för att fortsätta. Vi mejlar en länk, och inloggningen kostar ingenting.</p>
               </>
             )}
             <form className="modal-form" onSubmit={submitGate}>
@@ -2973,27 +2987,25 @@ const TestaFaktura = () => {
                   ? <><Spinner /> Skickar…</>
                   : gateReason === 'saving'
                     ? <>Skicka analysen <Icon name="arrow" size={16} /></>
-                    : <>Koppla Fortnox / Visma <Icon name="arrow" size={16} /></>}
+                    : <>Skicka inloggningslänk <Icon name="arrow" size={16} /></>}
               </Button>
               {gateFel && (
                 <p className="fine-print" role="alert" style={{ color: 'red' }}>
-                  Något gick fel. Försök igen, eller{' '}
-                  <button type="button" onClick={() => setGateOpen(false)} style={{ background: 'none', border: 0, padding: 0, font: 'inherit', color: 'inherit', textDecoration: 'underline', cursor: 'pointer' }}>
-                    läs den här
-                  </button>.
+                  {gateReason !== 'saving' ? 'Något gick fel. Försök igen om en stund.' : (<>
+                    Något gick fel. Försök igen, eller{' '}
+                    <button type="button" onClick={() => setGateOpen(false)} style={{ background: 'none', border: 0, padding: 0, font: 'inherit', color: 'inherit', textDecoration: 'underline', cursor: 'pointer' }}>
+                      läs den här
+                    </button>.
+                  </>)}
                 </p>
               )}
               <p className="fine-print">
                 {gateReason === 'saving'
                   ? `Ingen spam. Inga bindningstider. Besparingsarvodet är ${PRISBESKED_TEXT.arvodeKort}.`
-                  : 'Ingen spam. Registreringen kostar ingenting.'}
+                  : 'Ingen spam. Inget lösenord.'}
               </p>
-              {gateReason === 'saving_limit' && (
-                <p className="fine-print" style={{ marginTop: '8px', fontStyle: 'italic' }}>
-                  Ni har provat Arvo. Nu låter vi siffrorna tala.
-                </p>
-              )}
             </form>
+            </>)}
           </ModalCard>
         </ModalOverlay>
       )}

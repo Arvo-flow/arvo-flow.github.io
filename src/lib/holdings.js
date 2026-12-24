@@ -24,6 +24,9 @@
 //
 // Att «Mottagna» visas är dessutom ett produktval, inte bara aritmetik: hur många fakturor vi
 // tagit emot och MEDVETET inte prissatt är precis den disciplin rummet säljer. Vi mörkar inget.
+// Radarns rad och rummets sektion säger samma ord om samma fakturor (RR-12).
+export const STOPPAD_ETIKETT = 'Prissättning stoppad';
+
 export function radarRader(counts) {
   const c = counts ?? {};
   const bevakade = c.bevakade ?? 0;
@@ -36,6 +39,6 @@ export function radarRader(counts) {
   if (delat) rader.push({ nyckel: 'fakturor', etikett: 'Fakturor', varde: c.fakturor ?? 0, total: true });
   rader.push({ nyckel: 'prissatta', etikett: delat ? 'Prissatta' : 'Fakturor', varde: prissatta });
   if (mottagna > 0) rader.push({ nyckel: 'mottagna', etikett: 'Mottagna', varde: mottagna });
-  if (bevakade > 0) rader.push({ nyckel: 'bevakade', etikett: 'Bevakade', varde: bevakade });
+  if (bevakade > 0) rader.push({ nyckel: 'bevakade', etikett: STOPPAD_ETIKETT, varde: bevakade });
   return rader;
 }
