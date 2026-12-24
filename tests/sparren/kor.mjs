@@ -72,4 +72,15 @@ fall.extraktion.service_period_end = new Klocka(Klocka.now() + 120 * 864e5).toIS
 fall.extraktion.uppsagningstid_varde = 1; fall.extraktion.uppsagningstid_enhet = 'manader';
 nytt(0); ut.klockaAnonym = await anrop({}); ut.klockaInloggad = await anrop({ session }); ut.klockaAnonymIgen = await anrop({});
 ut.klockaGrannen = await anrop({ fingerprint: 'b'.repeat(32) });
+// Samma faktura två gånger av samma besökare (GK-17). Den andra svarar ur cachen. Raden är unik per nyckel och fil, som i
+// databasen, så den andra uppladdningens fält läggs över den första. Rummet byggs med produktionens egna funktioner.
+const { delaRummet, watchedCard } = await import(`${ROT}api/invoice-history.mjs`);
+const tvaGanger = async (andra) => { const spara = structuredClone(fall.extraktion); Object.assign(fall.extraktion, andra); nytt(0); let rad = {}; const steg = [];
+  for (let i = 0; i < 2; i++) { const svar = await anrop({}); for (const r of globalThis.__RADER.values()) rad = { ...rad, ...r };
+    const { triagerade, prissatta } = delaRummet([rad]);
+    steg.push({ cachad: svar.cachad, skrev: svar.rader, innehav: prissatta.map((r) => [r.route, r.annual_cost > 0, r.contract_end_date != null]), kort: triagerade.map((r) => [r.triage_reason, watchedCard(r).kind]) }); }
+  fall.extraktion = spara; return steg; };
+const omDagar = (n) => new Klocka(Klocka.now() + n * 864e5).toISOString().slice(0, 10);
+ut.bundet = await tvaGanger({ service_period_end: omDagar(300), uppsagningstid_varde: 3 });
+ut.stoppad = await tvaGanger({ confidenceScore: 0.2 });
 process.stdout.write(`SPARREN:${JSON.stringify(ut)}\n`);

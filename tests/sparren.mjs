@@ -76,6 +76,17 @@ describe('GK · spärren har en väg ut', () => {
     for (const a of [u.klockaAnonym, u.klockaAnonymIgen]) assert.match(a.klocka, /Vi har ingen e-postadress kopplad/);
   });
 
+  test('GK-17 · samma faktura en andra gång ändrar inte vad rummet visar', () => {
+    assert.deepEqual(u.bundet.map((s) => s.cachad), [null, true], 'premissen: den andra svarar ur cachen');
+    assert.equal(u.bundet[1].skrev, 0, 'raden med årskostnad och slutdatum skrivs över');
+    for (const s of u.bundet) {
+      assert.deepEqual([s.innehav, s.kort], [[['monitoring', true, true]], []], 'avtalet lämnar innehavet och får ett stoppat kort');
+    }
+    assert.deepEqual(u.stoppad.map((s) => s.cachad), [null, true]);
+    assert.equal(u.stoppad[0].kort.length, 1, 'premissen: fakturan stoppas');
+    assert.deepEqual([u.stoppad[1].kort, u.stoppad[1].skrev], [u.stoppad[0].kort, 1], 'en stoppad faktura bokförs igen, med samma skäl');
+  });
+
   test('GK-13 · taket för alla räknar svenska dygn, och rummet får samma besked som fakturasidan', () => {
     assert.deepEqual(u.rummetFore, { status: 200, ok: true, fel: null, kod: null }, 'premissen: rummets uppladdning går under taket');
     assert.deepEqual([u.rummetVidTaket.status, u.rummetVidTaket.kod], [429, 'globaltak'], 'taket blev ett serverfel, och rummet säger «försök igen om en stund»');

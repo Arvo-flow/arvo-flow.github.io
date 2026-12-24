@@ -597,7 +597,9 @@ export default async function handler(req, res) {
           // cacha dem fick nästa kund svaret men INGEN rad i sin liggare — bokföringsplikten
           // (14 aug) bruten av min egen cachefix. Ett obokfört beslut är för kunden omöjligt att
           // skilja från ett tapp.
-          if (cached.route && cached.route !== 'auto') {
+          // Bara stoppade fakturor skrivs igen. Ett bundet avtal (`monitoring`) har redan sin rad med årskostnad och
+          // slutdatum, och `storeTriaged` gjorde om den till en stoppad faktura vid andra uppladdningen (GK-17).
+          if (cached.route && !['auto', 'monitoring'].includes(cached.route)) {
             storeTriaged({
               fingerprint, pdfHash,
               invoiceNumber: cached.extracted?.invoiceNumber ?? null,

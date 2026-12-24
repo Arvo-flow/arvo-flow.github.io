@@ -676,9 +676,10 @@ describe('FV-L · lagrade mobilbyten i ytorna som läser raden (S1)', () => {
       { id: 3, route: 'unsupported', triage_reason: null },
       { id: 4, route: 'auto', triage_reason: 'no_benchmark' },
       { id: 5, route: 'monitoring', triage_reason: null },
+      { id: 6, route: 'monitoring', triage_reason: 'monitoring' },
     ];
     const { triagerade, prissatta } = delaRummet(rader);
     assert.deepEqual(triagerade.map((a) => a.id), [2, 3, 4]);
-    assert.deepEqual(prissatta.map((a) => a.id), [1, 5]);
+    assert.deepEqual(prissatta.map((a) => a.id), [1, 5, 6]);
   });
 });

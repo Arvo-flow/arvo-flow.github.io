@@ -852,6 +852,17 @@ Var och en byggs i en egen PR, med egen granskning.
   · N5: valutakortet nämner ingen valuta och ingen prislista, så en dansk och en norsk faktura kan stå i samma grupp.
   · *Nytt, loggat, förexisterande [KUND], egen PR:* på mobil klipps radens årskostnad i innehavet när besparingen är lång
     («184 680 kr/å» bredvid «+25 662 kr första året», 390 px). Sett i sondens bild 24 dec.
+  *Sjätte blicken blockerade på ett bundet avtal som laddas upp två gånger (`ops/GRANSKNING-sparren-sjatte.md`, 85ce2a97):*
+  · P1: den andra uppladdningen svarar ur cachen, och cacheträffen skrev om avtalets rad till en stoppad faktura. Kunden förlorade
+    «Avtalsbevakad» och årskostnaden och fick «Osäkert underlag». Cacheträffen skriver nu bara stoppade fakturor, och en rad som
+    redan skrivits om läses rätt (GK-17 laddar upp två gånger genom handlern, RU-02).
+  · P4: korttexterna är låsta ordagrant (BK-18). Vid låsningen rättades ett kort: «Fakturans egna tal stämmer inte» stod också när
+    felet var vårt, som på Slacks och Salesforces dollarfakturor. Nu gäller det talen vi läste.
+  · *Loggat, förexisterande [KUND], nästa PR (bara `src/`):* P2, intagets lista säger «Granskas» om stoppade fakturor, «Prissatt» om
+    mottagna och «Utanför vårt område» om en kreditnota. P3, rummet utan pris lovar jämförelse mot listpris för telefoni.
+  · *Loggat, förexisterande [KUND], egen PR före bredbandet, mätt 24 dec med rummets egna funktioner:* en Microsoft-rad 20 % över
+    listpris ger poäng 69, och 67 räknas som «Bättre än listpris». Rummet säger då «Allt är under kontroll. Era priser står sig mot
+    verifierat listpris» medan raden säger «Ni betalar 20 % mer» (`marknadslage` i `lib/lagesregister.js`).
   *Kvar:* V3 (formen «koppla Fortnox» stryker sanna meningar ur modellens text; den vägen stängs av nästa PR) och V4
   (`api/fortnox/callback.mjs` skickar fel till `/connect`; ingen sida länkar dit).
 

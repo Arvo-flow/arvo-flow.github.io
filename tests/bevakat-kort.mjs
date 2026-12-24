@@ -350,6 +350,33 @@ describe('BEVAKAT-KORT · rätt skäl, noll siffror', () => {
     assert.equal(kind({ supplier: 'Advokatbyrån AB', route: 'unsupported', triage_reason: 'legal_services' }), 'Ej prissatt kategori');
   });
 
+  test('BK-18 · varje korts text är låst ordagrant', () => {
+    // Sjätte blicken på PR #100 (P4) skrev sju falska meningar i korten, och 0 av 2799 tester föll. En mening kan vara falsk på
+    // fler sätt än ett mönster känner, så texten jämförs hel. Den som ändrar ett kort ändrar det här också, med avsikt.
+    const KORTEN = [
+      ['foreign_currency_eur', 'Utländsk valuta', 'Fakturan är i utländsk valuta — vi gissar aldrig kursen',
+        'Att räkna om beloppet till kronor utan en kurs vi kan stå för vore en gissning, så vi sätter ingen siffra.', 'Ingen åtgärd behövs.'],
+      ['Ring1: radsumma 3 991 kr ≠ fakturatotal 382 kr', 'Talen går inte ihop', 'Talen vi läste går inte ihop — vi prissätter inte på ett osäkert underlag',
+        'Raderna vi läste summerar inte till totalbeloppet vi läste. Innan vi vet vilket tal som gäller sätter vi ingen siffra alls — en jämförelse mot fel underlag är värre än ingen jämförelse.', null],
+      ...['fingerprint_mismatch', 'categorization_conflict'].map((r) => [r, 'Våra kontroller sa emot varandra', 'Vi blev inte överens med oss själva om vad fakturan är',
+        'Vår leverantörskontroll och vår kategorisering gav olika svar om vilken sorts kostnad det här är. Vi prissätter aldrig när våra egna kontroller är oense — att jämföra mot fel marknad är värre än att vänta.', null]),
+      ['credit_note', 'Kreditnota', 'En kreditfaktura — ingen kostnad att prissätta',
+        'Posten är en kreditering, inte en löpande utgift. Vi räknar den aldrig som en kostnad.', 'Ingen åtgärd — vi noterade den och går vidare.'],
+      ['implausible_amounts', 'Beloppskontroll', 'Beloppen bär ett troligt format-/valutafel',
+        'Talen ser inte rimliga ut för en svensk SME — vi prissätter aldrig på en faktura vi misstänker är feltolkad.', null],
+      ['natavgift', 'Reglerad nätkostnad', 'Elnätet går inte att byta',
+        'Elnätsavgiften är en reglerad monopolkostnad utan marknad att byta till. Att lova en besparing vore oärligt.', 'Ingen åtgärd behövs.'],
+      ['no_benchmark', 'Ej prissatt kategori', 'Mottagen — men utan verifierat golv att prissätta mot',
+        'Vi har läst fakturan. Vi sätter ingen siffra förrän vi har en verifierad marknadsreferens — aldrig en gissning.', 'Ingen åtgärd behövs.'],
+      ...['sanity_check_failed', 'price_anomaly', 'el_data_missing', 'Confidence 0.20 under tröskel 0.7'].map((r) => [r, 'Osäkert underlag', 'Mottagen — men vi stoppade prissättningen',
+        'Vi har läst fakturan men är inte säkra nog på underlaget för att sätta en siffra på den.', null]),
+    ];
+    for (const [triage_reason, ...vantat] of KORTEN) {
+      const k = watchedCard({ supplier: 'Exempel AB', category: 'mobil', route: 'review_queue', triage_reason });
+      assert.deepEqual([k.kind, k.headline, k.detail, k.action], vantat, triage_reason);
+    }
+  });
+
   test('BK-15 · Q4: en TYST kategori får aldrig ett prisunderlag — pillret kan inte säga «Rätt prissatt»', async () => {
     // ⚠️ MÄTT: `saas-crm` är tyst MEN har ett branschankare, alltså kunde den få ett
     // prisunderlag. Pillerkedjan väljer underlaget FÖRE tystnaden, så pillret hade sagt «Rätt

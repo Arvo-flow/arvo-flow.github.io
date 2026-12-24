@@ -334,8 +334,8 @@ describe('UK · Fables tre plausibla — nu låsta', () => {
     const block = K.slice(i, i + 1400);
     assert.match(block, /storeTriaged\(\{/,
       'cacheträffen returnerar utan att bokföra — nästa kund ser inget beslut i sin liggare');
-    assert.match(block, /cached\.route && cached\.route !== 'auto'/,
-      'bara triage-rutterna bokförs här; auto-vägens analysrad är en egen, äldre lucka');
+    assert.match(block, /cached\.route && !\['auto', 'monitoring'\]\.includes\(cached\.route\)/,
+      'bara stoppade fakturor bokförs här; ett bundet avtal har redan sin rad (GK-17)');
   });
 
   test('UK-20c · cacheKey skrivs på EXAKT ett ställe', () => {

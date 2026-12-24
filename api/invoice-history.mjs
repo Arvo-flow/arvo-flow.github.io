@@ -314,7 +314,8 @@ export default async function handler(req, res) {
  */
 const TRIAGE_ROUTES = new Set(['unsupported', 'review_queue']);
 export function delaRummet(rader = []) {
-  const triagerad = (a) => TRIAGE_ROUTES.has(a?.route) || a?.triage_reason != null;
+  // Ett bundet avtal är aldrig stoppat. En rad som laddats upp två gånger före 24 dec 2026 bär ändå ett skäl (GK-17, RU-02).
+  const triagerad = (a) => TRIAGE_ROUTES.has(a?.route) || (a?.triage_reason != null && a.route !== 'monitoring');
   return { triagerade: rader.filter(triagerad), prissatta: rader.filter((a) => !triagerad(a)) };
 }
 
@@ -469,11 +470,11 @@ export function watchedCard(a) {
     detail = 'Att räkna om beloppet till kronor utan en kurs vi kan stå för vore en gissning, så vi sätter ingen siffra.';
     action = 'Ingen åtgärd behövs.';
   } else if (reason.includes('radsumma') || reason.includes('≠')) {
-    // Fakturans egna tal går inte ihop — radsumman möter inte totalen. Det är en HELT annan sak
-    // än valuta, och kunden ska få veta vilken. Inga belopp här: siffrorna är interna mätvärden.
-    kind = 'Fakturan går inte ihop';
-    headline = 'Fakturans egna tal stämmer inte — vi prissätter inte på ett osäkert underlag';
-    detail = 'Raderna summerar inte till fakturans totalbelopp. Innan vi vet vilket tal som gäller '
+    // Talen vi LÄSTE går inte ihop. Felet kan lika gärna vara vårt: Slacks och Salesforces fakturor i dollar stoppades
+    // så i augusti och september, och kortet sa att fakturans egna tal inte stämde (BK-18). Inga belopp här.
+    kind = 'Talen går inte ihop';
+    headline = 'Talen vi läste går inte ihop — vi prissätter inte på ett osäkert underlag';
+    detail = 'Raderna vi läste summerar inte till totalbeloppet vi läste. Innan vi vet vilket tal som gäller '
       + 'sätter vi ingen siffra alls — en jämförelse mot fel underlag är värre än ingen jämförelse.';
     action = null;
   } else if (reason.includes('fingerprint_mismatch') || reason.includes('categorization_conflict')) {
