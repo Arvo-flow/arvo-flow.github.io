@@ -872,6 +872,15 @@ Var och en byggs i en egen PR, med egen granskning.
   · Q6: korten per kategori är låsta ordagrant (BK-18), och elens fasta avtal laddas upp två gånger i GK-17.
   · *Loggat, förexisterande [KUND], egen PR:* Q3, svaret sparas i cachen också när lagringen föll, så fakturan når inte rummet på
     sex timmar. Q5, samma fil med ett annat antal anställda och tillbaka: svaret och rummet säger olika saker.
+  *Åttonde blicken blockerade på två saker (`ops/GRANSKNING-sparren-attonde.md`, 13f79a23):*
+  · Å-1: samma faktura fick ett pris utloggad och «Våra kontroller sa emot varandra» efter inloggningen. Kategorin läses andra gången
+    ur det frysta beslutet, och där räknades en närstående kategori som en konflikt. Nu ställer båda vägarna frågan till samma
+    funktion (`kategorikonflikt`, GK-19 laddar upp samma fil utloggad och inloggad).
+  · Å-2: «mer än det billigaste publicerade priset» om kundens egen licensnivå. Texten säger nu «listpriset för er nivå» (LR-08).
+  · Å-3 och Å-4: en prissatt rad med klocka och villkoret för rutan «Bindningstiden är okänd» har fått test (LR-08, GK-18).
+  · *Loggat, förexisterande [KUND], egen PR:* bytestexten säger «det billigaste verifierade alternativet» också när målet är listpriset
+    för kundens egen nivå. Avfall kallas offertprissatt fast kommunernas taxor är publika. Ett elavtal med fast pris «kan inte sägas
+    upp i förtid» i fakturavyn, medan rummets klocka säger att uppsägningstiden avgör.
   *Kvar:* V3 (formen «koppla Fortnox» stryker sanna meningar ur modellens text; den vägen stängs av nästa PR) och V4
   (`api/fortnox/callback.mjs` skickar fel till `/connect`; ingen sida länkar dit).
 

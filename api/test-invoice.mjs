@@ -43,7 +43,7 @@ import { ARVO_FEE_RATE, feeOf, netOf } from '../lib/fee.js';
 import { computeHardwareAdjustment } from '../lib/hardware-installments.js';
 import { saveIntegrityOverrides, flagNewSupplier } from '../lib/labeled-corrections.js';
 import { upsertSupplier, recordSupplierPrice, recordContractTimeline } from '../lib/invoice-graph.js';
-import { validateCategory } from '../lib/category-validator.js';
+import { validateCategory, kategorikonflikt } from '../lib/category-validator.js';
 import { validateSeatPrice, prisprovningensIndata } from '../lib/supplier-price-intel.js';
 import { detectPriceAlert, getMarketIntelligence } from '../lib/price-alert.js';
 import { verifySession } from '../lib/session.js';
@@ -1184,7 +1184,7 @@ export default async function handler(req, res) {
         // mellan körningar trots att kategorin låg still — samma kort, olika rutt, igen.
         const _validation = _fryst
           ? { validatorCategory: _fryst.validatorKategori,
-              conflict: _fryst.validatorKategori != null && _fryst.validatorKategori !== categorized.category }
+              conflict: kategorikonflikt(categorized.category, _fryst.validatorKategori) }
           : await validateCategory({
             supplier:         extracted.supplier,
             amount:           extracted.amount,

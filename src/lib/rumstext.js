@@ -16,6 +16,9 @@ import { PRISBESKED_TEXT } from './loften.js';
 const kr = (n) => Math.round(Number(n)).toLocaleString('sv-SE');
 const ref = (p) => (p?.referensProdukt ? ` (${p.referensProdukt})` : '');
 
+// Vad raden jämförs med. Med en bekräftad licensnivå är talet nivåns eget listpris: E3 kostar tre gånger mer än kategorins billigaste.
+const mot = (p, label) => (p.nivaBekraftad ? `listpriset för er nivå${ref(p)}` : `det billigaste publicerade priset för ${label}${ref(p)}`);
+
 /** Radens «Arvo bedömer», per kod. HTML (b-taggar) — renderas som förut. */
 export const MOTIVERING = {
   granskning: () => 'Kategorin kräver manuell granskning — Arvo inhämtar offert för exakt prisjämförelse. Ni kontaktas när det är klart.',
@@ -34,13 +37,13 @@ export const MOTIVERING = {
     + `för ${label}. Det billigaste publicerade priset är ${Number(p.golv).toLocaleString('sv-SE')} kr${ref(p)}, men `
     + 'produkterna i kategorin har olika listpris, och vi vet inte vilken produkt ni har, så vi jämför inte '
     + 'ert pris mot det.',
-  over_golvet: (p, label) => `Ni betalar <b>${p.avstandPct}% mer</b> än det billigaste publicerade priset för ${label}${ref(p)}. `
+  over_golvet: (p, label) => `Ni betalar <b>${p.avstandPct}% mer</b> än ${mot(p, label)}. `
     + 'Arvo har inget verifierat bytesmål att lägga fram för just den här raden i dag — men priset är inte '
     + 'konkurrenskraftigt, och underlaget nedan visar exakt vad jämförelsen bygger på.',
   // NY 2026-09-23: 1–15 % över golvet stod förut som «på eller under det billigaste» — falskt i orden.
-  nara_golvet: (p, label) => `Ni betalar <b>${p.avstandPct}% mer</b> än det billigaste publicerade priset för ${label}${ref(p)} `
+  nara_golvet: (p, label) => `Ni betalar <b>${p.avstandPct}% mer</b> än ${mot(p, label)} `
     + '— ett litet avstånd, och inget verifierat bytesmål vi kan lägga fram för raden i dag. Underlaget nedan visar jämförelsen.',
-  pa_eller_under_golvet: (p, label) => `Priset ligger på eller under det billigaste publicerade priset för ${label}${ref(p)}. `
+  pa_eller_under_golvet: (p, label) => `Priset ligger på eller under ${mot(p, label)}. `
     + 'Inget byte rekommenderas i dag — dela en ny faktura vid nästa avtalsperiod så kontrollerar Arvo igen.',
   // En rad i en planvalskategori (mobil) har verifierade listpriser; det som saknas är vilken produkt kunden
   // har. «Inget verifierat publikt pris» hade varit falskt där (RM-R6).
@@ -57,8 +60,8 @@ export const MARKE = {
   byte: (p) => ({ text: `+${kr(p.netSaving)} kr ${PRISBESKED_TEXT.nettoPeriod}`, ton: 'save' }),
   bevakat_avtal: () => ({ text: 'Avtalsbevakad', ton: 'watch' }),
   oviss_niva: () => ({ text: 'Nivå ej bekräftad', ton: 'watch' }),
-  over_golvet: (p) => ({ text: `${p.avstandPct} % över lägsta pris`, ton: 'over' }),
-  nara_golvet: (p) => ({ text: `${p.avstandPct} % över lägsta pris`, ton: 'watch' }),
+  over_golvet: (p) => ({ text: `${p.avstandPct} % över ${p.nivaBekraftad ? 'listpris' : 'lägsta pris'}`, ton: 'over' }),
+  nara_golvet: (p) => ({ text: `${p.avstandPct} % över ${p.nivaBekraftad ? 'listpris' : 'lägsta pris'}`, ton: 'watch' }),
   pa_eller_under_golvet: () => ({ text: 'Rätt prissatt', ton: 'watch' }),
   // ⚖️ Tystnadens skäl, om kategorin har ett (t.ex. försäkring: «Kräver särskilt tillstånd»).
   omatt: (p, a) => ({ text: a?.tystnad?.rubrik ?? 'Mottagen', ton: 'watch' }),

@@ -88,6 +88,12 @@ describe('GK · spärren har en väg ut', () => {
     assert.deepEqual([u.stoppad[1].kort, u.stoppad[1].skrev], [u.stoppad[0].kort, 1], 'en stoppad faktura bokförs igen, med samma skäl');
   });
 
+  test('GK-19 · samma faktura får samma besked utloggad och inloggad, också när kategorin läses ur det frysta beslutet', () => {
+    for (const namn of ['narstaende', 'okategoriserad', 'ense']) assert.deepEqual(u[namn], [['auto', null, true], ['auto', null, true]], namn);
+    // Motprovet: två kontroller som verkligen är oense stoppar fakturan båda gångerna.
+    assert.deepEqual(u.oense, [['review_queue', 'categorization_conflict', false], ['review_queue', 'categorization_conflict', false]]);
+  });
+
   test('GK-18 · «Avtalsbevakad» och hänvisningen till avtalsklockan finns bara på en rad som visar en klocka', () => {
     const { framat, utan, passerat } = u.bevakade;
     for (const r of [framat, utan, passerat]) assert.deepEqual([r.antal, r.kort], [1, 0], 'raden ska stå i innehavet');
@@ -101,10 +107,10 @@ describe('GK · spärren har en väg ut', () => {
     const { licens } = u.bevakade;
     assert.deepEqual([licens.klocka, licens.lage], [false, 'over_golvet']);
     assert.ok(licens.poang < 80, `poäng ${licens.poang}`);
-    assert.match(licens.text, /20% mer/);
+    assert.match(licens.text, /20% mer<\/b> än listpriset för er nivå \(Microsoft 365 Business Standard\)/);
     // Rutan under raden visas när slutdatumet saknas, och säger inte att fakturan saknade det: vi kan ha tappat det.
     const sida = readFileSync(join(ROT, 'src/pages/Portfolio/index.js'), 'utf8');
-    assert.match(sida, /Vi har inget slutdatum för ert avtal\. Ladda upp avtalet/);
+    assert.match(sida, /\{!saving && !a\.contract_end_date && \(\s*<AvtalUpload>\s*<div className="au-eyebrow">Bindningstiden är okänd<\/div>\s*<p className="au-txt">\s*Vi har inget slutdatum för ert avtal\. Ladda upp avtalet/);
     assert.doesNotMatch(sida, /Fakturan visar inte när ert avtal löper ut/);
   });
 

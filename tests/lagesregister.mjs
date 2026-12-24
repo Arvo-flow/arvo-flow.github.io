@@ -186,6 +186,15 @@ describe('LR · lägesregistret äger läget, ytan äger orden', () => {
     assert.doesNotMatch(radMotivering(nara), /på eller under/);
     assert.doesNotMatch(radMarke(nara).text, /Rätt prissatt/);
     assert.match(radMotivering(nara), /12% mer/);
+    // Åttonde blicken på PR #100 (Å-2): «det billigaste publicerade priset … (Microsoft 365 E3)» när Business Standard kostar en tredjedel.
+    for (const pct of [-5, 8, 20]) {
+      const rader = [true, false].map((nivaBekraftad) => { const a = rad({ prisunderlag: { ...u(pct), nivaBekraftad, referensProdukt: 'Microsoft 365 E3' } }); a.lage = radLage(a); return a; });
+      const [niva, golv] = rader.map((a) => `${radMotivering(a)} · ${radMarke(a).text}`);
+      assert.match(niva, /listpriset för er nivå \(Microsoft 365 E3\)/); assert.doesNotMatch(niva, /billigaste|lägsta/);
+      assert.match(golv, /det billigaste publicerade priset för/); assert.doesNotMatch(golv, /er nivå|över listpris/);
+    }
+    // En vanlig prissatt rad med en klocka är inte ett bevakat avtal: priset är jämfört (Å-3).
+    assert.equal(radLage(rad({ prisunderlag: u(20), contractClock: {} })).kod, 'over_golvet');
     const bev = rad({ route: 'monitoring', contractClock: {} }); bev.lage = radLage(bev);
     assert.equal(bev.lage.kod, 'bevakat_avtal');
     assert.equal(bev.lage.score, null);

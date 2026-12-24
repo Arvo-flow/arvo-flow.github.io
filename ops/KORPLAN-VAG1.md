@@ -15,7 +15,7 @@ Byggaren skriver om det här blocket vid varje kontrollpunkt (rutinen, avsnitt 5
 startar om läser blocket först.
 
 - **Läget 24 dec.** Mergade 23 dec: #96 (utskicken), #97 (ingen koppling lovas, menyn ryms), #98 (Skärmen, Grindens femte
-  kontroll) och #99 (formulären och E2E-larmet). Kön, en PR i taget: Spärren med det tomma rummet (den här, PR #100, inför åttonde granskningen; sjunde fällde den på två texter i rummet),
+  kontroll) och #99 (formulären och E2E-larmet). Kön, en PR i taget: Spärren med det tomma rummet (den här, PR #100, inför nionde granskningen; åttonde fällde den på ett besked som ändrades vid inloggningen och en text om licensnivån),
   småfelen i rummet (byggs: `vantar-mobil`), berömmet över listpris, bredbandet och modellens tal och text (tillsammans, byggd: `vantar-bredband`), dygnstaket (byggd: `vantar-tak`), fakturans period, Tele2 mobil och bredbandspriserna, löftessaneringen del 2, ekonomisystemens kategori,
   avtals- och integritetstexten. Sedan CTO-beslutets punkt 2–4. Privatspåret utreds i en egen chatt (`ops/PRIVATSPARET.md`).
 - **Bredbandspriserna i boken är privatpriser (avläst 23 dec, probe-bredband-direct 51381411640).** Tele2:s katalog har två

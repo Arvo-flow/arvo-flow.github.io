@@ -30,7 +30,7 @@ const anrop = async (extra) => {
   await analysera({ method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': '203.0.113.7' }, socket: {},
     body: { pdfBase64: pdf, industry: 'konsult', employees: 10, fingerprint: 'a'.repeat(32), ...extra } }, res);
   for (let i = 0; i < 8; i++) await new Promise((r) => setTimeout(r, 25));
-  return { status: res.statusCode, klocka: kropp.contractClock?.text ?? kropp.recommendation?.contractClock?.text ?? null, rader: globalThis.__RADER.size, gate: kropp.gate ?? null, sparar: (kropp.recommendation?.netSaving ?? 0) > 0, cachad: kropp.cached ?? null,
+  return { status: res.statusCode, route: kropp.route ?? null, skal: kropp.reason ?? null, klocka: kropp.contractClock?.text ?? kropp.recommendation?.contractClock?.text ?? null, rader: globalThis.__RADER.size, gate: kropp.gate ?? null, sparar: (kropp.recommendation?.netSaving ?? 0) > 0, cachad: kropp.cached ?? null,
     fel: kropp.error ?? null, epost: [...globalThis.__RADER.values()].at(-1)?.user_email ?? null };
 };
 const nytt = (count) => { globalThis.__FALL = fall; globalThis.__KV = new Map([[kvot, { count, total: 99000 }]]); globalThis.__SQL = []; globalThis.__MEJL = []; };
@@ -89,6 +89,13 @@ ut.bundetEl = await tvaGanger({ supplier: 'Vattenfall Försäljning AB', descrip
   lineItems: [{ description: 'Elhandel fast pris 3 400 kWh', amount: 3808, type: 'recurring_subscription', quantity: null, unitPrice: null, is_addon: false, is_prorata: false }], invoiceTotal: 3808, projectedRecurringAmount: 3808 });
 fall.kategorisering = klassning;
 ut.stoppad = await tvaGanger({ confidenceScore: 0.2 });
+// Samma fil utloggad och sedan inloggad, från en leverantör vi inte känner och med en osäker kategori (GK-19). Kategorin läses andra gången ur
+// det frysta beslutet, och cachen är besökarens egen, så varje inloggning når den vägen.
+const sakert = fall.kategorisering; const { supplier: leverantor, description: beskrivning } = fall.extraktion;
+fall.kategorisering = { ...sakert, normalizedSupplier: 'Norrvik Partner', confidence: 0.7 }; Object.assign(fall.extraktion, { supplier: 'Norrvik Partner AB', description: 'Tjänster oktober 2026' });
+const utOchIn = async (validatorn) => { nytt(0); fall.validatorn = validatorn; const svar = []; for (const extra of [{}, { session }]) { const s = await anrop(extra); svar.push([s.route, s.skal, s.sparar]); } delete fall.validatorn; return svar; };
+ut.narstaende = await utOchIn('mobil'); ut.okategoriserad = await utOchIn('uncategorized'); ut.oense = await utOchIn('el'); ut.ense = await utOchIn('bredband');
+fall.kategorisering = sakert; Object.assign(fall.extraktion, { supplier: leverantor, description: beskrivning });
 // Rummets egen handler läser en bevakad rad med olika slutdatum (GK-18), och kundens text byggs ur svaret.
 const { radMotivering, radMarke } = await import(`${ROT}src/lib/rumstext.js`);
 const rumsrad = async (contract_end_date, extra = {}) => {
