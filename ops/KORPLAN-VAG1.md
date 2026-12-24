@@ -14,11 +14,11 @@
 Byggaren skriver om det här blocket vid varje kontrollpunkt (rutinen, avsnitt 5). En session som
 startar om läser blocket först.
 
-- **Underlag till Fable, avgjort av byggaren 24 dec (Fable: 429, inga krediter).** *Problemet:* varje regel som skiljer licensrader från annat med
-  ord eller à-pris fälldes av nästa granskning (PR #101, två varv; det tredje fällde fördelningen av lika belopp, lagat 24 dec). *Frågorna:* håller «en tryckt rad hör till en radpost, störst belopp
-  först» (`paraRader`, `lib/fakturakolumner.js`), ska tjänsterna strykas ur PR:en, och hur räknas en rabattrad in i licenspriset? *Beslutet:* regeln
-  håller i mätningen, eftersom den bara lämnar mains val när raden bevisligen är en annan posts. Tjänsterna är strukna och får en egen PR. Rabatten får en
-  egen PR direkt efter #101. Kan Fable anropas igen är frågan om rabatten den som är värd ett pass.
+- **Underlag till Fable, avgjort av byggaren 24 dec (Fable: 429, inga krediter).** *Problemet:* PR #101 fälldes av fyra granskningar. Varje gång hade
+  byggaren en regel som bestämde vems en tryckt fakturarad är (à-pris, ordlista, tryckt ordning, redan tagen rad), och varje gång fanns en riktig faktura
+  där den hade fel. *Beslutet:* regeln bestämmer inte det längre. Antalet är mains, eller modellens när main gett två poster samma rad och modellens antal
+  står på en rad som går ihop till beloppet (`paraRader`, `lib/fakturakolumner.js`). Tjänsterna är strukna och får en egen PR. Rabatten får en egen PR
+  direkt efter #101. Kan Fable anropas igen är frågan om rabatten den som är värd ett pass.
 - **Läget 24 dec.** Mergade 23–24 dec: #96 (utskicken), #97 (ingen koppling lovas, menyn ryms), #98 (Skärmen, Grindens femte
   kontroll), #99 (formulären och E2E-larmet) och #100 (spärren, 24 dec). Kön, en PR i taget: antalet licenser läses från rätt rad (den här, #101), rabattraden räknas in i licenspriset (nästa),
   småfelen i rummet (byggd: `vantar-mobil`), berömmet över listpris (byggd: `vantar-berom`), bredbandet och modellens tal och text (tillsammans, byggd: `vantar-bredband`), dygnstaket (byggd: `vantar-tak`), fakturans period, Tele2 mobil och bredbandspriserna, löftessaneringen del 2, ekonomisystemens kategori,

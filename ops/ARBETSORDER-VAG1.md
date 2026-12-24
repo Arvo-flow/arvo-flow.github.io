@@ -934,36 +934,30 @@ Var och en byggs i en egen PR, med egen granskning.
   · Till listpris: «229,22 kr för era 20 E3-licenser». Nu 11 à 416,77 kr.
   · Två rader med samma belopp men olika antal: en påhittad besparing på 10 222 kr. Nu ingen.
   Korpusens 64 lästa fakturor bär inget sådant fall (0 av 173 rader fel, före och efter), så ingen tidigare mätning kunde visa det.
-  *Blind:* en rad som bara går att skilja på sin beskrivning. Då avgör modellens antal, och är det fel eller går den rätta radens
-  antal inte att läsa gäller första raden, som förut.
-  *Två fällda varv på PR #101 (`ops/GRANSKNING-licensrader.md`, `-andra.md`), sex [KUND] som PR:en själv infört.* Tre kom ur en regel om
-  à-priset, som valde Summa-raden så snart licensraden också bar ett årsbelopp eller ett avtalsvärde (L-1, V-1). Två kom ur en ordlista över
-  tjänster, som strök riktiga licensrader («Helpdesk – Microsoft 365 E3», «Avd. Support»). Den sista tystade en ren licensrad (L-3, V-3).
-  *Avgjort 24 dec, efter två fällda varv.* Fable svarade 429 (inga krediter), så byggaren avgjorde enligt eskaleringsregeln; underlaget står i
-  `ops/KORPLAN-VAG1.md`. Båda reglerna är strukna. I stället: **en tryckt rad hör till en radpost, störst belopp först** (FK-15). Raden
-  under «10 × 500 = 5 000» är redan tagen av sin egen post när beloppet 500 söks. Läsaren lämnar mains val bara när den raden bevisligen
-  är en annan posts, så en ensam licensrad läses exakt som på main (FK-16).
-  *Tredje blicken blockerade på en sak (`ops/GRANSKNING-licensrader-tredje.md`), också den införd av PR:en.* T-1: två poster med samma
-  belopp delades ut i tryckt ordning, så en rad som bara råkade bära talet i en annan kolumn fick licensernas plats. 10, 8 och 10
-  licenser med priser inklusive moms gav 8 006 kr i påhittad besparing, fast modellen läst rätt.
-  *Regeln efter lagningen, i två meningar.* Mains rad gäller, utom när den bevisligen är en annan posts. Har flera poster samma belopp
-  gäller modellens antal, om det står på en rad vars enda uträkning (antal × à-pris) ger just det beloppet.
-  *Mätt mot main, hela fakturor genom läsaren, 24 dec.* Åtta kolumnuppsättningar, 1–8 rader, 1–15 licenser per rad (nio och tio ingår),
-  och modellen läser rätt, ett för mycket, inget alls, grannradens antal, i annan ordning eller hoppar över en rad:
-  · Läser modellen alla antal rätt, eller alla fel, förstörs 0 fakturor i tio lägen om 20 000. Mellan 527 och 7 168 rättas per läge.
-  · Är vart tredje antal fel förstörs 1 av 5 600 i tre av åtta lägen. Då delar tre eller fler rader samma tal i olika kolumner.
-  · En ensam radpost: 0 av 60 000 skiljer sig från main.
-  · Korpusen: 173 rader i 64 fakturor, 0 skiljer.
-  *Sabotage:* 21 av 21 fäller, på hela sviten. Sju fällde först noll. Ett svep visade att sex av de detaljerna räddar fakturor. Den sjunde
-  syntes inte i svepet och bärs av ett konstruerat fall. Alla sju har nu ett test (FK-16). Hela kedjan prövas i FV-M1: tio licenser och en tillagd blir 11 à 500 kr
-  och 8 789 kr netto.
+  **Regeln.** Första raden som bär beloppet gäller, som på main. Har två poster fått samma rad gäller modellens antal, om det står på en rad som
+  går ihop till beloppet (antal × à-pris). Har flera poster samma belopp ska varje antal ha sin egen rad (`paraRader`, FK-15 till FK-17).
+  Antalet blir alltså alltid mains eller modellens, och läste båda rätt kan det inte bli fel.
+  *Så kom den till: fyra fällda varv på PR #101* (`ops/GRANSKNING-licensrader.md`, `-andra.md`, `-tredje.md`, `-fjarde.md`). Varje varv fällde en
+  regel som bestämde *vems* en rad är: ur à-priset (L-1, V-1), ur en ordlista över tjänster (L-3, V-3), ur tryckt ordning (T-1) och ur att en
+  annan post redan tagit raden (Q-1, 20 006 kr i påhittad besparing på en faktura med rabatt- och bruttokolumn). Den femte regeln frågar inte det. Den
+  frågar bara om main gett två poster samma rad, och väljer sedan mellan två antal som redan finns. Fable svarade 429 efter andra varvet, så
+  byggaren har avgjort båda gångerna; underlaget står i `ops/KORPLAN-VAG1.md`.
+  *Mätt mot main, hela fakturor genom läsaren, 24 dec* (byggarens och fjärde granskarens rutnät, 23 kolumnuppsättningar, 1–8 rader):
+  · Modellen läser rätt, även i annan ordning eller när den hoppar över en rad: 0 av 340 000 fakturor blir fel, 55 310 rättas helt.
+  · Modellen läser inga antal: 0 av 85 000 skiljer sig från main.
+  · Modellen läser fel, vart tredje antal eller alla: 44 av 295 000 blir fel som var rätt, 46 025 rättas. Då är modellens fel antal tryckt på en annan
+    rad som råkar gå ihop till samma belopp.
+  · En ensam radpost: 0 av 60 000 skiljer. Korpusen: 0 av 173 rader i 64 fakturor.
+  · Alla fall ur de fyra granskningarna genom hela handlern: samma svar som på main, eller det rätta.
+  *Sabotage:* 14 av 14 fäller på hela sviten. FK-17 kör 6 000 fakturor i sex kolumnuppsättningar, och den förra regeln faller på den.
+  *Blind, som på main:* läser modellen fel när main också gör det står felet kvar. En avgift utan tryckt antal, lika stor som licensens à-pris, får
+  licensens antal.
   *Loggat, förexisterande [KUND], egna PR:er:*
   · En tjänst som namnger nivån räknas som en licens: «Supportavtal Microsoft 365 E3 1 × 833» bredvid 10 E3 till listpris ger 11 licenser
     och 3 998 kr i påhittad besparing. En ordlista håller inte. Nästa försök kräver tre samtidiga tecken: raden börjar med ett tjänsteord,
     en annan rad bär samma nivå utan tjänsteord, och styckpriset ligger långt från den radens.
   · **En rabattrad räknas inte in i licenspriset:** 10 E3 à 500 kr och «Rabatt −832» är exakt listpris, men svaret blir «+7 990 kr första
     året». Går före kön.
-  · «10 × 450 (rabatterat från 500)» följt av «1 × 500»: raden är inte bevisat en annan posts, så antalet blir 10, som på main.
   · **Periodregeln vilar på antalet (tredje blickens T-2).** Säger modellen «kvartal» om en månadsfaktura utan datum rättar `extract.js` det
     bara när minst två rader bär fem enheter eller fler. Med det felaktiga antalet 10 på båda raderna slog regeln till av misstag. Med det
     rätta antalet, 10 och 1, gör den inte det, och årskostnaden blir 15 356 kr i stället för 46 068. Åt andra hållet blir en verklig
