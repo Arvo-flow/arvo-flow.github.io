@@ -211,7 +211,7 @@ pass.push(...[390, 1600].map(async (b) => { let uppladdad = false; const ctx = `
   await p.route('**/api/kontor-ingest', (r) => { uppladdad = true; return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); });
   await p.setInputFiles('input[type="file"]', join(HAR, 'test-pdfs/telia.pdf'));
   await p.getByText('Leverantör 1').first().waitFor({ timeout: 8000 }).catch(() => fel(`${ctx}: fakturan syns aldrig i rummet`));
-  await granska(p, ctx, ['Leverantör 1', 'INTE PRISSATT · 1 FAKTURA', 'En faktura utan prisjämförelse.'], ['INNAN FÖRSTA FAKTURAN']); await stang(); }));
+  await granska(p, ctx, ['Leverantör 1', 'PRISSÄTTNING STOPPAD · 1 FAKTURA', 'En faktura utan prisjämförelse.'], ['INNAN FÖRSTA FAKTURAN']); await stang(); }));
 // Rummet kan svara med en adress utan att någon är inloggad. Då ställs ingen fråga om inloggningen (V1).
 pass.push((async () => { const { p, stang } = await sida(390, { vag: '/portfolio', rum: (f) => ({ ...TOMT(f), email: 'kund@example.se' }) });
   await granska(p, 'rummet med adress utan inloggning', [], [RADET]); await stang(); })());

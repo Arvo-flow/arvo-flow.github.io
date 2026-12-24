@@ -13,7 +13,7 @@ import { getCategoryMeta } from '../../lib/categoryMeta';
 // LÄGESREGISTRET (2026-09-23): rummets och radernas LÄGE kommer färdigt från API:t (`data.rum`,
 // `a.lage`, räknade i lib/lagesregister.js). Sidan väljer aldrig läge ur rådata — den slår upp
 // ordalydelsen per kod (src/lib/rumstext.js för raderna, DOMTEXT nedan för domen). LR-01..08.
-import { radarRader } from '../../lib/holdings';
+import { radarRader, STOPPAD_ETIKETT } from '../../lib/holdings';
 import { radMotivering, radMarke } from '../../lib/rumstext';
 import { valjAnkare } from '../../lib/ankarval';
 import FindingCard from '../../components/FindingCard';
@@ -588,7 +588,7 @@ export default function Portfolio() {
       {/* Talet räknade fakturor medan blocken nedan är SKÄL — fyra fakturor i tre block
           ser ut som ett räknefel. Båda enheterna sägs ut, precis som i radarn. */}
       <div className="w-eyebrow">
-        Inte {watched.length === 1 ? 'prissatt · 1 faktura' : `prissatta · ${watched.length} fakturor`}
+        {STOPPAD_ETIKETT} · {watched.length === 1 ? '1 faktura' : `${watched.length} fakturor`}
         {watchedGroups.length !== watched.length && <> · {watchedGroups.length} skäl</>}
       </div>
       {/* ── TVÅ MENINGAR SOM MÅSTE BORT (grundargranskning 2026-08-15) ────────────────
@@ -999,10 +999,10 @@ export default function Portfolio() {
                   <div className="radar-title"><strong>Vakten</strong>bevakar era avtal</div>
                 </div>
                 {/* Variant C — grupp 1: ERA AVTAL (intaget). Aldrig blandat med marknaden. */}
-                {/* EN enhet (fakturor) och en summa kunden kan göra i huvudet: prissatta +
-                    inte prissatta = fakturor. «Inte prissatta» heter samma sak som sektionen längre ned
-                    (den hette «Bevakat — inte prissatt»). Raden hette «Bevakade», men ingen kod bevakar en faktura vi
-                    inte prissatt. */}
+                {/* EN enhet (fakturor) och en summa kunden kan göra i huvudet: prissatta + mottagna +
+                    stoppade = fakturor. «Prissättning stoppad» heter samma sak som sektionen längre ned. Raden hette
+                    «Bevakade», men ingen kod bevakar en faktura vi inte prissatt. Sedan hette den «Inte prissatta», men
+                    de mottagna är inte heller prissatta, så talet sa emot innehavet i samma vy (N3, femte blicken). */}
                 <div className="radar-stats">
                   <div className="rgroup-label">Ert underlag</div>
                   {/* ⚠️ RADERNA KOMMER UR radarRader() I src/lib/holdings.js — samma funktion

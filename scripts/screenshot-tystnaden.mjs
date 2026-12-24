@@ -34,7 +34,15 @@ const TRIAGE = [
   { id: 103, supplier: 'Nordic IT Support AB',   category: 'it-support',        triage_reason: 'no_benchmark',         route: 'unsupported',  invoice_number: 'NIT-5512' },
   // ⚖️ JURIDISK KARANTÄN — ska få ett HELT annat besked, utan bevakningslöfte.
   { id: 104, supplier: 'Länsförsäkringar AB',    category: 'forsakring-foretag', triage_reason: 'no_benchmark',        route: 'unsupported',  invoice_number: 'LF-88201' },
+  // Femte blicken på PR #100: namn som förr valde fel kort, och två valutor i samma grupp.
+  { id: 105, supplier: 'Vattenfall Försäljning AB', category: 'el', triage_reason: 'el_data_missing', route: 'review_queue', invoice_number: 'VF-3301' },
+  { id: 106, supplier: 'If Skadeförsäkring AB',  category: null, triage_reason: 'insurance', route: 'unsupported', invoice_number: 'IF-7711' },
+  { id: 107, supplier: 'Dansk Revision ApS',     category: null, triage_reason: 'foreign_currency:DKK', route: 'review_queue', invoice_number: 'DR-19' },
+  { id: 108, supplier: 'Norsk Regnskap AS',      category: null, triage_reason: 'foreign_currency:NOK', route: 'review_queue', invoice_number: 'NR-20' },
 ];
+// Skrivna för hand, inte hämtade ur koden: annars godkänner sonden vad koden än skriver.
+const SKA_STA = ['Prissättning stoppad · 8 fakturor', 'Prissättning stoppad 8', 'Vi har läst fakturan men är inte säkra nog på underlaget', '2 fakturor', 'Dansk Revision ApS (faktura DR-19) · Norsk Regnskap AS (faktura NR-20)'];
+const FAR_INTE_STA = ['Elnätet går inte att byta', 'Skälet är tekniskt', 'översätter det hellre inte', 'finns bara i DKK', 'Internationell SaaS', 'Inte prissatta'];
 
 const A = (id, supplier, category, annual, suggested, net, seats, created) => ({
   id, supplier, normalized_supplier: supplier.toLowerCase(), category,
@@ -177,6 +185,8 @@ for (const [name, viewport] of [['desktop', { width: 1600, height: 1000 }], ['mo
     if (!sidan.includes(ord(w[falt]))) { console.error(`✗ ${name}: ${w.supplier}s kort saknar «${w[falt]}»`); process.exitCode = 1; }
   }
   for (const r of rader) if (!new RegExp(`(?:${ord(r.etikett)} ${r.varde}|${r.varde} ${ord(r.etikett)})(?!\\d)`).test(sidan)) { console.error(`✗ ${name}: radarn saknar «${r.etikett} ${r.varde}»`); process.exitCode = 1; }
+  for (const x of SKA_STA) if (!sidan.includes(ord(x))) { console.error(`✗ ${name}: «${x}» saknas`); process.exitCode = 1; }
+  for (const x of FAR_INTE_STA) if (sidan.includes(ord(x))) { console.error(`✗ ${name}: «${x}» står i rummet`); process.exitCode = 1; }
   await page.screenshot({ path: `/tmp/tystnaden-${name}.png`, fullPage: true });
   await page.close();
   // Rummet där ingen faktura fått ett pris. Mejlet säger «skälet står i ert rum», så varje kort ska stå där, och «Innan första

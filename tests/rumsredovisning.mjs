@@ -30,7 +30,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { radarRader } from '../src/lib/holdings.js';
+import { radarRader, STOPPAD_ETIKETT } from '../src/lib/holdings.js';
 import { roomCounts } from '../lib/lagesregister.js';
 import { refineFinding, detectForensicFindings } from '../lib/forensics.js';
 
@@ -429,6 +429,18 @@ describe('FORENSIKEN · det retroaktiva kravet och citatet', () => {
     //     får raden med `prissatta` inte längre heta «Fakturor».
     const delat = radarRader(roomCounts({ autoAnalyses: [{ prisunderlag: {} }, { prisunderlag: null }], watched: [] }));
     assert.equal(delat.find((r) => r.nyckel === 'prissatta').etikett, 'Prissatta');
+  });
+
+  test('RR-12 · radarns rad om stoppade fakturor säger inte att bara de saknar pris', () => {
+    // Femte blicken på PR #100 (N3): «Fakturor 4 · Prissatta 0 · Mottagna 3 · Inte prissatta 1» stod i samma vy som
+    // innehavets «0 prissatta · 3 mottagna, inte prissatta». De mottagna har inte heller fått ett pris.
+    const rader = radarRader(roomCounts({ autoAnalyses: Array(3).fill({ prisunderlag: null }), watched: [1] }));
+    assert.deepEqual(rader.map((r) => `${r.etikett} ${r.varde}`), ['Fakturor 4', 'Prissatta 0', 'Mottagna 3', 'Prissättning stoppad 1']);
+    assert.ok(!rader.some((r) => /inte prissatt/i.test(r.etikett)), 'två rader saknar pris, så ingen av dem får heta det ensam');
+    // Sektionen längre ned räknar samma fakturor och ska heta samma sak.
+    const portfolio = readFileSync(new URL('../src/pages/Portfolio/index.js', import.meta.url), 'utf8');
+    assert.match(portfolio, /\{STOPPAD_ETIKETT\} · \{watched\.length/);
+    assert.equal(STOPPAD_ETIKETT, 'Prissättning stoppad');
   });
 
 });

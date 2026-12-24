@@ -14,9 +14,9 @@
 Byggaren skriver om det här blocket vid varje kontrollpunkt (rutinen, avsnitt 5). En session som
 startar om läser blocket först.
 
-- **Läget 23 dec.** Mergade i dag: #96 (utskicken), #97 (ingen koppling lovas, menyn ryms), #98 (Skärmen, Grindens femte
-  kontroll) och #99 (formulären och E2E-larmet). Kön, en PR i taget: Spärren med det tomma rummet (den här, inför femte granskningen),
-  dygnstaket (byggd), bredbandet och modellens tal och text (tillsammans, se nedan), fakturans period, Tele2 mobil och bredbandspriserna, löftessaneringen del 2, ekonomisystemens kategori,
+- **Läget 24 dec.** Mergade 23 dec: #96 (utskicken), #97 (ingen koppling lovas, menyn ryms), #98 (Skärmen, Grindens femte
+  kontroll) och #99 (formulären och E2E-larmet). Kön, en PR i taget: Spärren med det tomma rummet (den här, PR #100, inför sjätte granskningen; femte fällde den på kort som valdes på leverantörens namn, och de listorna är strukna),
+  bredbandet och modellens tal och text (tillsammans, byggd: `vantar-bredband`), dygnstaket (byggd: `vantar-tak`), klippt belopp i innehavet på mobil, fakturans period, Tele2 mobil och bredbandspriserna, löftessaneringen del 2, ekonomisystemens kategori,
   avtals- och integritetstexten. Sedan CTO-beslutets punkt 2–4. Privatspåret utreds i en egen chatt (`ops/PRIVATSPARET.md`).
 - **Bredbandspriserna i boken är privatpriser (avläst 23 dec, probe-bredband-direct 51381411640).** Tele2:s katalog har två
   värden, `REGULAR` och `STUDENT`, och privatsidan läser `REGULAR`. Priset är dessutom en kampanj: «249 kr/mån i 12 mån,

@@ -27,6 +27,7 @@ import assert from 'node:assert/strict';
 import { watchedCard, delaRummet, BRANCH_ANCHOR_UNIT, underlagForRad } from '../api/invoice-history.mjs';
 import { tystnadsbesked, TYSTNADSSKAL, SKAL } from '../lib/tystnadsskal.js';
 import { isAudited } from '../lib/revision-gate.js';
+import { granskaLagradText } from '../lib/kundmeningar.js';
 
 // Alla textfält ett kort kan visa för kunden.
 const text = (k) => [k.kind, k.headline, k.detail, k.action].filter(Boolean).join(' | ');
@@ -70,13 +71,15 @@ describe('BEVAKAT-KORT · rätt skäl, noll siffror', () => {
       `Bevakat-kort bär siffror — ytan lovar noll tal och sifferrevisorn granskar inte den här vägen:\n  ${brott.join('\n  ')}`);
   });
 
-  test('BK-03 · valutakoden måste SE UT som en valutakod, annars utelämnas den', () => {
-    const bra = watchedCard({ normalized_supplier: 'Zoom', route: 'review_queue', triage_reason: 'foreign_currency:usd' });
-    assert.match(text(bra), /\bUSD\b/, 'en giltig kod ska visas, versaliserad');
-
-    const skrap = watchedCard({ normalized_supplier: 'Zoom', route: 'review_queue', triage_reason: 'foreign_currency:radsumma 3 991 kr' });
-    assert.doesNotMatch(text(skrap), /radsumma/, 'en felsträng är inte en valuta och får inte klistras in');
-    assert.match(text(skrap), /utländsk valuta/, 'kortet står kvar, men utan påhittad kod');
+  test('BK-03 · valutakortet skriver ingen valutakod och ingen felsträng', () => {
+    // Korten grupperas per slag, så en kod ur den första raden hade stått även för de andra (N5, femte blicken på PR #100).
+    const kort = ['foreign_currency:usd', 'foreign_currency:DKK', 'foreign_currency:radsumma 3 991 kr']
+      .map((triage_reason) => watchedCard({ normalized_supplier: 'Zoom', route: 'review_queue', triage_reason }));
+    for (const k of kort) {
+      assert.match(text(k), /utländsk valuta/);
+      assert.doesNotMatch(text(k), /\bUSD\b|\bDKK\b|radsumma|SaaS|listpris/i);
+      assert.equal(text(k), text(kort[0]), 'samma slag ska ha samma text, vilken valuta fakturan än är i');
+    }
   });
 
   test('BK-04 · namnet ensamt räcker inte för att påstå valutaproblem', () => {
@@ -100,14 +103,17 @@ describe('BEVAKAT-KORT · rätt skäl, noll siffror', () => {
       'kunden ska få veta det sanna skälet — att vi stoppade när vi inte var överens med oss själva');
   });
 
-  test('BK-07 · reservkortet påstår INGET skäl alls (blindfläcken, stängd)', () => {
-    // Vaktens deklarerade blindfläck blev verklig: en kod ingen tänkt på fick fallback-kortets
-    // substantiella förklaring och den var fel. Nu får reservkortet bara säga att vi stoppade.
-    for (const kod of ['nagot_helt_nytt', 'schema_drift_v9', 'okand_kod_2027']) {
+  test('BK-07 · reservkortet säger att vi inte är säkra nog, och aldrig att skälet är hemligt', () => {
+    // Vaktens deklarerade blindfläck blev verklig: en kod ingen tänkt på fick fallback-kortets substantiella förklaring och
+    // den var fel. Sedan stod «Skälet är tekniskt, och vi översätter det hellre inte», också när skälet var känt (N2).
+    // Kvittot och sektionen lovar att skälet står här, så kortet måste bära ett.
+    for (const kod of ['nagot_helt_nytt', 'schema_drift_v9', 'okand_kod_2027', 'el_data_missing', 'price_anomaly', 'sanity_check_failed',
+      'Leverantörsnamn saknas', 'Konfidenspoäng saknas i extraktionen — kontrollen kunde inte utföras', null]) {
       const t = text(watchedCard({ normalized_supplier: 'Okänt AB', route: 'review_queue', triage_reason: kod }));
       assert.doesNotMatch(t, /verifierat golv|marknadsreferens|utländsk valuta|reglerad|splittrad marknad|kreditering/i,
         `reservkortet gissar ett skäl för '${kod}' — det är exakt formen som gav en osanning i kundyta`);
-      assert.match(t, /tekniskt/i, 'det ärliga svaret för en okänd kod är att skälet är tekniskt');
+      assert.doesNotMatch(t, /tekniskt|översätter|hellre inte/i, `${kod}: rummet lovar att skälet står här`);
+      assert.match(t, /inte säkra nog på underlaget/, `${kod}`);
     }
   });
 
@@ -175,7 +181,6 @@ describe('BEVAKAT-KORT · rätt skäl, noll siffror', () => {
       const k = watchedCard({ supplier: 'Leverantör AB', category: kategori,
         triage_reason: 'volume_data_required', route: 'review_queue' });
       assert.equal(k.kind, 'Volymstyrt pris', `${kategori} ska nå registret`);
-      assert.ok(!/Skälet är tekniskt/.test(k.detail), `${kategori} fick reservkortet`);
     }
     // Motprov: en kategori UTAN deklaration får fortfarande det försiktiga kortet — grenen får
     // inte svälja allt bara för att den vidgades.
@@ -265,17 +270,12 @@ describe('BEVAKAT-KORT · rätt skäl, noll siffror', () => {
       triage_reason: 'no_benchmark', route: 'unsupported' });
     assert.equal(laglig.kind, tystnadsbesked('it-support').rubrik);
     const elnat = watchedCard({ supplier: 'Ellevio AB', category: 'el', triage_reason: 'natavgift', route: 'unsupported' });
-    assert.equal(elnat.kind, 'Reglerad nätkostnad', 'de leverantörsspecifika grenarna ska leva kvar');
-    // ⚠️ DET BÄRANDE MOTPROVET, och mitt första saknade det: förkontrollen får ENBART gälla den
-    // juridiska klassen. Vidgas den till «alla med ett besked» (`if (karantan)`) tar den över
-    // även där en LEVERANTÖRSGREN är mer precis — GleSYS på serverhosting ska ge «Fragmenterad
-    // marknad», inte kategorins generella «Volymstyrt pris». Utan den här raden fällde
-    // sabotaget noll, eftersom både den strikta och den vidgade grenen ger samma svar för
-    // it-support och el.
-    const hosting = watchedCard({ supplier: 'GleSYS AB', normalized_supplier: 'glesys ab',
-      category: 'serverhosting', triage_reason: 'volume_data_required', route: 'review_queue' });
-    assert.equal(hosting.kind, 'Fragmenterad marknad',
-      'förkontrollen får inte åsidosätta en mer precis leverantörsgren för icke-juridiska klasser');
+    assert.equal(elnat.kind, 'Reglerad nätkostnad', 'nätavgiften har ett eget skäl och ett eget kort');
+    // ⚠️ DET BÄRANDE MOTPROVET, och mitt första saknade det: förkontrollen får ENBART gälla den juridiska klassen.
+    // Vidgas den till «alla med ett besked» (`if (karantan)`) tar den över också där SKÄLET är mer precist: en kreditnota
+    // från en it-leverantör är en kreditnota, inte «Offertprissatt».
+    const kredit = watchedCard({ supplier: 'Nordic IT Support AB', category: 'it-support', triage_reason: 'credit_note', route: 'unsupported' });
+    assert.equal(kredit.kind, 'Kreditnota', 'förkontrollen får inte åsidosätta ett mer precist skäl för icke-juridiska klasser');
   });
 
   test('BK-14 · inget kort lovar en återkomst, en läsning, en bevakning eller ett larm som ingen kod gör', async () => {
@@ -288,15 +288,20 @@ describe('BEVAKAT-KORT · rätt skäl, noll siffror', () => {
     const SKAL_I_PROD = [...new Set([...kalla.matchAll(/reason: '([a-z_]+)'/g)].map((m) => m[1]))];
     assert.ok(SKAL_I_PROD.length >= 8, 'härledningen mäter tomhet');
 
+    const LOFTE = /återkommer|människa|uppsikt|under bevakning|vi bevakar|larmar|så (bygger|jämför) vi/i;
     const brott = [];
     for (const reason of [...SKAL_I_PROD, null]) {
       for (const category of [...Object.keys(TYSTNADSSKAL), 'mobil', 'el', null]) {
         const k = watchedCard({ supplier: 'Leverantör AB', category, triage_reason: reason, route: 'review_queue' });
         const hela = `${k.headline} ${k.detail} ${k.action ?? ''}`;
-        if (/återkommer|människa|uppsikt|under bevakning|vi bevakar|larmar|så (bygger|jämför) vi/i.test(hela)) brott.push(`${category} · ${reason} → ${k.action}`);
+        if (LOFTE.test(hela) || !granskaLagradText(hela).ren) brott.push(`${category} · ${reason} → ${k.action}`);
       }
     }
     assert.deepEqual(brott.slice(0, 5), [], `${brott.length} kort lovar något ingen kod gör`);
+    // Kvittot efter uppladdningen står ovanför korten och hänvisar till dem (N4, femte blicken på PR #100).
+    const kvitton = [...readFileSync(new URL('../src/pages/Portfolio/index.js', import.meta.url), 'utf8').matchAll(/setUploadNote\('([^']+)'\)/g)].map((m) => m[1]);
+    assert.ok(kvitton.some((k) => k.includes('Skälet står på varje faktura här i rummet.')), kvitton.join(' | '));
+    assert.deepEqual(kvitton.filter((k) => LOFTE.test(k)), []);
 
     // ⚠️ RÄTTAT 2026-12-23. Här krävdes att «vi prissätter så snart ett verifierat golv finns» stod kvar, med skälet att
     // prisunderlaget byggs vid läsning. Men en stoppad rad når aldrig prissättningen: delaRummet delar på den LAGRADE
@@ -308,6 +313,41 @@ describe('BEVAKAT-KORT · rätt skäl, noll siffror', () => {
       assert.doesNotMatch(`${k.headline} ${k.detail} ${k.action ?? ''}`, /så snart/, route);
     }
     assert.equal(delaRummet([{ supplier: 'Tele2', category: 'bredband', route: 'auto', triage_reason: null }]).prissatta.length, 1, 'motprov: en rad som inte stoppats prissätts');
+  });
+
+  test('BK-16 · samma skäl ger samma kort, vad leverantören än heter', () => {
+    // Femte blicken på PR #100 (N1, N6): namnlistor valde kort före skälet. «Elnätet går inte att byta» stod på en
+    // elhandelsfaktura och på en skyltfirma, och «Kontorsgiganten.se» kallades webbhotell.
+    const NAMN = ['Vattenfall Försäljning AB', 'E.ON Energilösningar AB', 'Ellevio AB', 'Göteborg Energi Nät AB', 'Neonskyltar i Malmö AB',
+      'Kontorsgiganten.se', 'Binero Group AB', 'Loopia AB', 'GleSYS AB', 'If Skadeförsäkring AB', 'HubSpot, Inc.', 'Atlassian', 'Nätavgift AB'];
+    const SKALEN = ['natavgift', 'el_data_missing', 'insurance', 'out_of_scope', 'no_benchmark', 'volume_data_required', 'credit_note', 'implausible_amounts',
+      'foreign_currency:DKK', 'fingerprint_mismatch', 'categorization_conflict', 'price_anomaly', 'sanity_check_failed', 'Ring1: radsumma 1 kr ≠ fakturatotal 2 kr', null];
+    const brott = []; let provade = 0;
+    for (const triage_reason of SKALEN) for (const category of [null, 'el', 'serverhosting', 'saas-crm']) for (const route of ['unsupported', 'review_queue']) {
+      const mall = text(watchedCard({ supplier: 'Leverantör AB', category, triage_reason, route }));
+      for (const supplier of NAMN) {
+        provade += 1;
+        const t = text(watchedCard({ supplier, normalized_supplier: supplier, category, triage_reason, route }));
+        if (t !== mall) brott.push(`${supplier} · ${category} · ${triage_reason} · ${route} → ${t.slice(0, 60)}`);
+      }
+    }
+    assert.ok(provade >= 1500, `bara ${provade} fall prövade`);
+    assert.deepEqual(brott.slice(0, 5), [], `${brott.length} av ${provade} kort valdes på namnet`);
+  });
+
+  test('BK-17 · de skäl pipelinen sätter får sitt eget kort: nätavgift, försäkring utan kategori och el utan förbrukning', () => {
+    const kind = (o) => watchedCard({ category: null, ...o }).kind;
+    assert.equal(kind({ supplier: 'Göteborg Energi Nät AB', category: 'el', route: 'unsupported', triage_reason: 'natavgift' }), 'Reglerad nätkostnad');
+    // Ordagrant: kortet säger vad som gäller nätet, aldrig vad vi gjort åt det (N4, «Vi har sagt upp avtalet åt er» gick igenom).
+    assert.equal(watchedCard({ category: 'el', route: 'unsupported', triage_reason: 'natavgift' }).headline, 'Elnätet går inte att byta');
+    // Extraktionen stoppar en försäkringsfaktura före kategoriseringen, så raden har ingen kategori att läsa.
+    for (const triage_reason of ['insurance', 'Försäkringsfaktura', 'foretagsforsakring']) {
+      assert.equal(kind({ supplier: 'If Skadeförsäkring AB', route: 'unsupported', triage_reason }), tystnadsbesked('forsakring-foretag').rubrik, triage_reason);
+    }
+    const el = watchedCard({ supplier: 'Vattenfall Försäljning AB', category: 'el', route: 'review_queue', triage_reason: 'el_data_missing' });
+    assert.doesNotMatch(text(el), /elnät|monopol|går inte att byta|ingen åtgärd/i, 'elhandeln går att byta');
+    // Extraktionen får skriva en egen kod när fakturan ligger utanför det vi prissätter. Vägen säger vad det gäller.
+    assert.equal(kind({ supplier: 'Advokatbyrån AB', route: 'unsupported', triage_reason: 'legal_services' }), 'Ej prissatt kategori');
   });
 
   test('BK-15 · Q4: en TYST kategori får aldrig ett prisunderlag — pillret kan inte säga «Rätt prissatt»', async () => {

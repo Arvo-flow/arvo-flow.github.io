@@ -835,11 +835,23 @@ Var och en byggs i en egen PR, med egen granskning.
     det från ett tomt rum till en synlig faktura; den förra versionen är röd i båda bredderna.
   · Fler kunder ser nu korten, så deras löften utan kod är strukna i samma steg: «Vakten håller dem under uppsikt», «Vi bevakar er
     nättariff och larmar vid förändring», «Vi återkommer», «så bygger vi en ärlig jämförelse» och «En människa läser om
-    fakturan» (larmet studsar, mätt 29 sep). BK-14 prövar varje skäl och kategori. «Bevakat» heter «Inte prissatt» i rummet.
+    fakturan» (larmet studsar, mätt 29 sep). BK-14 prövar varje skäl och kategori. «Bevakat» hette «Inte prissatt» i rummet till sjätte versionen (N3 nedan).
   · V1: sonden prövar ett rum med en adress men utan inloggning. Då ställs ingen fråga.
   · *Loggat:* J2 [KUND] förexisterande: en gammal anonym rumsflik säger «Logga in» efter inloggning i en annan flik. J3 [KUND]
     förexisterande, sällsynt: «Försök igen i morgon» vid inloggning mitt i en bunt eller med utgången session. J4: beskedet vid
     dygnets tak säger inte att en inloggning hjälper direkt; tas med dygnstakets PR.
+  *Femte blicken blockerade på korten i rummet (`ops/GRANSKNING-sparren-femte.md`, f964e825). Roten var att korten valdes på
+  leverantörens namn före skälet. Lagat genom strykning:*
+  · N1 och N6: de tre namnlistorna (elnät, webbhotell, internationell SaaS) är borta. Bara skälet och kategorin väljer kort. BK-16
+    prövar 13 namn mot varje skäl. «Vattenfall Försäljning AB» och «Neonskyltar i Malmö AB» fick förr «Elnätet går inte att byta».
+  · N2: en försäkringsfaktura stoppas före kategoriseringen och får nu försäkringsbeskedet på skälet. Nätavgiften får elnätskortet
+    vilket nätbolag det än är. Reservkortet säger «Vi har läst fakturan men är inte säkra nog på underlaget» i stället för «Skälet är
+    tekniskt, och vi översätter det hellre inte», så kvittots «Skälet står på varje faktura» stämmer (BK-07, BK-17).
+  · N3: radarns rad och sektionen heter «Prissättning stoppad» (RR-12). De mottagna raderna har inte heller fått ett pris.
+  · N4: BK-14 läser också kvittot, BK-16 använder verkliga namn, och sondens rum bär granskarens fall med texter skrivna för hand.
+  · N5: valutakortet nämner ingen valuta och ingen prislista, så en dansk och en norsk faktura kan stå i samma grupp.
+  · *Nytt, loggat, förexisterande [KUND], egen PR:* på mobil klipps radens årskostnad i innehavet när besparingen är lång
+    («184 680 kr/å» bredvid «+25 662 kr första året», 390 px). Sett i sondens bild 24 dec.
   *Kvar:* V3 (formen «koppla Fortnox» stryker sanna meningar ur modellens text; den vägen stängs av nästa PR) och V4
   (`api/fortnox/callback.mjs` skickar fel till `/connect`; ingen sida länkar dit).
 
