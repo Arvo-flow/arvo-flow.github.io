@@ -970,18 +970,22 @@ Var och en byggs i en egen PR, med egen granskning.
   den i stället som en licens. Mätt genom hela handlern, tio E3 à 500 kr och en rabatt på 832 kr (netto listpris):
   · «Rabatt»: «Ni betalar 500 kr» och «+7 990 kr första året». Nu 416,80 kr och inget byte.
   · «Rabatt Microsoft 365 E3»: «378,91 kr för era 11 E3-licenser … under Microsofts eget listpris». Nu 416,80 kr för tio.
-  · E3 till listpris och «Rabatt 10 %»: «inget påslag, men heller ingen rabatt». Nu 375,07 kr, «Rabatten på fakturan är inräknad».
+  · E3 till listpris och «Rabatt 10 %»: «inget påslag, men heller ingen rabatt». Nu 375,07 kr, «Ert pris är efter rabatt».
   · 600 kr och 500 kr i rabatt: 17 590 kr netto. Nu 12 790 kr, räknat på 550 kr per licens.
-  *Regeln:* en löpande rabatt sänker priset på den nivå den namnger. Namnger den ingen delas den efter vad nivåerna kostar. Bär fakturan också
-  annat än licenser, löpande eller en gång, vet vi inte vad rabatten gäller: då räknas hela på licenserna, texten säger det, och ligger priset då på eller under
-  listpris sägs ingen riktning. Så kan besparingen bli för låg men aldrig för hög. «Rabatt Teams Phone» hör till raden Teams Phone (RB-01 till RB-04).
-  *Rummet:* utan bytet hade rummet börjat säga «8 % över listpris» om tio E3 med support och rabatt, för rabatten dolde supporten i summan.
-  `kostnadenBarMer` prövar nu kostnaden utan minusraden, och raden får ingen procent och ingen poäng (GK-21).
-  *Mätt mot main:* 40 000 slumpade licensfakturor utan rabattrad ger samma tal och text i alla. Med en rabatt som inte namnger något går licensernas
-  pris ihop med fakturan i alla (på main i ingen), och besparingen är aldrig högre än på main. 30 fakturor genom hela handlern, bredvid main.
+  *Regeln:* en löpande rabatt sänker licensernas pris bara när vi vet att den gäller dem: raden namnger en nivå på fakturan, eller så bär fakturan
+  inget annat än licenser. Två nivåer delar den efter vad de kostar, och texten säger det. Annars räknas raden precis som på main. Texten nämner
+  rabatten bara vid ett pris som bär den, och räknar modellens periodbelopp inte in rabatten gäller de tryckta priserna (RB-01 till RB-04).
+  *Andra blicken: BLOCKERAR (`ops/GRANSKNING-rabattrad.md`, 78dedb09).* En tredje gren räknade en oklar rabatt helt på licenserna. Fakturavyn sa
+  «vi hävdar ingen riktning» medan rummet sa «Rätt prissatt», 94 poäng, på ett tryckt pris 20 % över listpris (RA-1), och etiketten blev «Optimalt 85»
+  (RA-3). Rummet läser årskostnaden och får aldrig veta att rabatten är oklar. Grenen är struken i stället för utbyggd, och `lib/licensniva.js` är som på main.
+  *Mätt mot det rätta svaret (`rabatt2/svep.mjs`, tre frön):* där vi vet vad rabatten gäller var besparingen fel i 21 411 av 36 842 fakturor på main och i 0 nu.
+  Där vi inte vet är den densamma som på main i alla 8 176. 40 000 fakturor utan rabattrad ger samma tal och text.
   *Struket före granskning:* en regel som gjorde om «engångs» till löpande för rabatter. Den hade gjort «Rabatt iPhone −500» löpande och sänkt
   årskostnaden med 6 000 kr. Den riktiga modellen kallade tre av tre rabatter på abonnemangsfakturor löpande (`teach-loop/results.json`,
   `test-snapshots/bredband-3.json`).
+  *Kvar, [KUND], förexisterande, nästa PR efter tjänsteraden:* E3 10 à 500 kr, support och «Rabatt −832» ger +7 990 kr, fast rabatten kan ta hela
+  skillnaden. Rätt svar är att inte hävda besparingen, och det kräver att rummet, etiketten och texten läser samma funktion. Den görs därför i
+  samma steg som rummets egen licensrad (E-3, T-4, C1-4).
   *Blind, som på main:* en rabatt modellen kallar engångs räknas inte in, en rabatt som inte kallar sig rabatt inte heller, och en kreditering med
   positivt antal som namnger nivån räknas som en licens till.
   *Loggat, [KUND], förexisterande, egen PR:* tio E3 à 500 kr och en rad med «−1 st» är nio licenser, men svaret blir «225 kr för era 20 E3-licenser».

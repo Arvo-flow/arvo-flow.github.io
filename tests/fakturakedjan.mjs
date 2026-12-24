@@ -580,7 +580,7 @@ describe('FV · fakturakedjan, hela handlern med stubbat nätverk (S1)', () => {
     // Rabatten hör till licenserna: listpris efter rabatt ger inget byte, i svaret, raden eller rummet.
     const rabatt = ut.get('motprov·rabatt');
     assert.deepEqual([rabatt.rek.shouldSwitch, rabatt.rad?.should_switch, rabatt.rum?.rum?.hasSwitchAction], [false, false, false], `rabatt: ${JSON.stringify(rabatt.rek)}`);
-    assert.match(JSON.stringify(rabatt), /Ni betalar 416,77 kr per användare och månad för era 10 E3-licenser .{0,140}Rabatten på fakturan är inräknad/);
+    assert.match(JSON.stringify(rabatt), /Ni betalar 416,77 kr per användare och månad för era 10 E3-licenser .{0,140}Ert pris är efter rabatt\. /);
   });
 });
 

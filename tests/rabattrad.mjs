@@ -3,9 +3,10 @@
 // Funnet 24 dec 2026: tio E3 à 500 kr och «Rabatt −832» är exakt listpris, men svaret blev «+7 990 kr första året». Rabatten låg som en tjänst bredvid,
 // alltså lika stor på båda sidor av jämförelsen. Namngav raden nivån räknades den i stället som en elfte licens.
 //
-// FÅNGAR: rabatten räknas inte in, räknas som en licens, eller sägs vara säkrare fördelad än fakturan visar.
-// BLIND: en rabatt som inte kallar sig rabatt, och en rabatt som modellen kallat engångs. Den riktiga modellen kallade tre av tre rabatter på
-// abonnemangsfakturor löpande (teach-loop/results.json, test-snapshots/bredband-3.json).
+// FÅNGAR: en rabatt vi vet gäller licenserna räknas inte in, räknas som en licens, eller nämns vid ett pris som inte bär den.
+// BLIND: en rabatt vi inte vet vad den gäller ligger bredvid som förut, så besparingen kan vara för hög. En rabatt som inte kallar sig rabatt, och en
+// som modellen kallat engångs. Den riktiga modellen kallade tre av tre rabatter på abonnemangsfakturor löpande (teach-loop/results.json,
+// test-snapshots/bredband-3.json).
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { aggregateLineItems } from '../agents/test-invoice/extract.js';
@@ -18,8 +19,8 @@ const rad = (description, quantity, kr, x = {}) => ({ description, quantity, amo
   unitPrice: Math.round(kr), unit_price_ore: Math.round(kr * 100), type: 'recurring_subscription', is_prorata: false, is_addon: false, ...x });
 const rabatt = (kr, description = 'Rabatt', x = {}) => rad(description, 1, -kr, x);
 /** Som i produktionen: läsningen först, sedan licenspriset och texten. Under 500 kr om året är inget byte. */
-const kor = (rader) => {
-  const f = aggregateLineItems({ supplier: 'Atea', billingPeriod: 'monthly', seatCount: null, projectedRecurringAmount: null, lineItems: rader }, null);
+const kor = (rader, projektion = null, billingPeriod = 'monthly') => {
+  const f = aggregateLineItems({ supplier: 'Atea', billingPeriod, seatCount: null, projectedRecurringAmount: projektion, lineItems: rader }, null);
   const lfl = computeLikeForLikeSaasTarget(f.lineItems, NIVAER, f.annualCost), sparat = Math.max(0, f.annualCost - lfl.suggestedAnnualCost);
   const niva = (key) => lfl.tierLines.find((t) => t.key === key);
   return { f, lfl, sparat, e3: niva('e3'), bs: niva('business-standard'), gap: lflPrisgap(lfl), text: buildLikeForLikeReasoning({ supplier: 'Atea', lfl,
@@ -27,79 +28,94 @@ const kor = (rader) => {
 };
 const NED = 5000 - 10 * LIST;   // rabatten som tar tio licenser à 500 kr till listpris
 
+/** Licensens tal och text, utan det som bara säger att en rabatt finns på fakturan. */
+const utanNamn = ({ lfl: { rabatt: _, ...lfl }, gap, sparat }) => ({ lfl, gap, sparat });
+
 describe('RB · En rabatt hör till licensernas pris', () => {
   test('RB-01 · tio licenser med rabatt ned till listpris ger ingen besparing, och rabatten är aldrig en licens', () => {
     for (const namn of ['Rabatt', 'Partnerrabatt 16,6 %', `Rabatt ${E3}`, 'Volume discount']) for (const quantity of [1, 10, 12, null]) {
       const { lfl, sparat, e3, gap } = kor([rad(E3, 10, 500), rabatt(NED, namn, { quantity })]);
-      assert.deepEqual([e3.quantity, e3.billedUnitMonthly, lfl.rabatt, lfl.addonLines.length], [10, LIST, 'inraknad', 0], `${namn} · ${quantity}`);
+      assert.deepEqual([e3.quantity, e3.billedUnitMonthly, e3.rabatt, lfl.addonLines.length], [10, LIST, 'inraknad', 0], `${namn} · ${quantity}`);
       assert.ok(sparat < 12, `${namn}: ${sparat} kr`);
       assert.equal(gap.riktning, 'lika');
     }
+    // Kvartal och år: samma pris per månad.
+    for (const [period, m] of [['quarterly', 3], ['annual', 12]]) { const { e3 } = kor([rad(E3, 10, 500 * m), rabatt(NED * m)], null, period); assert.deepEqual([e3.billedUnitMonthly, e3.rabatt], [LIST, 'inraknad'], period); }
     // Utan öresavläsning kan båda raderna vara avrundade en halv krona. 416,88 kr är då listpris, inte elva öre över.
     const hel = { amount_ore: null, unit_price_ore: null };
     assert.equal(kor([rad(E3, 8, 500, hel), rabatt(665, 'Rabatt', hel)]).gap.riktning, 'lika');
-    // Motprov: utan rabatten är skillnaden hela 83,23 kr per licens, och en rabatt som bara räcker halvvägs lämnar resten.
+    // Motprov: utan rabatten är skillnaden hela 83,23 kr per licens, och två rabatter som räcker halvvägs lämnar resten.
     assert.equal(Math.round(kor([rad(E3, 10, 500)]).sparat), Math.round(12 * NED));
-    const halv = kor([rad(E3, 10, 600), rabatt(500)]);
-    assert.deepEqual([halv.e3.billedUnitMonthly, Math.round(halv.sparat)], [550, Math.round(120 * (550 - LIST))]);
-  });
-
-  test('RB-02 · texten säger att rabatten är inräknad, och aldrig att kunden saknar rabatt', () => {
-    assert.match(kor([rad(E3, 10, 500), rabatt(NED)]).text, /^Ni betalar 416,77 kr per användare och månad för era 10 E3-licenser via Atea — .* är 416,77 kr\. Rabatten på fakturan är inräknad\. Ni betalar alltså exakt Microsofts listpris när rabatten är inräknad\. /);
-    assert.match(kor([rad(E3, 10, 600), rabatt(500)]).text, /^Ni betalar 550 kr .* kr\. Rabatten på fakturan är inräknad\. Skillnaden /);
-    assert.match(kor([rad(E3, 10, LIST)]).text, /men heller ingen rabatt\./);
-    assert.doesNotMatch(kor([rad(E3, 10, LIST)]).text, /inräknad/);
-    // Rabatten äter upp hela beloppet: då finns inget pris per licens, och skälet är rabatten.
-    const noll = kor([rad(E3, 10, 500), rad('Support', 1, 1000), rabatt(5000, `Rabatt ${E3}`)]);
-    assert.equal(noll.e3.billedUnitMonthly, null);
-    // En rabatt till, när inget är kvar att dela på: fortfarande inget pris, och inget tal som inte är ett tal.
-    const inget = kor([rad(E3, 10, 500), rad('Support', 1, 9000), rabatt(5000), rabatt(100)]).e3;
-    assert.deepEqual([inget.billedUnitMonthly, Number.isFinite(inget.tolerans)], [null, true]);
-    assert.match(noll.text, /går inte att prissätta per licens: fakturan bär en rabatt, och vi kan inte räkna ut vad en licens kostar efter den\./);
-  });
-
-  test('RB-03 · säger fakturan inte vad rabatten gäller räknas hela på licenserna, och det står i texten', () => {
-    const stod = rad('Supportavtal', 1, 1000);
-    const over = kor([rad(E3, 10, 600), stod, rabatt(500)]);
-    assert.deepEqual([over.lfl.rabatt, over.e3.billedUnitMonthly, over.gap.riktning], ['oviss', 550, 'over']);
-    assert.match(over.text, / är 416,77 kr\. I ert pris är en rabatt på fakturan räknad helt på licenserna\. Gäller den något annat är ert pris per licens högre\. /);
-    // På eller under listpris med hela rabatten: riktningen är okänd, för en del av rabatten kan höra till supporten.
-    for (const kr of [NED, 1500]) { const u = kor([rad(E3, 10, 500), stod, rabatt(kr)]); assert.equal(u.gap, null); assert.match(u.text, /fakturan bär en rabatt, och vi kan inte räkna ut/); }
-    // Rabatten kan lika gärna gälla telefonen på samma faktura, fast den betalas en gång.
-    assert.equal(kor([rad(E3, 10, 600), rad('iPhone 16', 1, 8000, { type: 'one_time_fee' }), rabatt(500)]).lfl.rabatt, 'oviss');
-    assert.equal(kor([rad(E3, 10, 600), rad('Kreditering', 1, -900, { type: 'one_time_fee' }), rabatt(500)]).lfl.rabatt, 'inraknad');
-    // Namnger raden en nivå som inte står på fakturan är den oviss också utan andra rader.
-    assert.equal(kor([rad(E3, 10, 600), rabatt(500, 'Rabatt Microsoft 365 E5')]).lfl.rabatt, 'oviss');
-    // Namnger den tjänsten hör den dit: licensens pris och besparingen är desamma som utan rabatt.
-    for (const [tjanst, namn] of [['Teams Phone', 'Rabatt Teams Phone'], ['Supportavtal Guld', 'Rabatt support 20 %'], ['Microsoft Premier Support', 'Discount premier support'], ['Backup', 'Backuprabatt 10 %'], ['Support', 'Rabatt supportavtal']]) {
-      const t = kor([rad(E3, 10, 500), rad(tjanst, 1, 1000), rabatt(200, namn)]);
-      assert.deepEqual([t.e3.billedUnitMonthly, t.lfl.rabatt, t.lfl.addonLines.map((a) => a.amount), Math.round(t.sparat)], [500, null, [1000, -200], Math.round(12 * NED)], namn);
+    const halv = kor([rad(E3, 10, 600), rabatt(300), rabatt(200)]);
+    assert.deepEqual([halv.e3.billedUnitMonthly, halv.e3.rabatt, Math.round(halv.sparat)], [550, 'inraknad', Math.round(120 * (550 - LIST))]);
+    // En gratismånad är noll kronor per licens, och mer rabatt än så är aldrig ett minuspris.
+    for (const bort of [[5000], [5100], [5000, 100]]) {
+      const gratis = kor([rad(E3, 10, 500), rad('Support', 1, 1000), ...bort.map((kr) => rabatt(kr, `Rabatt ${E3}`))]);
+      assert.deepEqual([gratis.e3.billedUnitMonthly, gratis.sparat, Number.isFinite(gratis.e3.tolerans)], [0, 0, true], String(bort));
     }
-    // … men namnger den licensen är det licensens, och ordet «rabatterat» på tjänsten pekar inte ut den.
-    assert.equal(kor([rad(E3, 10, 600), rad('Supportavtal', 1, 1000), rabatt(500, 'Rabatt Microsoft 365 E3 med support')]).lfl.rabatt, 'inraknad');
-    assert.equal(kor([rad(E3, 10, 600), rad('Support (rabatterat pris)', 1, 1000), rabatt(500)]).lfl.rabatt, 'oviss');
-    // Ett ord som licensen också bär pekar inte ut tjänsten.
-    assert.equal(kor([rad(E3, 10, 600), rad('Microsoft Premier Support', 1, 1000), rabatt(500, 'Rabatt Microsoft')]).lfl.rabatt, 'oviss');
-    // Namnger raden licensen är den säker, vad som än står bredvid.
-    assert.deepEqual([kor([rad(E3, 10, 600), stod, rabatt(500, `Rabatt ${E3}`)]).lfl.rabatt, kor([rad(E3, 10, 500), stod, rabatt(1500, `Rabatt ${E3}`)]).gap.riktning], ['inraknad', 'under']);
+    // Två nivåer och inget annat: rabatten delas efter vad de kostar, så besparingen är den verkliga hur den än hör hemma.
+    const bada = kor([rad(E3, 10, 500), rad(BS, 20, 160), rabatt(820)]);   // 10 % av 8 200 kr
+    assert.deepEqual([bada.e3.billedUnitMonthly, bada.bs.billedUnitMonthly, bada.e3.rabatt, bada.bs.rabatt], [450, 144, 'fordelad', 'fordelad']);
+    // Avrundningen delas likadant: en halv krona per rad och 5 000/8 200 av rabattens halva krona, på tio licenser, och vår egen på ett öre.
+    assert.equal(kor([rad(E3, 10, 500, hel), rad(BS, 20, 160, hel), rabatt(820, 'Rabatt', hel)]).e3.tolerans, Math.round(((0.5 + 0.5 * 5000 / 8200) / 10 + 0.01) * 10000) / 10000);
+    // En nivå som inte står på fakturan kan inte ta emot rabatten, och då finns bara licenserna.
+    assert.deepEqual(kor([rad(E3, 10, 600), rabatt(500, 'Rabatt Microsoft 365 E5')]).lfl.tierLines.map((t) => [t.key, t.quantity, t.billedUnitMonthly]), [['e3', 10, 550]]);
   });
 
-  test('RB-04 · två nivåer delar rabatten efter vad de kostar, och en kreditering eller en licens mindre är ingen rabatt', () => {
-    const bada = kor([rad(E3, 10, 500), rad(BS, 20, 160), rabatt(820)]);   // 10 % av 8 200 kr
-    assert.deepEqual([bada.lfl.rabatt, bada.e3.billedUnitMonthly, bada.bs.billedUnitMonthly], ['fordelad', 450, 144]);
-    assert.match(bada.text, /Rabatten på fakturan är inräknad och fördelad efter vad licenserna kostar\./);
+  test('RB-02 · rabatten nämns bara vid ett pris som bär den, och texten säger aldrig att kunden saknar en rabatt som står på fakturan', () => {
+    assert.match(kor([rad(E3, 10, 500), rabatt(NED)]).text, /^Ni betalar 416,77 kr per användare och månad för era 10 E3-licenser via Atea — .* är 416,77 kr\. Ert pris är efter rabatt\. Ni betalar alltså exakt Microsofts listpris efter rabatt\. /);
+    assert.match(kor([rad(E3, 10, 600), rabatt(500)]).text, /^Ni betalar 550 kr .* kr\. Ert pris är efter rabatt\. Skillnaden /);
+    assert.match(kor([rad(E3, 10, LIST)]).text, /men heller ingen rabatt\./);
+    assert.doesNotMatch(kor([rad(E3, 10, LIST)]).text, /efter rabatt/);
+    // Rabatten gäller E3, och texten leder med Business Standard: 133,82 kr är det tryckta priset (granskningens RA-4).
+    const annan = kor([rad(BS, 50, NIVAER['business-standard'].msrpAnnual), rad(E3, 5, 600), rabatt(500, `Rabatt ${E3}`)]).text;
+    assert.match(annan, /^Ni betalar 133,82 kr .* är 133,82 kr\. E3: 5 licenser à 500 kr efter rabatt mot årsavtalspriset 416,77 kr\. /);
+    const jamnt = kor([rad(BS, 50, NIVAER['business-standard'].msrpAnnual), rad(E3, 5, 516.77), rabatt(500, `Rabatt ${E3}`)]).text;
+    assert.match(jamnt, /är 133,82 kr\. Ni betalar alltså exakt Microsofts listpris\. /);
+    // Modellens belopp för nästa period räknar inte in rabatten. Då är 500 kr det tryckta priset (RA-7).
+    for (const namn of ['Rabatt', `Rabatt ${E3}`]) {
+      const { e3, bs, text } = kor([rad(E3, 10, 500), rad(BS, 20, 160), rabatt(832, namn)], 8200);
+      assert.deepEqual([e3.billedUnitMonthly, e3.rabatt, bs.billedUnitMonthly], [500, undefined, 160], namn);
+      assert.doesNotMatch(text, /rabatt/i);
+    }
+    // Fördelningen är vår, och det står i texten. Två rabatter, den ena på en namngiven nivå: den osäkraste meningen gäller, i vilken ordning de än står.
+    for (const tva of [[rabatt(820)], [rabatt(500, `Rabatt ${E3}`), rabatt(320)], [rabatt(320), rabatt(500, `Rabatt ${E3}`)]]) {
+      assert.match(kor([rad(E3, 10, 500), rad(BS, 20, 160), ...tva]).text, /416,77 kr\. Ert pris är efter rabatt, fördelad efter vad licenserna kostar\. Business Standard: 20 licenser à [\d,]+ kr efter rabatt mot /);
+    }
+    for (const [period, m] of [['quarterly', 3], ['annual', 12]]) {
+      const { f, e3 } = kor([rad(E3, 10, 500 * m), rabatt(832 * m)], 5000 * m, period);
+      assert.deepEqual([f.annualCost, e3.billedUnitMonthly, e3.rabatt], [60000, 500, undefined], period);
+    }
+    assert.match(kor([rad(E3, 10, LIST), rabatt(400)], 4168).text, /exakt Microsofts listpris\. Det finns/);
+  });
+
+  test('RB-03 · vet vi inte vad rabatten gäller ligger den bredvid, och licensen får samma tal som om raden hetat något annat', () => {
+    const lika = (rader, namn = 'Rabatt', kr = 500) => {
+      const justering = namn.replace('Rabatt', 'Justering');
+      const u = kor([...rader, rabatt(kr, namn)]), annan = kor([...rader, rabatt(kr, justering)]);
+      for (const a of annan.lfl.addonLines) a.description = a.description.replace('Justering', 'Rabatt');
+      assert.deepEqual(utanNamn(u), utanNamn(annan), namn);
+      assert.ok(u.lfl.tierLines.every((t) => !t.rabatt)); assert.doesNotMatch(u.text, /efter rabatt/);
+      return u;
+    };
+    assert.equal(lika([rad(E3, 10, 600), rad('Supportavtal', 1, 1000)]).e3.billedUnitMonthly, 600);
+    lika([rad(E3, 10, 500), rad('Teams Phone', 1, 1000)], 'Rabatt Teams Phone');
+    lika([rad(E3, 10, 600), rad('iPhone 16', 1, 8000, { type: 'one_time_fee' })]);   // den kan gälla telefonen, fast den betalas en gång
+    lika([rad(E3, 10, 600), rad('Supportavtal', 1, 1000)], 'Rabatt Microsoft 365 E5');   // namnger en nivå som inte står på fakturan
+    // Kunden på listpris: raden om rabatten är inte bevis för att den saknas.
+    assert.match(kor([rad(E3, 10, LIST), rad('Supportavtal', 1, 1000), rabatt(100)]).text, /exakt Microsofts listpris\. Det finns/);
+    // Namnger raden licensen är den säker, vad som än står bredvid, och en engångskreditering är inget att välja på.
+    assert.deepEqual([kor([rad(E3, 10, 600), rad('Supportavtal', 1, 1000), rabatt(500, `Rabatt ${E3}`)]).e3.billedUnitMonthly,
+      kor([rad(E3, 10, 600), rad('Kreditering', 1, -900, { type: 'one_time_fee' }), rabatt(500)]).e3.billedUnitMonthly], [550, 550]);
+  });
+
+  test('RB-04 · en rabatt på en av två nivåer sänker bara den, och en kreditering eller en licens mindre är ingen rabatt', () => {
     const en = kor([rad(E3, 10, 500), rad(BS, 20, 160), rabatt(500, `Rabatt ${E3}`)]);
-    assert.deepEqual([en.lfl.rabatt, en.e3.billedUnitMonthly, en.bs.billedUnitMonthly], ['inraknad', 450, 160]);
-    // Två rabatter: det osäkraste läget gäller hela texten, i vilken ordning de än står.
-    for (const tva of [[rabatt(500, `Rabatt ${E3}`), rabatt(320)], [rabatt(320), rabatt(500, `Rabatt ${E3}`)]]) assert.equal(kor([rad(E3, 10, 500), rad(BS, 20, 160), ...tva]).lfl.rabatt, 'fordelad');
-    for (const minus of [rad(E3, -1, 500), rad(`Kreditering ${E3}`, -1, 500)]) { const { e3, lfl } = kor([rad(E3, 10, 500), minus]); assert.deepEqual([e3.quantity, e3.billedUnitMonthly, lfl.rabatt], [9, 500, null]); }
-    for (const plus of [rad(`${E3} (rabatterat från 500)`, 10, 450), rad(E3, 10, 450)]) assert.deepEqual([kor([plus]).e3.quantity, kor([plus]).lfl.rabatt], [10, null]);
+    assert.deepEqual([en.e3.billedUnitMonthly, en.bs.billedUnitMonthly, en.e3.rabatt, en.bs.rabatt], [450, 160, 'inraknad', undefined]);
+    for (const minus of [rad(E3, -1, 500), rad(`Kreditering ${E3}`, -1, 500)]) { const { e3, lfl } = kor([rad(E3, 10, 500), minus]); assert.deepEqual([e3.quantity, e3.billedUnitMonthly, lfl.rabatt], [9, 500, false]); }
+    for (const plus of [rad(`${E3} (rabatterat från 500)`, 10, 450), rad(E3, 10, 450)]) assert.deepEqual([kor([plus]).e3.quantity, kor([plus]).lfl.rabatt], [10, false]);
     const tva = kor([rad(E3, 10, 500), rad(`${E3} (rabatterat från 500)`, 5, 440)]);
-    assert.deepEqual([tva.e3.quantity, tva.e3.billedUnitMonthly, tva.lfl.rabatt], [15, 480, null]);
-    // En rabatt på en nivå som inte faktureras är inte en licens à −500 kr.
-    assert.deepEqual(kor([rad('Supportavtal', 1, 5000), rabatt(500, `Rabatt ${E3}`)]).lfl.tierLines, []);
-    assert.equal(kor([rad(E3, 10, 500), rad('Kreditering', 1, -500)]).lfl.rabatt, null);
-    // Utan licenser på fakturan finns inget att räkna rabatten på: raden är kvar som den var.
-    assert.equal(computeLikeForLikeSaasTarget([rad('Support', 1, 1000), rabatt(200)], NIVAER, 9600).rabatt, null);
+    assert.deepEqual([tva.e3.quantity, tva.e3.billedUnitMonthly, tva.lfl.rabatt], [15, 480, false]);
+    assert.equal(kor([rad(E3, 10, 500), rad('Kreditering', 1, -500)]).lfl.rabatt, false);
   });
 });
