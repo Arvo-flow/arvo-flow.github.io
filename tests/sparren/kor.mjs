@@ -99,16 +99,21 @@ fall.kategorisering = sakert; Object.assign(fall.extraktion, { supplier: leveran
 // Samma fil utloggad och inloggad, när förra månadens faktura var billigare (GK-20). Tabellen svarar på frågans egna villkor.
 const hojning = async (forra, andraLasningen = 1) => { nytt(0); globalThis.__TAB = []; const spara = structuredClone(fall.extraktion); const svar = [];
   globalThis.__SVARA = (sql, v) => (/SELECT annual_cost, seat_count, created_at/.test(sql) ? globalThis.__TAB.filter((r) => r.fingerprint === v[0] && r.category === v[1] && r.normalized_supplier === v[2] && r.route === 'auto'
-    && !(/pdf_hash\s*<>/.test(sql) && v[3] === r.pdf_hash)).sort((a, b) => new Klocka(b.created_at) - new Klocka(a.created_at)).slice(0, 1) : []);
+    && !(/created_at\s*<\s*COALESCE\(\(\s*SELECT egen\.created_at/.test(sql) && !(new Klocka(r.created_at) < new Klocka(globalThis.__TAB.find((x) => x.fingerprint === v[3] && x.pdf_hash === v[4])?.created_at ?? Klocka.now())))).sort((a, b) => new Klocka(b.created_at) - new Klocka(a.created_at)).slice(0, 1) : []);
   for (const extra of [{}, { session }]) { globalThis.__PROMPT = ''; await anrop(extra); const rad = [...globalThis.__RADER.values()].at(-1);
     svar.push(/stigit med ([\d.]+) %/.exec(globalThis.__PROMPT)?.[1] ?? null); globalThis.__TAB.push(rad);
     if (andraLasningen !== 1) for (const l of fall.extraktion.lineItems) l.amount = Math.round(l.amount * andraLasningen);
     if (andraLasningen !== 1) fall.extraktion.projectedRecurringAmount = fall.extraktion.invoiceTotal = fall.extraktion.lineItems.reduce((s, l) => s + l.amount, 0); }
+  // Samma fil körs om när en annan faktura har kommit emellan: en nyare och billigare, eller samma faktura som en andra fil.
+  if (Array.isArray(forra)) { const [egen] = globalThis.__TAB; globalThis.__TAB = [{ ...egen, created_at: omDagar(-10) }, ...forra.map(([kvot, dagar], i) => ({ ...egen, pdf_hash: `annan${i}`, annual_cost: egen.annual_cost * kvot, created_at: omDagar(dagar) }))];
+    globalThis.__PROMPT = ''; for (const k of [...globalThis.__KV.keys()]) if (k.startsWith('pdf:result')) globalThis.__KV.delete(k);
+    await anrop({ session }); fall.extraktion = spara; globalThis.__SVARA = null; return /stigit med ([\d.]+) %/.exec(globalThis.__PROMPT)?.[1] ?? null; }
   if (forra) { const [forsta] = globalThis.__TAB; globalThis.__TAB = [{ ...forsta, pdf_hash: 'forra', annual_cost: forsta.annual_cost / forra, created_at: omDagar(-31) }]; svar.length = 0;
     for (const k of [...globalThis.__KV.keys()]) if (k.startsWith('pdf:result')) globalThis.__KV.delete(k);
     for (const extra of [{}, { session }]) { globalThis.__PROMPT = ''; await anrop(extra); svar.push(/stigit med ([\d.]+) %/.exec(globalThis.__PROMPT)?.[1] ?? null); globalThis.__TAB.push([...globalThis.__RADER.values()].at(-1)); } }
   fall.extraktion = spara; globalThis.__SVARA = null; return svar; };
 ut.hojning = await hojning(1.25); ut.sammaFilLastHogre = await hojning(null, 1.1);
+ut.nyareBilligare = await hojning([[0.8, -1]]); ut.sammaSomTvaFiler = await hojning([[0.8, -40], [1, -1]]);
 // Rummets egen handler läser en bevakad rad med olika slutdatum (GK-18), och kundens text byggs ur svaret.
 const { radMotivering, radMarke } = await import(`${ROT}src/lib/rumstext.js`);
 const rumsrad = async (contract_end_date, extra = {}) => {
@@ -116,14 +121,24 @@ const rumsrad = async (contract_end_date, extra = {}) => {
     annual_cost: contract_end_date ? 24000 : null, route: 'monitoring', triage_reason: 'monitoring', should_switch: false, contract_end_date, created_at: omDagar(-200), ...extra }] : []);
   let kropp = null; await historik({ method: 'GET', query: { fingerprint: 'a'.repeat(32) }, headers: {} }, { setHeader() {}, end(s) { kropp = JSON.parse(s); } });
   globalThis.__SVARA = null; const a = kropp.analyses[0];
-  return { antal: kropp.analyses.length, kort: kropp.watched.length, klocka: a.contractClock != null, lage: a.lage.kod, poang: a.lage.score, text: radMotivering(a), marke: radMarke(a).text }; };
+  return { antal: kropp.analyses.length, kort: kropp.watched.length, klocka: a.contractClock != null, lage: a.lage.kod, poang: a.lage.score, text: radMotivering(a), marke: radMarke(a).text, rum: kropp.rum.lage, rumspoang: kropp.rum.score }; };
 ut.bevakade = { framat: await rumsrad(omDagar(200)), utan: await rumsrad(null), passerat: await rumsrad(omDagar(-5)),
   // Tio Business Standard 20 % över listpris, på ett avtal som löpt ut.
-  licens: await rumsrad(omDagar(-5), { supplier: 'Microsoft', normalized_supplier: 'Microsoft', category: 'saas-productivity', annual_cost: 19270, seat_count: 10,
+  licens: await rumsrad(omDagar(-5), { supplier: 'Microsoft', normalized_supplier: 'Microsoft', category: 'saas-productivity', annual_cost: 19270, seat_count: 10, billing_period: 'monthly',
     line_items_json: [{ description: 'Microsoft 365 Business Standard', quantity: 10, amount: 1606, type: 'recurring_subscription' }] }) };
 // Tio Business Standard till exakt listpris, ensamma och tillsammans med en rad till (GK-21).
-const licensMed = (rad, ar = 0) => rumsrad(omDagar(-5), { supplier: 'Microsoft', normalized_supplier: 'Microsoft', category: 'saas-productivity', route: 'auto', triage_reason: null, annual_cost: 16058 + ar, seat_count: 10,
-  line_items_json: [{ description: 'Microsoft 365 Business Standard', quantity: 10, amount: 1338, type: 'recurring_subscription' }, ...(rad ? [rad] : [])] });
-ut.tillagg = { ensam: await licensMed(null), telefoni: await licensMed({ description: 'Microsoft Teams Phone Standard', quantity: 10, amount: 840, type: 'recurring_subscription' }, 10080), support: await licensMed({ description: 'Supportavtal', quantity: 1, amount: 500, type: 'recurring_subscription' }, 6000),
-  start: await licensMed({ description: 'Startavgift', quantity: 1, amount: 900, type: 'one_time_fee' }), rabatt: await licensMed({ description: 'Rabatt', quantity: 1, amount: -100, type: 'recurring_subscription' }, -1200) };
+const LICENS = { description: 'Microsoft 365 Business Standard', quantity: 10, unitPrice: 134, amount: 1338, type: 'recurring_subscription' };
+const licensMed = (rad, ar = 0, extra = {}) => rumsrad(omDagar(-5), { supplier: 'Microsoft', normalized_supplier: 'Microsoft', category: 'saas-productivity', route: 'auto', triage_reason: null, billing_period: 'monthly',
+  annual_cost: 16058 + ar, seat_count: 10, line_items_json: [LICENS, ...(rad ? [rad] : [])], ...extra });
+const telefoni = { description: 'Microsoft Teams Phone Standard', quantity: 10, unitPrice: 84, amount: 840, type: 'recurring_subscription' };
+const byte = { should_switch: true, gross_saving: 16058, net_saving: 12846, suggested_annual_cost: 16058, suggested_supplier: 'Microsoft 365 Business Standard' };
+ut.tillagg = { ensam: await licensMed(null), telefoni: await licensMed(telefoni, 10080), support: await licensMed({ description: 'Supportavtal', quantity: 1, amount: 500, type: 'recurring_subscription' }, 6000),
+  // Telefonin tillagd mitt i månaden: halva beloppet på fakturan, hela i årskostnaden.
+  delAvManad: await licensMed({ ...telefoni, amount: 420, type: 'one_time_fee', is_prorata: true }, 10080), utanPeriod: await licensMed(null, 0, { billing_period: null }),
+  start: await licensMed({ description: 'Startavgift', quantity: 1, amount: 900, type: 'one_time_fee' }), rabatt: await licensMed({ description: 'Rabatt', quantity: 1, amount: -100, type: 'recurring_subscription' }, -1200),
+  ore: await licensMed({ description: 'Öresutjämning', quantity: 1, amount: 1, type: 'recurring_subscription' }, 12),
+  tillagdLicens: await licensMed({ ...LICENS, description: 'Microsoft 365 Business Standard (tillagda)', quantity: 2, amount: 134, type: 'one_time_fee', is_prorata: true }, 3216, { seat_count: 12 }),
+  ar: await licensMed(null, 0, { billing_period: 'annual', line_items_json: [{ ...LICENS, unitPrice: 1606, amount: 16058 }] }),
+  // Dubbla listpriset med ett byte, utan och med telefonin (T-1).
+  dyr: await licensMed(null, 16058, { ...byte, line_items_json: [{ ...LICENS, amount: 2676 }] }), dyrMedTelefoni: await licensMed(null, 26138, { ...byte, line_items_json: [{ ...LICENS, amount: 2676 }, telefoni] }) };
 process.stdout.write(`SPARREN:${JSON.stringify(ut)}\n`);

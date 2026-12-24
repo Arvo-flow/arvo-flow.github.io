@@ -1331,8 +1331,11 @@ export default async function handler(req, res) {
               AND normalized_supplier = ${categorized.normalizedSupplier ?? ''}
               AND route              = 'auto'
               AND annual_cost        > 0
-              -- Aldrig samma fil: då jämfördes fakturan med sig själv, och höjningen försvann när kunden loggade in (GK-20).
-              AND pdf_hash          <> ${pdfHash}
+              -- Bara fakturor som fanns innan den här filen först lästes. Varje inloggning ger en egen körning, så annars
+              -- jämfördes en äldre faktura med en nyare, eller med sig själv (GK-20).
+              AND created_at         < COALESCE((
+                SELECT egen.created_at FROM invoice_analyses egen   -- liggare: internt: när samma fil först lästes
+                WHERE egen.fingerprint = ${_fpHash} AND egen.pdf_hash = ${pdfHash}), NOW())
             ORDER BY created_at DESC
             LIMIT 1
           `;

@@ -97,13 +97,19 @@ describe('GK · spärren har en väg ut', () => {
   test('GK-20 · en höjning sedan förra fakturan står kvar när kunden loggar in och kör samma fil igen', () => {
     assert.deepEqual(u.hojning, ['25', '25']);
     assert.deepEqual(u.sammaFilLastHogre, [null, null], 'fakturan jämfördes med sig själv');
+    // En äldre faktura jämförs inte med en nyare: priset sjönk, och meningen hade sagt att det steg (T-3).
+    assert.equal(u.nyareBilligare, null);
+    assert.equal(u.sammaSomTvaFiler, '25', 'samma faktura som en andra fil dolde höjningen');
   });
 
   test('GK-21 · en licens till listpris blir inte dyrare av att fakturan också bär ett tillägg', () => {
-    const { ensam, telefoni, support, start, rabatt } = u.tillagg;
-    for (const r of [telefoni, support]) { assert.deepEqual([r.lage, r.marke, r.poang], ['omatt', 'Mottagen', null]); assert.doesNotMatch(r.text, /%|listpris/); }
+    const { ensam, telefoni, support, delAvManad, utanPeriod, start, rabatt, ore, tillagdLicens, ar, dyr, dyrMedTelefoni } = u.tillagg;
+    for (const r of [telefoni, support, delAvManad, utanPeriod]) { assert.deepEqual([r.lage, r.marke, r.poang], ['omatt', 'Mottagen', null]); assert.doesNotMatch(r.text, /%|listpris/); }
     // Motprovet: licensen ensam, med en engångsavgift och med en rabatt döms som förut.
-    for (const r of [ensam, start, rabatt]) assert.deepEqual([r.lage, r.marke], ['pa_eller_under_golvet', 'Rätt prissatt']);
+    for (const r of [ensam, start, rabatt, ore, tillagdLicens, ar]) assert.deepEqual([r.lage, r.marke], ['pa_eller_under_golvet', 'Rätt prissatt']);
+    // Dubbla listpriset: utan tillägg säger rummet det. Med ett tillägg sätter det ingen poäng, i stället för en bättre (T-1).
+    assert.deepEqual([dyr.rum, dyr.rumspoang < 45], ['byte_samre', true], JSON.stringify(dyr));
+    assert.deepEqual([dyrMedTelefoni.lage, dyrMedTelefoni.rum, dyrMedTelefoni.poang, dyrMedTelefoni.rumspoang], ['byte', 'byte_omatt', null, null]);
   });
 
   test('GK-18 · «Avtalsbevakad» och hänvisningen till avtalsklockan finns bara på en rad som visar en klocka', () => {

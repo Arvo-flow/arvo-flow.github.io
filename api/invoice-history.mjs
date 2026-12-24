@@ -30,7 +30,7 @@ import { getVaktHealth } from '../lib/vakt.js';
 import { refineFinding } from '../lib/forensics.js';
 import { byggUppdelning } from '../lib/fakturarader.js';
 import { byggPrisunderlag, scoreUrUnderlag } from '../lib/prisunderlag.js';
-import { lasLicensniva, nivaGolv } from '../lib/licensniva.js';
+import { lasLicensniva, kostnadenBarMer, nivaGolv } from '../lib/licensniva.js';
 import { TEST_EMAIL } from '../lib/test-surface.js';
 import { getPublicListBenchmark, kohortTackning } from '../lib/benchmark.js';
 import { getDb } from '../lib/db.js';
@@ -364,6 +364,7 @@ export function berikaRader(analyses = [], branchAnchors = {}) {
     if (typeof rader === 'string') { try { rader = JSON.parse(rader); } catch { rader = null; } }
     const niva = lasLicensniva(rader);
     const golv = niva ? nivaGolv(niva, BRANCHINDEX[a.category]?.licenseTierBenchmarks) : null;
+    a.kostnadenBarMer = golv != null && kostnadenBarMer(rader, niva.nyckel, a.annual_cost, a.billing_period);
     a.prisunderlag = underlagForRad(a, branchAnchors[a.category] ?? null, golv, niva);
     a._rader = undefined;
     // En rad i en planvalskategori (mobil) har ingen dom, och ett lagrat byte på den visas inte (C1-1, D1-1,
@@ -420,7 +421,7 @@ export function underlagForRad(a, ankare, golv, niva) {
   // visar inget tal per abonnemang på samma faktura. RM-R8, FV-A19.
   if (BRANCHINDEX[a?.category]?.bytesmalMotKategorigolv === true) return null;
   // En kund med E3 till exakt listpris och Teams Phone fick «20 % över listpris»: tillägget räknades in i licensens pris (GK-21).
-  if (niva?.medTillagg) return null;
+  if (a.kostnadenBarMer) return null;
   return byggPrisunderlag({
     annualCost: a.annual_cost,
     seats:      a.seat_count,

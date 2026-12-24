@@ -888,6 +888,16 @@ Var och en byggs i en egen PR, med egen granskning.
     och rutan säger nu vilken produkts listpris talet är, aldrig «det billigaste» (LR-08).
   · N-3: E3 till exakt listpris blev «20 % över listpris» i rummet när fakturan också bar Teams Phone. En licensrad med ett tillägg
     i årskostnaden får nu ingen procent och ingen poäng (GK-21). Lagat genom strykning.
+  *Tionde blicken blockerade på tre saker (`ops/GRANSKNING-sparren-tionde.md`, bc428b51):*
+  · T-1, infört av lagningen ovan: en licensrad med ett byte och ett tillägg föll till reservformeln för poäng, där tillägget ligger i
+    nämnaren. Dubbla listpriset plus ett driftavtal gick från 15 till 75. Raden får nu ingen poäng alls, och rummet säger «1 avtal kan
+    skärpas» (GK-21).
+  · T-2: ett tillägg för en del av månaden syntes inte, för lagningen räknade upp radtyper. Nu jämförs årskostnaden med nivåns egna
+    rader (`kostnadenBarMer`), så att varje orsak till en högre kostnad räknas. En öresrad tystar inte längre raden (del av T-4).
+  · T-3: varje inloggning ger en egen körning, och en äldre faktura jämfördes då med en nyare: «stigit med 25 %» när priset sjunkit.
+    Frågan tar nu bara fakturor som fanns innan filen först lästes (GK-20). Körd mot en riktig Postgres.
+  · *Loggat:* T-4, en rad utan familjenamn («E3 extra licenser») eller en avgift över en promille av kostnaden tystar licensraden.
+    *Förexisterande, utanför PR:en:* en tillagd E3-licens med fel antal gav dubbel årskostnad och «67 % över» i granskarens sond.
   · *Senare, egen PR:* räkna licensraden för sig i rummet med samma funktion som fakturavyn, så att raden får sin jämförelse tillbaka.
   *Kvar:* V3 (formen «koppla Fortnox» stryker sanna meningar ur modellens text; den vägen stängs av nästa PR) och V4
   (`api/fortnox/callback.mjs` skickar fel till `/connect`; ingen sida länkar dit).

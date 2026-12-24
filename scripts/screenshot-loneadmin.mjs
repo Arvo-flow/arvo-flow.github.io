@@ -90,9 +90,10 @@ const RUM_UNDER = await bygg([[10, 500], [5, 380]].map(([n, m], i) => ({ ...bas0
 // Tredje blickens T-1 och T-2. T-1: Microsoft till listpris och en lönefaktura långt över Fortnox pris, utan kort eftersom
 // en integrationsrad bär ordet Fortnox. Rummet sa «Allt är under kontroll». T-2: fyra kort, där lönekortet är störst.
 // Ny kopia per rum: berikaRader ändrar raden den får.
-const M365 = (o = {}) => ({ ...bas0, id: 20, supplier: 'Microsoft', normalized_supplier: 'Microsoft', category: 'saas-productivity', annual_cost: 8029, seat_count: 5,
-  line_items_json: [{ type: 'recurring_subscription', description: 'Microsoft 365 Business Standard', amount: 669.1, quantity: 5 }],
-  _rader: [{ type: 'recurring_subscription', description: 'Microsoft 365 Business Standard', amount: 669.1, quantity: 5 }], ...o });
+// Årskostnaden är licensradens egen, annars dömer rummet inte priset (GK-21).
+const M365 = (manad = 669.1) => ({ ...bas0, id: 20, supplier: 'Microsoft', normalized_supplier: 'Microsoft', category: 'saas-productivity', annual_cost: Math.round(manad * 12), seat_count: 5,
+  line_items_json: [{ type: 'recurring_subscription', description: 'Microsoft 365 Business Standard', amount: manad, quantity: 5 }],
+  _rader: [{ type: 'recurring_subscription', description: 'Microsoft 365 Business Standard', amount: manad, quantity: 5 }] });
 const LON = (o) => ({ ...bas0, id: 21, supplier: 'Hogia', normalized_supplier: 'Hogia', category: 'loneadmin', seat_count: 100, ...o });
 const RUM_T1 = await bygg([M365(), LON({ annual_cost: 145188, rattstorlek_json: { falt: 'loneadminRightsizing', headcount: 100, currentTotalMonthly: 12099, alreadyFortnox: true } })]);
 if (RUM_T1.analyses[0].arvoScore == null) { console.error('✗ premissen: Microsoft-raden bär ingen poäng, så T-1 prövar ingenting'); process.exit(1); }
@@ -104,7 +105,7 @@ const RUM_T2 = await bygg([spiris(31, 449), spiris(32, 249), spiris(33, 349),
 // Fjärde blicken. U-2: en kreditnota är ingen kostnad och tar inte bort domen. U-3: tre kort bär samma rubrik, och när
 // rummet fylls på (omläsning var fjärde sekund medan fakturor läses) får inget gammalt kort ligga kvar.
 const RUM_KREDIT = await (async () => {
-  const lista = [M365({ annual_cost: 20876 })]; const ankare = await buildBranchAnchors(lista); const berikade = berikaRader(lista, ankare);
+  const lista = [M365(20876 / 12)]; const ankare = await buildBranchAnchors(lista); const berikade = berikaRader(lista, ankare);
   const watched = [watchedCard({ supplier: 'Dustin', normalized_supplier: 'Dustin', category: 'it-tjanster', route: 'unsupported', triage_reason: 'credit_note' })];
   return { ok: true, analyses: berikade, watched, rum: byggRum(berikade, watched), branchAnchors: ankare, movements: {}, email: 'e@exempel.se' };
 })();

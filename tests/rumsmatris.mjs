@@ -36,7 +36,7 @@ function rad({ kategori, route, medPlatser, medByte, medDelar = false, medNetto 
     id: nastaId++, category: kategori, route, supplier: k.lev, normalized_supplier: k.lev,
     annual_cost: k.arlig, seat_count: medPlatser ? k.platser : null, should_switch: false,
     suggested_annual_cost: null, gross_saving: null, net_saving: null, triage_reason: null,
-    created_at: '2026-10-01T10:00:00Z', line_items_json: k.rader ?? null, lead_finding_json: null,
+    created_at: '2026-10-01T10:00:00Z', billing_period: 'monthly', line_items_json: k.rader ?? null, lead_finding_json: null,
   };
   if (medByte) {
     Object.assign(r, { should_switch: true, suggested_annual_cost: k.mal, gross_saving: k.arlig - k.mal,
