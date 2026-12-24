@@ -453,6 +453,72 @@ describe('FK · Koden läser antalet ur fakturans egen kolumn', () => {
     }
   });
 
+  // En faktura med kolumner, tryckt av pdfkit och läst av samma textlager som i produktion.
+  const RUBRIK = ['Beskrivning', 'Antal', 'À-pris', 'Belopp'];
+  const tryckt = async (rader, rubrik = RUBRIK) => {
+    const { default: PDFDocument } = await import('pdfkit');
+    const pdf = await new Promise((klar) => {
+      const doc = new PDFDocument({ size: 'A4', margin: 40 }); const delar = [];
+      doc.on('data', (d) => delar.push(d)); doc.on('end', () => klar(Buffer.concat(delar)));
+      [rubrik, ...rader].forEach((celler, r) => celler.forEach((c, k) => {
+        if (c !== '') doc.fontSize(10).text(c, [40, 300, 360, 430, 510][k], 60 + r * 16, { lineBreak: false });
+      }));
+      doc.end();
+    });
+    return (await extraheraTextlager(pdf)).tokens;
+  };
+  const lasta = (rader, tokens) => { korrigeraAntalUrKolumn(rader, tokens); return rader.map((r) => [r.quantity, r.antalKalla]); };
+
+  test('FK-15 · en rad hittas på sitt belopp, aldrig på en annan rads à-pris', async () => {
+    const tokens = await tryckt([
+      ['Microsoft 365 E3', '10', '500,00', '5 000,00'],
+      ['Microsoft 365 E3 (ny användare)', '1', '500,00', '500,00'],
+      ['Summa', '', '', '5 500,00'],
+    ]);
+    // Modellen har fel om båda raderna, så att det är pappret som svarar.
+    assert.deepEqual(lasta([{ amount: 5000, quantity: 7 }, { amount: 500, quantity: 7 }], tokens),
+      [[10, 'avlast'], [1, 'avlast']]);
+    // Hela vägen till platserna: 11 licenser à 500 kr, inte 20 à 275.
+    const { aggregateLineItems } = await import('../agents/test-invoice/extract.js');
+    const rad = (description, quantity, amount) => ({ description, quantity, unitPrice: 500, amount, type: 'recurring_subscription' });
+    assert.equal(aggregateLineItems({ supplier: 'Microsoft', billingPeriod: 'monthly', seatCount: 11,
+      lineItems: [rad('Microsoft 365 E3', 10, 5000), rad('Microsoft 365 E3 (ny användare)', 1, 500)] }, tokens).seatCount, 11);
+    // Ett belopp som bara finns som à-pris är ingen träff.
+    assert.equal(antalForRad(await tryckt([['Microsoft 365 E3', '10', '500,00', '5 000,00']]), { amount: 500 }).utfall,
+      AVLASNING.RAD_EJ_FUNNEN);
+    // Och ett belopp är inte en annan rads antal.
+    assert.deepEqual(lasta([{ amount: 10, quantity: 7 }], await tryckt([
+      ['Microsoft 365 E3', '10', '500,00', '5 000,00'], ['Porto', '2', '5,00', '10,00']])), [[2, 'avlast']]);
+    // Ett tal efter beloppet, här momsen, döljer inte raden.
+    assert.deepEqual(lasta([{ amount: 5000, quantity: 7 }], await tryckt([
+      ['Microsoft 365 E3', '10', '500,00', '5 000,00', '1 250,00']], [...RUBRIK, 'Moms'])), [[10, 'avlast']]);
+    // Heter beloppsrubriken något vi inte känner igen är radens sista tal beloppet.
+    assert.deepEqual(lasta([{ amount: 5000, quantity: 7 }, { amount: 500, quantity: 7 }], await tryckt([
+      ['Microsoft 365 E3', '10', '500,00', '5 000,00'], ['Microsoft 365 E3 (ny användare)', '1', '500,00', '500,00']],
+      ['Beskrivning', 'Antal', 'À-pris', 'Radtotal'])), [[10, 'avlast'], [1, 'avlast']]);
+    // En summarad med samma belopp gör inte raden flertydig, och ett belopp utan à-pris läses.
+    assert.deepEqual(lasta([{ amount: 5000, quantity: 7 }], await tryckt([
+      ['Microsoft 365 E3', '10', '', '5 000,00'], ['Summa', '', '', '5 000,00']])), [[10, 'avlast']]);
+  });
+
+  test('FK-16 · bär två rader samma belopp med olika antal gissar läsaren inte', async () => {
+    const tokens = await tryckt([
+      ['Microsoft 365 E3', '5', '420,00', '2 100,00'],
+      ['Microsoft 365 Business Premium', '10', '210,00', '2 100,00'],
+    ]);
+    assert.deepEqual(lasta([{ amount: 2100, quantity: 5 }, { amount: 2100, quantity: 10 }], tokens),
+      [[5, 'avlast'], [10, 'avlast']], 'modellens antal står tryckt på en av raderna');
+    assert.deepEqual(lasta([{ amount: 2100, quantity: 7 }], tokens), [[7, 'flertydig']], 'ett tal som inte står på någon av dem rörs inte');
+    // Den andra radens antal går inte att läsa: då kan det lästa talet höra till fel rad.
+    assert.deepEqual(lasta([{ amount: 2100, quantity: 10 }], await tryckt([
+      ['Microsoft 365 E3', '5', '420,00', '2 100,00'], ['Microsoft 365 Business Premium', '10 (1-31 maj)', '210,00', '2 100,00']])),
+      [[10, 'flertydig']]);
+    // En rubrik för à-priset som vi inte känner igen ger samma skydd den här vägen.
+    assert.deepEqual(lasta([{ amount: 5000, quantity: 10 }, { amount: 500, quantity: 1 }], await tryckt([
+      ['Microsoft 365 E3', '10', '500,00', '5 000,00'], ['Microsoft 365 E3 (ny användare)', '1', '500,00', '500,00']],
+      ['Beskrivning', 'Antal', 'Pris/enhet', 'Belopp'])), [[10, 'avlast'], [1, 'avlast']]);
+  });
+
   test('FK-13 · råtexten kan inte läcka genom en spridning eller en serialisering', async () => {
     // `textlager` är hela fakturans text, `tokens` varje positionerat fragment — kundens
     // dokument i klartext, på ett objekt som skickas runt i hela pipelinen. Varje konsument

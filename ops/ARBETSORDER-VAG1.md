@@ -921,6 +921,15 @@ Var och en byggs i en egen PR, med egen granskning.
 - **PR A är mergad:** PR #95, merge-commit bb636c51 (22 dec), efter fem granskningsvarv. Femte blicken loggade tre [VAKT]
   (`ops/GRANSKNING-fortnoxpriser-femte.md`): F5-1 (inget test går från lagrad kreditnota via `watchedCard` till `rumLage`),
   F5-2 (en ny avisering utan årtal blir grön efter årsskiftet) och F5-3 (rubriken i `lugn_omatt` låses bara av sonden).
+- **Antalet licenser lästes från fel fakturarad (funnet 24 dec, ur ett fall som tionde blicken på PR #100 loggade).** [KUND],
+  förexisterande sedan 8 sep, egen PR. Kolumnläsaren hittar en rad på dess belopp, men tog första raden där *någon* cell bar talet,
+  också à-priset. En vanlig form, «10 × 500» följt av «1 × 500», gav antalet 10 på båda raderna. Mätt genom hela handlern på main:
+  · 20 % över listpris: «275 kr för era 20 E3-licenser … under Microsofts» pris, och ingen besparing. Nu 11 licenser à 500 kr och
+    8 789 kr netto.
+  · Till listpris: «229,22 kr för era 20 E3-licenser». Nu 11 à 416,77 kr.
+  · Två rader med samma belopp men olika antal: en påhittad besparing på 10 222 kr. Nu ingen.
+  Korpusens 64 lästa fakturor bär inget sådant fall (0 av 173 rader fel, före och efter), så ingen tidigare mätning kunde visa det.
+  *Blind:* en rad som bara går att skilja på sin beskrivning. Då står modellens antal kvar, och utfallet heter `flertydig`.
 - **Avläst 22 dec: GitHubs regel `main-2` kräver fortfarande en godkänd review.** PR #95 gick igenom för att kontot får gå
   förbi regeln. Grundarordern 11 nov säger att kravet är borttaget. Agenten ändrar inte inställningen; den står under
   grundarens åtgärder i `ops/KORPLAN-VAG1.md` (punkt 7).

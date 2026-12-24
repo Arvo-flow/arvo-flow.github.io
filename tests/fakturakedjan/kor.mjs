@@ -71,10 +71,14 @@ function skapaPdf(fall) {
     doc.fontSize(14).text(ex.supplier);
     doc.fontSize(10).text(`Fakturadatum ${ex.date}`);
     doc.moveDown();
-    doc.text('Beskrivning   Antal   À-pris   Belopp');
-    for (const l of ex.lineItems) {
-      doc.text(`${l.description}   ${l.quantity ?? ''}   ${l.unitPrice ?? ''}   ${l.amount}`);
-    }
+    // Kolumner, som på en riktig faktura: kolumnläsaren hittar antalet på rubrikens plats i sidled (FK-15).
+    const kolumner = (celler) => {
+      const y = doc.y;
+      celler.forEach((c, i) => { if (c !== '') doc.text(String(c), [40, 330, 400, 480][i], y, { lineBreak: false }); });
+      doc.x = 40; doc.y = y + 14;
+    };
+    kolumner(['Beskrivning', 'Antal', 'À-pris', 'Belopp']);
+    for (const l of ex.lineItems) kolumner([l.description, l.quantity ?? '', l.unitPrice ?? '', l.amount]);
     doc.moveDown();
     doc.text(`Summa exkl. moms ${ex.invoiceTotal ?? ''}`);
     doc.end();
