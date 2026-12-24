@@ -898,6 +898,11 @@ Var och en byggs i en egen PR, med egen granskning.
     Frågan tar nu bara fakturor som fanns innan filen först lästes (GK-20). Körd mot en riktig Postgres.
   · *Loggat:* T-4, en rad utan familjenamn («E3 extra licenser») eller en avgift över en promille av kostnaden tystar licensraden.
     *Förexisterande, utanför PR:en:* en tillagd E3-licens med fel antal gav dubbel årskostnad och «67 % över» i granskarens sond.
+  *Elfte blicken: MERGAS (`ops/GRANSKNING-sparren-elfte.md`, 7761ab1e). PR #100 mergad 24 dec.* Dess fynd fanns alla redan på main:
+  · E-1, E-2, E-4 och E-5: `kostnadenBarMer` räknade en migrering eller backup som nämner nivån som licensen, och en kreditering
+    tystade raden. Lagat i PR:en om licensraderna, med tester för marginalerna (GK-21).
+  · E-6: «Supportavtal Microsoft 365 E3» räknades som en elfte licens och gav 3 998 kr i påhittad besparing. Lagat i samma PR (LN-12).
+  · *Kvar, E-3 [KUND]:* två nivåer på samma faktura och ett driftavtal ger bättre poäng än utan driftavtal (33 → 73). Hör till nästa rad.
   · *Senare, egen PR:* räkna licensraden för sig i rummet med samma funktion som fakturavyn, så att raden får sin jämförelse tillbaka.
   *Kvar:* V3 (formen «koppla Fortnox» stryker sanna meningar ur modellens text; den vägen stängs av nästa PR) och V4
   (`api/fortnox/callback.mjs` skickar fel till `/connect`; ingen sida länkar dit).

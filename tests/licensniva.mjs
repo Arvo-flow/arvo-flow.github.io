@@ -76,6 +76,25 @@ describe('LICENSNIVÅ · jämförelsen gäller kundens egen produkt', () => {
     assert.equal(lasLicensniva([{ description: 'Microsoft 365 E3 (EES exkl. Teams)' }]), null);
   });
 
+  test('LN-12 · en tjänst kring licensen räknas inte som en licens', async () => {
+    const { computeLikeForLikeSaasTarget } = await import('../agents/recommender/recommend.js');
+    const { BRANCHINDEX } = await import('../agents/recommender/branchindex.js');
+    const bok = BRANCHINDEX['saas-productivity'].licenseTierBenchmarks;
+    const E3 = { description: 'Microsoft 365 E3', type: 'recurring_subscription', quantity: 10, unitPrice: 417, unitPriceOre: 41677, amount: 4168, amountOre: 416770 };
+    for (const d of ['Supportavtal Microsoft 365 E3', 'Backup för Microsoft 365 E3', 'Säkerhetskopiering Microsoft 365 E3', 'Migrering till Microsoft 365 E3',
+      'Teams Phone, tillägg till Microsoft 365 E3', 'Drift av Microsoft 365 E3', 'Konsulttimmar Microsoft 365 E3', 'Startavgift Microsoft 365 E3',
+      'Migration Microsoft 365 E3', 'Installation Microsoft 365 E3', 'Uppstart Microsoft 365 E3', 'Onboarding Microsoft 365 E3', 'Utbildning Microsoft 365 E3',
+      'Förvaltning Microsoft 365 E3', 'Teams Phone för Microsoft 365 E3', 'Teams Rooms för Microsoft 365 E3']) {
+      assert.equal(lasLicensniva([{ description: d }]), null, d);
+      // En kund på listpris med en tjänst för 833 kr har elva rader men tio licenser, och inget att spara.
+      const mal = computeLikeForLikeSaasTarget([E3, { description: d, type: 'recurring_subscription', quantity: 1, unitPrice: 833, amount: 833 }], bok, 60012);
+      assert.deepEqual([mal.tierLines.map((t) => t.quantity), mal.savingPerYear < 60], [[10], true], `${d}: ${JSON.stringify(mal)}`);
+    }
+    // Motprovet: fler licenser av samma nivå är licenser, hur raden än är formulerad.
+    for (const d of ['Microsoft 365 E3 tillägg', 'Microsoft 365 E3 (Prorata tillägg)', 'Microsoft 365 E3 – tillagda användare', 'Microsoft 365 Enterprise E3, årsavtal'])
+      assert.equal(lasLicensniva([{ description: d }])?.nyckel, 'e3', d);
+  });
+
   test('LN-05 · blandad faktura → ingen enskild nivå att mäta helheten mot', () => {
     // Två olika nivåer på samma faktura: årskostnaden hör inte till någon av dem ensam.
     // Båda raderna bär produktfamiljen — annars prövar testet inte blandningen utan familjekravet.
