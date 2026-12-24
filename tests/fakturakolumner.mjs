@@ -484,9 +484,6 @@ describe('FK · Koden läser antalet ur fakturans egen kolumn', () => {
       assert.deepEqual(lasta(tva().reverse(), await tryckt([[E3, '1', '500,00', '500,00'], [E3, '10', '500,00', '5 000,00']])), [...facit].reverse());
       assert.deepEqual(lasta(tva(), await tryckt([[E3, '10', '500,00', '5 000,00'], [E3, '1', '500,00', '500,00']], ['Beskrivning', 'Antal', 'Pris/enhet', 'Radtotal', 'Belopp'])), facit);
       assert.deepEqual(lasta(tva(), await tryckt([[E3, '10', '500,00', '5 000,00', '1 250,00', '6 250,00'], [E3, '1', '500,00', '500,00', '125,00', '625,00']], FULL)), facit);
-      // Två licenser med 25 procent moms: antalet gånger momsen är à-priset. Raden är ändå redan tagen av sin egen post.
-      assert.deepEqual(lasta([{ amount: 1000, quantity: fel }, { amount: 500, quantity: fel }],
-        await tryckt([[E3, '2', '500,00', '1 000,00', '250,00', '1 250,00'], [E3, '1', '500,00', '500,00', '125,00', '625,00']], FULL)), [[2, 'avlast'], [1, 'avlast']]);
       // Öre i à-priset: 3 × 416,77 = 1 250,31. Och ett à-pris tryckt avrundat: 250 × 66,905 = 16 726,25.
       assert.deepEqual(lasta([{ amount: 1250, quantity: fel }, { amount: 417, quantity: fel }],
         await tryckt([[E3, '3', '416,77', '1 250,31'], [E3, '1', '416,77', '416,77']])), [[3, 'avlast'], [1, 'avlast']]);
@@ -495,6 +492,9 @@ describe('FK · Koden läser antalet ur fakturans egen kolumn', () => {
       // En avgift utan antal, lika stor som à-priset: licensens antal är inte avgiftens.
       assert.deepEqual(lasta(tva(), await tryckt([[E3, '10', '500,00', '5 000,00'], ['Startavgift', '', '', '500,00']])), [[10, 'avlast'], [fel, 'tom_cell']]);
     }
+    // Två licenser med 25 procent moms: 2 × 250 är också 500, så raden går ihop på två sätt och modellens antal avgör att den är de tvås.
+    assert.deepEqual(lasta([{ amount: 1000, quantity: 2 }, { amount: 500, quantity: 1 }],
+      await tryckt([[E3, '2', '500,00', '1 000,00', '250,00', '1 250,00'], [E3, '1', '500,00', '500,00', '125,00', '625,00']], FULL)), [[2, 'avlast'], [1, 'avlast']]);
     // Hela vägen till platserna: 11 licenser à 500 kr, inte 20 à 275.
     const { aggregateLineItems } = await import('../agents/test-invoice/extract.js');
     const rad = (description, quantity, amount) => ({ description, quantity, unitPrice: 500, amount, type: 'recurring_subscription' });
@@ -522,10 +522,38 @@ describe('FK · Koden läser antalet ur fakturans egen kolumn', () => {
     // Ett antal är inte ett belopp: 20 st i en månad gör inte raden till posten på 20 kr.
     assert.deepEqual(lasta([{ amount: 10, quantity: 3 }, { amount: 20, quantity: 3 }],
       await tryckt([['SMS', '20', '1', '0,50', '10,00'], ['Fax', '2', '1', '10,00', '20,00']], ['Beskrivning', 'Antal', 'Mån', 'À-pris', 'Belopp']))[0], [20, 'avlast']);
-    // Två poster med samma belopp: tryckt ordning, eller modellens antal när båda står på raderna. En tredje post får inte en främmande rad.
+    // Samma belopp på två poster, och en rad emellan bär talet i en annan kolumn: den raden är inte deras (tredje granskningens T-1).
+    const KV = ['Beskrivning', 'Antal', 'À-pris', 'Per månad', 'Per kvartal'], INKL = ['Beskrivning', 'Antal', 'À-pris', 'Inkl. moms', 'Belopp', 'Totalt'];
+    const las = async (poster, rader, rubrik) => lasta(poster.map(([amount, quantity]) => ({ amount, quantity })), await tryckt(rader, rubrik)).map(([q]) => q);
+    const nio = [E3, '9', '500,00', '4 500,00', '13 500,00'], tio = [E3, '10', '416,77', '520,96', '4 167,70', '5 209,63'];
+    assert.deepEqual(await las([[4500, 9], [1500, 3], [4500, 9]], [nio, [E3, '3', '500,00', '1 500,00', '4 500,00'], nio], KV), [9, 3, 9]);
+    assert.deepEqual(await las([[4168, 10], [3334, 8], [4168, 10]], [tio, [E3, '8', '416,77', '520,96', '3 334,16', '4 167,70'], tio], INKL), [10, 8, 10]);
+    // … också när modellen utelämnar raden emellan, i de vanligaste kolumnerna.
+    assert.deepEqual(await las([[4168, 10], [4168, 10]], [[E3, '10', '416,77', '4 167,70'], ['Konsulttid', '5', '833,54', '4 167,70'], [E3, '10', '416,77', '4 167,70']]), [10, 10]);
+    // Raden med tre licenser står först och bär de nios belopp som kvartal: dess eget antal är kvar.
+    assert.equal((await las([[1500, 3], [4500, 9]], [[E3, '3', '500,00', '1 500,00', '4 500,00'], nio], KV))[0], 3);
+    // Två licenser med moms, två gånger, och modellen läser fel: raderna är ändå deras, så den tillagda får sitt eget antal.
+    const par = [E3, '2', '500,00', '1 000,00', '250,00', '1 250,00'];
+    assert.deepEqual(await las([[500, 2], [1000, 3], [1000, 3]], [[E3, '1', '500,00', '500,00', '125,00', '625,00'], par, par], FULL), [1, 2, 2]);
+    // 900 kr är också 6 × 120 kr med moms. Raden är inte postens, så den rätta raden är tagen när 150 kr söks, och à-priset 150 lurar ingen.
+    assert.deepEqual(await las([[720, 6], [900, 6], [150, 3]], [[E3, '6', '120,00', '720,00', '180,00', '900,00'], [E3, '6', '150,00', '900,00', '225,00', '1 125,00'], [E3, '3', '50,00', '150,00', '37,50', '187,50']], FULL), [6, 6, 3]);
+    // À-priset saknas på raden med tre, så bara kvartalets 2 691 går ihop på den. Beloppet står också på de nios rad: ingen av dem är given.
+    assert.equal((await las([[897, 3], [2691, 9], [299, 1]], [[E3, '3', '', '897,00', '2 691,00'], [E3, '9', '299,00', '2 691,00', '8 073,00'], [E3, '1', '299,00', '299,00', '897,00']], KV))[0], 3);
+    // De tres kvartal är driftens månadsbelopp. Raden går ihop på två sätt, och driftens antal är inte tre: raden är kvar hos licenserna.
+    assert.equal((await las([[1500, 3], [4500, 1], [500, 1]], [[E3, '3', '500,00', '1 500,00', '4 500,00'], ['Drift', '', '', '4 500,00', '13 500,00'], [E3, '1', '500,00', '500,00', '1 500,00']], KV))[0], 3);
+    // Modellen hoppar över raden med tolv licenser och läser fel antal. Den ensamma licensen hittar ändå sin rad, eftersom 1 × 500 är 500.
+    assert.deepEqual(await las([[4000, 9], [500, 2]], [[E3, '8', '500,00', '4 000,00'], [E3, '12', '500,00', '6 000,00'], [E3, '1', '500,00', '500,00']]), [8, 1]);
+    // Samma lucka, men den sista raden saknar à-pris: då är modellens antal det som skiljer dess rad från de nios.
+    assert.deepEqual(await las([[2000, 4], [500, 1]], [[E3, '4', '500,00', '2 000,00'], [E3, '9', '500,00', '4 500,00'], [E3, '1', '', '500,00']]), [4, 1]);
+    // 10 × 100 = 1 000 och 4 × 50 = 200: antalet och beloppet räknas aldrig som radens à-pris, så raderna går ihop på ett enda sätt.
+    assert.deepEqual(await las([[1000, 5], [1000, 10]], [[E3, '5', '200,00', '1 000,00', '3 000,00'], ['Backup', '10', '100,00', '1 000,00', '3 000,00']], KV), [5, 10]);
+    assert.deepEqual(await las([[200, 4], [200, 1]], [['Backup', '4', '50,00', '200,00', '600,00'], ['Drift', '1', '200,00', '200,00', '600,00']], KV), [4, 1]);
+    // En kreditering tar sin rad som andra poster, och en post utan belopp får ingen rad.
+    assert.deepEqual(await las([[5000, 7], [-500, 7], [0, 7]], [[E3, '10', '500,00', '5 000,00'], ['Kreditering', '1', '500,00', '-500,00'], ['Gratis', '4', '0,00', '0,00']]), [10, 1, 7]);
+    // Två poster med samma belopp: modellens antal, om det står på en av raderna. Annars första raden, som förut.
     const tva = await tryckt([[E3, '5', '420,00', '2 100,00'], ['Microsoft 365 Business Premium', '10', '210,00', '2 100,00'], ['Tjänst', '1', '2 100,00', '25 200,00']]);
     const lika = (...antal) => lasta(antal.map((quantity) => ({ amount: 2100, quantity })), tva).map(([q]) => q);
-    assert.deepEqual([lika(5, 10), lika(10, 5), lika(null, null), lika(1, 1), lika(7, 5)], [[5, 10], [10, 5], [5, 10], [5, 10], [5, 10]]);
+    assert.deepEqual([lika(5, 10), lika(10, 5), lika(10, 10), lika(null, null), lika(1, 1)], [[5, 10], [10, 5], [10, 5], [5, 5], [5, 5]]);
   });
 
   test('FK-13 · råtexten kan inte läcka genom en spridning eller en serialisering', async () => {

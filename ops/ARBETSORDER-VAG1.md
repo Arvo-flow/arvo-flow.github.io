@@ -899,9 +899,9 @@ Var och en byggs i en egen PR, med egen granskning.
   · *Loggat:* T-4, en rad utan familjenamn («E3 extra licenser») eller en avgift över en promille av kostnaden tystar licensraden.
     *Förexisterande, utanför PR:en:* en tillagd E3-licens med fel antal gav dubbel årskostnad och «67 % över» i granskarens sond.
   *Elfte blicken: MERGAS (`ops/GRANSKNING-sparren-elfte.md`, 7761ab1e). PR #100 mergad 24 dec.* Dess fynd fanns alla redan på main:
-  · E-1, E-2, E-4 och E-5: `kostnadenBarMer` räknade en migrering eller backup som nämner nivån som licensen, och en kreditering
-    tystade raden. Lagat i PR:en om licensraderna, med tester för marginalerna (GK-21).
-  · E-6: «Supportavtal Microsoft 365 E3» räknades som en elfte licens och gav 3 998 kr i påhittad besparing. Lagat i samma PR (LN-12).
+  · *Kvar, egen PR om tjänster, E-1, E-2, E-4 och E-5:* `kostnadenBarMer` räknar en migrering eller backup som nämner nivån som licensen,
+    och en kreditering tystar raden. Ett försök i PR #101 vilade på en ordlista, fälldes av två granskningar och ströks.
+  · *Kvar, samma PR, E-6 [KUND]:* «Supportavtal Microsoft 365 E3» räknas som en elfte licens och ger 3 998 kr i påhittad besparing.
   · *Kvar, E-3 [KUND]:* två nivåer på samma faktura och ett driftavtal ger bättre poäng än utan driftavtal (33 → 73). Hör till nästa rad.
   · *Senare, egen PR:* räkna licensraden för sig i rummet med samma funktion som fakturavyn, så att raden får sin jämförelse tillbaka.
   *Kvar:* V3 (formen «koppla Fortnox» stryker sanna meningar ur modellens text; den vägen stängs av nästa PR) och V4
@@ -943,11 +943,20 @@ Var och en byggs i en egen PR, med egen granskning.
   `ops/KORPLAN-VAG1.md`. Båda reglerna är strukna. I stället: **en tryckt rad hör till en radpost, störst belopp först** (FK-15). Raden
   under «10 × 500 = 5 000» är redan tagen av sin egen post när beloppet 500 söks. Läsaren lämnar mains val bara när den raden bevisligen
   är en annan posts, så en ensam licensrad läses exakt som på main (FK-16).
-  *Mätt:* den andra granskarens layouter (månad och år, månad och kvartal, avtalsvärde, moms, summering), hela fakturor genom läsaren, tre
-  frön: 0 av 139 000 rätta antal tappade i tryckt ordning och 4 490 av 4 908 fel rättade. Saknar modellen en rad: 0 av 108 700.
-  Svarar modellen i en annan ordning än fakturan och två rader har samma belopp kan paret bli omkastat: 115 av 130 400.
-  *Sabotage:* 13 av 14 fäller. Det fjortonde (toleransen per styck hundra gånger större) fäller inget test: en vidare tolerans känner igen fler
-  egna rader. Hela kedjan prövas i FV-M1: tio licenser och en tillagd blir 11 à 500 kr och 8 789 kr netto.
+  *Tredje blicken blockerade på en sak (`ops/GRANSKNING-licensrader-tredje.md`), också den införd av PR:en.* T-1: två poster med samma
+  belopp delades ut i tryckt ordning, så en rad som bara råkade bära talet i en annan kolumn fick licensernas plats. 10, 8 och 10
+  licenser med priser inklusive moms gav 8 006 kr i påhittad besparing, fast modellen läst rätt.
+  *Regeln efter lagningen, i två meningar.* Mains rad gäller, utom när den bevisligen är en annan posts. Har flera poster samma belopp
+  gäller modellens antal, om det står på en rad vars enda uträkning (antal × à-pris) ger just det beloppet.
+  *Mätt mot main, hela fakturor genom läsaren, 24 dec.* Åtta kolumnuppsättningar, 1–8 rader, 1–15 licenser per rad (nio och tio ingår),
+  och modellen läser rätt, ett för mycket, inget alls, grannradens antal, i annan ordning eller hoppar över en rad:
+  · Läser modellen alla antal rätt, eller alla fel, förstörs 0 fakturor i tio lägen om 20 000. Mellan 527 och 7 168 rättas per läge.
+  · Är vart tredje antal fel förstörs 1 av 5 600 i tre av åtta lägen. Då delar tre eller fler rader samma tal i olika kolumner.
+  · En ensam radpost: 0 av 60 000 skiljer sig från main.
+  · Korpusen: 173 rader i 64 fakturor, 0 skiljer.
+  *Sabotage:* 21 av 21 fäller, på hela sviten. Sju fällde först noll. Ett svep visade att sex av de detaljerna räddar fakturor. Den sjunde
+  syntes inte i svepet och bärs av ett konstruerat fall. Alla sju har nu ett test (FK-16). Hela kedjan prövas i FV-M1: tio licenser och en tillagd blir 11 à 500 kr
+  och 8 789 kr netto.
   *Loggat, förexisterande [KUND], egna PR:er:*
   · En tjänst som namnger nivån räknas som en licens: «Supportavtal Microsoft 365 E3 1 × 833» bredvid 10 E3 till listpris ger 11 licenser
     och 3 998 kr i påhittad besparing. En ordlista håller inte. Nästa försök kräver tre samtidiga tecken: raden börjar med ett tjänsteord,
@@ -955,6 +964,10 @@ Var och en byggs i en egen PR, med egen granskning.
   · **En rabattrad räknas inte in i licenspriset:** 10 E3 à 500 kr och «Rabatt −832» är exakt listpris, men svaret blir «+7 990 kr första
     året». Går före kön.
   · «10 × 450 (rabatterat från 500)» följt av «1 × 500»: raden är inte bevisat en annan posts, så antalet blir 10, som på main.
+  · **Periodregeln vilar på antalet (tredje blickens T-2).** Säger modellen «kvartal» om en månadsfaktura utan datum rättar `extract.js` det
+    bara när minst två rader bär fem enheter eller fler. Med det felaktiga antalet 10 på båda raderna slog regeln till av misstag. Med det
+    rätta antalet, 10 och 1, gör den inte det, och årskostnaden blir 15 356 kr i stället för 46 068. Åt andra hållet blir en verklig
+    kvartalsfaktura med 10 och 1 licenser rätt först nu. Regeln ska läsa fakturans period, inte gissa ur antalet. Egen PR.
 - **Avläst 22 dec: GitHubs regel `main-2` kräver fortfarande en godkänd review.** PR #95 gick igenom för att kontot får gå
   förbi regeln. Grundarordern 11 nov säger att kravet är borttaget. Agenten ändrar inte inställningen; den står under
   grundarens åtgärder i `ops/KORPLAN-VAG1.md` (punkt 7).

@@ -15,7 +15,7 @@ Byggaren skriver om det här blocket vid varje kontrollpunkt (rutinen, avsnitt 5
 startar om läser blocket först.
 
 - **Underlag till Fable, avgjort av byggaren 24 dec (Fable: 429, inga krediter).** *Problemet:* varje regel som skiljer licensrader från annat med
-  ord eller à-pris fälldes av nästa granskning (PR #101, två varv). *Frågorna:* håller «en tryckt rad hör till en radpost, störst belopp
+  ord eller à-pris fälldes av nästa granskning (PR #101, två varv; det tredje fällde fördelningen av lika belopp, lagat 24 dec). *Frågorna:* håller «en tryckt rad hör till en radpost, störst belopp
   först» (`paraRader`, `lib/fakturakolumner.js`), ska tjänsterna strykas ur PR:en, och hur räknas en rabattrad in i licenspriset? *Beslutet:* regeln
   håller i mätningen, eftersom den bara lämnar mains val när raden bevisligen är en annan posts. Tjänsterna är strukna och får en egen PR. Rabatten får en
   egen PR direkt efter #101. Kan Fable anropas igen är frågan om rabatten den som är värd ett pass.
