@@ -628,6 +628,18 @@ export const LFL_TIER_RE = [
   { key: 'business-basic',   re: /business[\s-]basic/i },
 ];
 
+// En minusrad utan ordet är något annat: «Microsoft 365 E3, −1 st» är en licens mindre, och en kreditering rättar något äldre (RB-04).
+const arRabattrad = (rad) => Number(rad.amount) < 0 && /rabatt|discount/i.test(rad.description ?? '');
+
+/** Rabattraderna som hör till licenserna. «Rabatt Teams Phone» hör till raden Teams Phone, om den står på fakturan, och följer med den som förut (RB-03). */
+function licensernasRabatter(rader, arLicens) {
+  const ord = (rad) => (String(rad.description ?? '').toLowerCase().match(/[a-zåäöé]{4,}/g) ?? []).filter((o) => !/^(rabatt|discount)/.test(o));
+  const licenser = rader.filter((r) => arLicens(r)), licensord = new Set(licenser.flatMap(ord));
+  const tjanstord = rader.filter((r) => !arRabattrad(r) && !arLicens(r)).flatMap(ord).filter((o) => !licensord.has(o));
+  const gallerTjanst = (rabatt) => !arLicens(rabatt) && ord(rabatt).some((o) => tjanstord.some((t) => t.startsWith(o) || o.startsWith(t)));
+  return licenser.length > 0 ? rader.filter((r) => arRabattrad(r) && !gallerTjanst(r)) : [];
+}
+
 /**
  * Like-for-like SaaS cost calculation: mirrors the customer's actual license mix.
  * Each tier is benchmarked at its own price (no downgrade). Non-tier add-ons
@@ -644,7 +656,11 @@ export const LFL_TIER_RE = [
  * @param {Array}  lineItems      - extracted lineItems (must include quantity per tier line)
  * @param {Object} tierBenchmarks - BRANCHINDEX['saas-productivity'].licenseTierBenchmarks
  * @param {number} annualCost     - extracted.annualCost (used to derive billing multiplier)
- * @returns {{ suggestedAnnualCost, savingPerYear, dominantTierKey, tierLines, addonLines } | null}
+ *
+ * En löpande rabatt sänker licensernas pris och räknas aldrig som en licens eller som en tjänst bredvid (RB-01). `rabatt` säger hur säkert det är:
+ * 'inraknad' (raden namnger nivån, eller fakturan bär bara licenser av en nivå), 'fordelad' (bara licenser, flera nivåer: efter belopp) eller 'oviss'
+ * (den kan gälla något annat). En oviss rabatt räknas helt på licenserna, så besparingen blir aldrig för hög.
+ * @returns {{ suggestedAnnualCost, savingPerYear, dominantTierKey, tierLines, addonLines, rabatt } | null}
  */
 export function computeLikeForLikeSaasTarget(lineItems, tierBenchmarks, annualCost) {
   if (!Array.isArray(lineItems) || lineItems.length === 0) return null;
@@ -756,9 +772,11 @@ export function computeLikeForLikeSaasTarget(lineItems, tierBenchmarks, annualCo
   const tierAcc    = {};
   const addonLines = [];
   let addonAnnualTotal = 0;
+  const rabatter = licensernasRabatter(lines, (l) => !!tierBenchmarks[radensNiva(l.description ?? '')]);
 
   for (const item of lines) {
     const tierKey = radensNiva(item.description ?? '');
+    if (rabatter.includes(item)) continue;   // räknas in nedan, när varje nivås belopp är summerat
     // ── ETT ANTAL FÅR DRIVA PENGAR BARA OM DET STÅR PÅ PAPPRET (2026-09-08) ─────────────────
     // `if (qty == null) return null` nedan ÄR korrekt fail-closed (KV-06) — och besegras av att modellen
     // FYLLER fältet. Grundarens faktura: Antal-kolumnen tom, maskinen skrev 10 = belopp ÷ à-pris.
@@ -807,6 +825,22 @@ export function computeLikeForLikeSaasTarget(lineItems, tierBenchmarks, annualCo
     }
   }
 
+  let rabatt = null;
+  const barAnnat = addonLines.length > 0 || lineItems.some((l) => !lines.includes(l) && Number(l.amount) > 0);
+  for (const item of rabatter) {
+    const niva = radensNiva(item.description ?? ''), egen = tierAcc[niva];
+    const nivaer = egen ? [egen] : Object.values(tierAcc);
+    const summa = nivaer.reduce((s, t) => s + t.billedRunRate, 0);
+    for (const t of nivaer) {
+      const andel = summa > 0 ? t.billedRunRate / summa : 1 / nivaer.length;
+      t.billedRunRate += runRate(item) * andel;
+      t.felBudgetKr += felBudget(item) * andel;
+      if (!(t.billedRunRate > 0)) t.oprisbar = true;   // rabatten äter upp hela beloppet: inget pris per licens
+    }
+    const laget = !egen && (niva || barAnnat) ? 'oviss' : nivaer.length > 1 ? 'fordelad' : 'inraknad';
+    rabatt = ['oviss', 'fordelad', 'inraknad'].find((x) => x === laget || x === rabatt);   // det osäkraste läget gäller hela texten
+  }
+
   const tierLines = Object.entries(tierAcc).map(([key, t]) => ({
     key,
     quantity:         t.quantity,
@@ -849,6 +883,7 @@ export function computeLikeForLikeSaasTarget(lineItems, tierBenchmarks, annualCo
     dominantTierKey: dominantEntry?.key ?? null,
     tierLines,
     addonLines,
+    rabatt,
   };
 }
 
@@ -973,6 +1008,8 @@ export function lflPrisgap(lfl) {
   const nivaRiktningar = tiers.map(riktningFor);
   const eniga = new Set(nivaRiktningar).size === 1;
   const riktning = eniga ? nivaRiktningar[0] : aggRiktning;
+  // En oviss rabatt är räknad helt på licenserna. Ligger de ändå över listpris är det sant hur rabatten än fördelas; annars är riktningen okänd (RB-03).
+  if (lfl.rabatt === 'oviss' && riktning !== 'over') return null;
 
   // ── ETT TAL FÅR ALDRIG MOTSÄGA SIN EGEN DOM (2026-09-09) ─────────────────────────────────
   // Öresmätningen visade en sista lögn: en kund på exakt listpris utan öresavläsning fick
@@ -1111,11 +1148,19 @@ function buildOfaststalltPrisReasoning({ supplier, lfl, tiers }) {
   const label = LFL_TIER_LABELS[t.key] ?? t.key;
   const namn = supplier || 'er nuvarande leverantör';
   return `Era ${t.quantity} ${label}-licenser via ${namn} går inte att prissätta per licens: `
-    + `fakturan bär en delperiodsrad utan à-pris, och ett delperiodsbelopp är inte en prislapp. `
+    + (lfl?.rabatt ? `fakturan bär en rabatt, och vi kan inte räkna ut vad en licens kostar efter den. `
+      : `fakturan bär en delperiodsrad utan à-pris, och ett delperiodsbelopp är inte en prislapp. `)
     + `Microsofts publika årsavtalspris för samma licens är ${fmtKrUnit(t.benchmarkMonthly)} kr `
     + `per användare och månad — men vi hävdar ingen riktning mot det talet förrän ert eget `
     + `à-pris går att läsa ur fakturaraderna, och rekommenderar därför inget byte på prisargument.`;
 }
+
+/** Vad priset per licens bär när fakturan har en löpande rabatt (RB-02). Tom utan rabatt. */
+const rabattMening = (lfl) => ({
+  inraknad: ' Rabatten på fakturan är inräknad.',
+  fordelad: ' Rabatten på fakturan är inräknad och fördelad efter vad licenserna kostar.',
+  oviss: ' I ert pris är en rabatt på fakturan räknad helt på licenserna. Gäller den något annat är ert pris per licens högre.',
+}[lfl?.rabatt] ?? '');
 
 function buildInteGapReasoning({ supplier, lfl, tiers, billingCycleType }) {
   const gap = lflPrisgap(lfl);
@@ -1138,7 +1183,7 @@ function buildInteGapReasoning({ supplier, lfl, tiers, billingCycleType }) {
   const parts = [
     `Ni betalar ${fmtKrUnit(dominant.billedUnitMonthly)} kr per användare och månad för era ` +
     `${dominant.quantity} ${dLabel}-licenser via ${supplierName} — Microsofts publika ` +
-    `årsavtalspris för exakt samma licens är ${fmtKrUnit(dominant.benchmarkMonthly)} kr.`,
+    `årsavtalspris för exakt samma licens är ${fmtKrUnit(dominant.benchmarkMonthly)} kr.` + rabattMening(lfl),
   ];
 
   // ── VARJE MENING OM «ÖVRIGA NIVÅER» ÄR SANN PER KONSTRUKTION ────────────────────────────
@@ -1195,8 +1240,8 @@ function buildInteGapReasoning({ supplier, lfl, tiers, billingCycleType }) {
     // inget fanns. Samma skopning gäller även när rader lämnats oprissatta.
     const skopa = gap.heterogen || (gap.oprissattaLicensrader?.length ?? 0) > 0;
     parts.push(
-      `Ni betalar alltså exakt Microsofts listpris — inget återförsäljarpåslag, men heller ingen ` +
-      `rabatt. ` + (skopa
+      (lfl.rabatt ? `Ni betalar alltså exakt Microsofts listpris när rabatten är inräknad. `
+        : `Ni betalar alltså exakt Microsofts listpris — inget återförsäljarpåslag, men heller ingen rabatt. `) + (skopa
         ? `För era ${dLabel}-licenser finns inget publikt pris att byta ned till; utrymmet ligger `
           + `i förhandling, inte i ett byte.`
         : `Det finns inget publikt pris att byta ned till; utrymmet ligger i förhandling, `
@@ -1244,7 +1289,7 @@ export function buildLikeForLikeReasoning({
     parts.push(
       `Ni betalar ${fmtKrUnit(dominant.billedUnitMonthly)} kr per användare och månad för era ` +
       `${dominant.quantity} ${dLabel}-licenser via ${supplierName} — Microsofts publika årsavtalspris ` +
-      `för exakt samma licens är ${fmtKrUnit(dominant.benchmarkMonthly)} kr.`
+      `för exakt samma licens är ${fmtKrUnit(dominant.benchmarkMonthly)} kr.` + rabattMening(lfl)
     );
   } else {
     // ⚠️ HÄR STOD «prissätts ÖVER Microsofts publika årsavtalspris» (granskningens K3). Grenen

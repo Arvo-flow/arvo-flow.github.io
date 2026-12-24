@@ -942,26 +942,52 @@ Var och en byggs i en egen PR, med egen granskning.
   annan post redan tagit raden (Q-1, 20 006 kr i påhittad besparing på en faktura med rabatt- och bruttokolumn). Den femte regeln frågar inte det. Den
   frågar bara om main gett två poster samma rad, och väljer sedan mellan två antal som redan finns. Fable svarade 429 efter andra varvet, så
   byggaren har avgjort båda gångerna; underlaget står i `ops/KORPLAN-VAG1.md`.
-  *Mätt mot main, hela fakturor genom läsaren, 24 dec* (byggarens och fjärde granskarens rutnät, 23 kolumnuppsättningar, 1–8 rader):
+  *Mätt mot main, hela fakturor genom läsaren, 24 dec* (byggarens och fjärde granskarens rutnät, 18 olika kolumnuppsättningar, 1–8 rader):
   · Modellen läser rätt, även i annan ordning eller när den hoppar över en rad: 0 av 340 000 fakturor blir fel, 55 310 rättas helt.
   · Modellen läser inga antal: 0 av 85 000 skiljer sig från main.
   · Modellen läser fel, vart tredje antal eller alla: 44 av 295 000 blir fel som var rätt, 46 025 rättas. Då är modellens fel antal tryckt på en annan
     rad som råkar gå ihop till samma belopp.
-  · En ensam radpost: 0 av 60 000 skiljer. Korpusen: 0 av 173 rader i 64 fakturor.
+  · En ensam radpost: 0 av 60 000 skiljer. Korpusen: 0 av 173 rader i 64 fakturor, men bara en faktura har två poster på samma rad.
   · Alla fall ur de fyra granskningarna genom hela handlern: samma svar som på main, eller det rätta.
+  *Femte blicken: MERGAS (`ops/GRANSKNING-licensrader-femte.md`, 534ee12e).* Hela handlern på 2 200 fakturor: 874 närmare sanningen, 0 längre ifrån när
+  modellen läser rätt. R-3 (otestad likhet på beloppet) och R-4 (en rad utan antal gick ihop till belopp under en krona) är lagade i rabattens PR.
   *Sabotage:* 14 av 14 fäller på hela sviten. FK-17 kör 6 000 fakturor i sex kolumnuppsättningar, och den förra regeln faller på den.
   *Blind, som på main:* läser modellen fel när main också gör det står felet kvar. En avgift utan tryckt antal, lika stor som licensens à-pris, får
   licensens antal.
   *Loggat, förexisterande [KUND], egna PR:er:*
   · En tjänst som namnger nivån räknas som en licens: «Supportavtal Microsoft 365 E3 1 × 833» bredvid 10 E3 till listpris ger 11 licenser
-    och 3 998 kr i påhittad besparing. En ordlista håller inte. Nästa försök kräver tre samtidiga tecken: raden börjar med ett tjänsteord,
+    och 3 998 kr i påhittad besparing. Kostar tjänsten lika mycket som licensraden dolde mains felläsning felet; efter #101 syns det också där:
+    2 E3 till listpris och «Supportavtal E3» på 833,54 kr ger 4 010 kr (R-1, 0,3 % av fakturorna med en sådan tjänst). Går därför näst efter
+    rabatten, före kön. En ordlista håller inte. Nästa försök kräver tre samtidiga tecken: raden börjar med ett tjänsteord,
     en annan rad bär samma nivå utan tjänsteord, och styckpriset ligger långt från den radens.
-  · **En rabattrad räknas inte in i licenspriset:** 10 E3 à 500 kr och «Rabatt −832» är exakt listpris, men svaret blir «+7 990 kr första
-    året». Går före kön.
+  · En rabattrad räknades inte in i licenspriset. Lagat i nästa PR, punkten nedan.
   · **Periodregeln vilar på antalet (tredje blickens T-2).** Säger modellen «kvartal» om en månadsfaktura utan datum rättar `extract.js` det
     bara när minst två rader bär fem enheter eller fler. Med det felaktiga antalet 10 på båda raderna slog regeln till av misstag. Med det
     rätta antalet, 10 och 1, gör den inte det, och årskostnaden blir 15 356 kr i stället för 46 068. Åt andra hållet blir en verklig
     kvartalsfaktura med 10 och 1 licenser rätt först nu. Regeln ska läsa fakturans period, inte gissa ur antalet. Egen PR.
+- **En rabatt på en licensfaktura räknades inte in i licenspriset (funnet 24 dec, vid genomgången av tjänsteraderna i PR #101).** [KUND],
+  förexisterande, egen PR. Raden låg som en tjänst bredvid licensen, alltså lika stor på båda sidor av jämförelsen. Namngav den nivån räknades
+  den i stället som en licens. Mätt genom hela handlern, tio E3 à 500 kr och en rabatt på 832 kr (netto listpris):
+  · «Rabatt»: «Ni betalar 500 kr» och «+7 990 kr första året». Nu 416,80 kr och inget byte.
+  · «Rabatt Microsoft 365 E3»: «378,91 kr för era 11 E3-licenser … under Microsofts eget listpris». Nu 416,80 kr för tio.
+  · E3 till listpris och «Rabatt 10 %»: «inget påslag, men heller ingen rabatt». Nu 375,07 kr, «Rabatten på fakturan är inräknad».
+  · 600 kr och 500 kr i rabatt: 17 590 kr netto. Nu 12 790 kr, räknat på 550 kr per licens.
+  *Regeln:* en löpande rabatt sänker priset på den nivå den namnger. Namnger den ingen delas den efter vad nivåerna kostar. Bär fakturan också
+  annat än licenser, löpande eller en gång, vet vi inte vad rabatten gäller: då räknas hela på licenserna, texten säger det, och ligger priset då på eller under
+  listpris sägs ingen riktning. Så kan besparingen bli för låg men aldrig för hög. «Rabatt Teams Phone» hör till raden Teams Phone (RB-01 till RB-04).
+  *Rummet:* utan bytet hade rummet börjat säga «8 % över listpris» om tio E3 med support och rabatt, för rabatten dolde supporten i summan.
+  `kostnadenBarMer` prövar nu kostnaden utan minusraden, och raden får ingen procent och ingen poäng (GK-21).
+  *Mätt mot main:* 40 000 slumpade licensfakturor utan rabattrad ger samma tal och text i alla. Med en rabatt som inte namnger något går licensernas
+  pris ihop med fakturan i alla (på main i ingen), och besparingen är aldrig högre än på main. 30 fakturor genom hela handlern, bredvid main.
+  *Struket före granskning:* en regel som gjorde om «engångs» till löpande för rabatter. Den hade gjort «Rabatt iPhone −500» löpande och sänkt
+  årskostnaden med 6 000 kr. Den riktiga modellen kallade tre av tre rabatter på abonnemangsfakturor löpande (`teach-loop/results.json`,
+  `test-snapshots/bredband-3.json`).
+  *Blind, som på main:* en rabatt modellen kallar engångs räknas inte in, en rabatt som inte kallar sig rabatt inte heller, och en kreditering med
+  positivt antal som namnger nivån räknas som en licens till.
+  *Loggat, [KUND], förexisterande, egen PR:* tio E3 à 500 kr och en rad med «−1 st» är nio licenser, men svaret blir «225 kr för era 20 E3-licenser».
+  Kolumnläsaren läser inte ett tryckt minustecken i antalet, så raden får de tios antal.
+  *Loggat, [KUND], förexisterande, egen PR:* E3 till exakt listpris och ett supportavtal ger «Skillnaden ligger helt i fakturerat à-pris …
+  62 016 kr i dag mot 62 012 kr». Fyra kronor om året är vår egen avrundning, inte en skillnad.
 - **Avläst 22 dec: GitHubs regel `main-2` kräver fortfarande en godkänd review.** PR #95 gick igenom för att kontot får gå
   förbi regeln. Grundarordern 11 nov säger att kravet är borttaget. Agenten ändrar inte inställningen; den står under
   grundarens åtgärder i `ops/KORPLAN-VAG1.md` (punkt 7).

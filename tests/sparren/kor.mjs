@@ -129,13 +129,17 @@ ut.bevakade = { framat: await rumsrad(omDagar(200)), utan: await rumsrad(null), 
 // Tio Business Standard till exakt listpris, ensamma och tillsammans med en rad till (GK-21).
 const LICENS = { description: 'Microsoft 365 Business Standard', quantity: 10, unitPrice: 134, amount: 1338, type: 'recurring_subscription' };
 const licensMed = (rad, ar = 0, extra = {}) => rumsrad(omDagar(-5), { supplier: 'Microsoft', normalized_supplier: 'Microsoft', category: 'saas-productivity', route: 'auto', triage_reason: null, billing_period: 'monthly',
-  annual_cost: 16058 + ar, seat_count: 10, line_items_json: [LICENS, ...(rad ? [rad] : [])], ...extra });
+  annual_cost: 16058 + ar, seat_count: 10, line_items_json: [LICENS, ...[rad ?? []].flat()], ...extra });
 const telefoni = { description: 'Microsoft Teams Phone Standard', quantity: 10, unitPrice: 84, amount: 840, type: 'recurring_subscription' };
 const byte = { should_switch: true, gross_saving: 16058, net_saving: 12846, suggested_annual_cost: 16058, suggested_supplier: 'Microsoft 365 Business Standard' };
 ut.tillagg = { ensam: await licensMed(null), telefoni: await licensMed(telefoni, 10080), support: await licensMed({ description: 'Supportavtal', quantity: 1, amount: 500, type: 'recurring_subscription' }, 6000),
   // Telefonin tillagd mitt i månaden: halva beloppet på fakturan, hela i årskostnaden.
   delAvManad: await licensMed({ ...telefoni, amount: 420, type: 'one_time_fee', is_prorata: true }, 10080), utanPeriod: await licensMed(null, 0, { billing_period: null }),
   start: await licensMed({ description: 'Startavgift', quantity: 1, amount: 900, type: 'one_time_fee' }), rabatt: await licensMed({ description: 'Rabatt', quantity: 1, amount: -100, type: 'recurring_subscription' }, -1200),
+  // Supporten och rabatten tar ut varandra, så årskostnaden är licensens på kronan. Ändå vet vi inte vad licensen kostar.
+  rabattOchSupport: await licensMed([{ description: 'Supportavtal', quantity: 1, amount: 500, type: 'recurring_subscription' }, { description: 'Rabatt', quantity: 1, amount: -500, type: 'recurring_subscription' }]),
+  egenRabatt: await licensMed({ description: 'Rabatt Microsoft 365 Business Standard', quantity: 1, amount: -100, type: 'recurring_subscription' }, -1200),
+  kredit: await licensMed({ description: 'Kreditering', quantity: 1, amount: -500, type: 'one_time_fee' }),
   ore: await licensMed({ description: 'Öresutjämning', quantity: 1, amount: 1, type: 'recurring_subscription' }, 12),
   tillagdLicens: await licensMed({ ...LICENS, description: 'Microsoft 365 Business Standard (tillagda)', quantity: 2, amount: 134, type: 'one_time_fee', is_prorata: true }, 3216, { seat_count: 12 }),
   ar: await licensMed(null, 0, { billing_period: 'annual', line_items_json: [{ ...LICENS, unitPrice: 1606, amount: 16058 }] }),
