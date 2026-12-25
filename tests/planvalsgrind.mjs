@@ -95,7 +95,7 @@ describe('PG · planvalsgrinden i fakturavägen (grundarbeslut 2026-11-04)', () 
 
   test('PG-04 · grinden är ett hölje runt hela recommend(), och den inre grenen finns inte', () => {
     const src = las('agents/recommender/recommend.js');
-    assert.match(src, /const svar = planvalsgrind\(input, await recommendUtanValutagrind\(input, opts\)\);/);
+    assert.match(src, /const svar = avdragsgrind\(input, planvalsgrind\(input, await recommendUtanValutagrind\(input, opts\)\)\);/);
     assert.equal((src.match(/\?\.bytesmalMotKategorigolv/g) ?? []).length, 1, 'deklarationen läses på ett ställe');
   });
 });

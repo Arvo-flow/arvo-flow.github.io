@@ -11,7 +11,7 @@ import { test, describe } from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { aggregateLineItems } from '../agents/test-invoice/extract.js';
-import { computeLikeForLikeSaasTarget, lflPrisgap, buildLikeForLikeReasoning, formatPrompt } from '../agents/recommender/recommend.js';
+import { avdragsgrind, computeLikeForLikeSaasTarget, lflPrisgap, buildLikeForLikeReasoning, formatPrompt } from '../agents/recommender/recommend.js';
 import { BRANCHINDEX } from '../agents/recommender/branchindex.js';
 import { fakturaLage, UTAN_JAMFORELSE } from '../lib/lagesregister.js';
 import { ANALYSRUBRIKER, diagnosMening } from '../src/lib/diagnos.js';
@@ -159,9 +159,24 @@ describe('RB · En rabatt hör till licensernas pris', () => {
     // Avdraget namnger en annan rad på fakturan: då är det den radens, och licensen har sitt pris.
     tydligt([rad(E3, 10, 500), rad('Teams Phone', 10, 95), rabatt(100, 'Rabatt Teams Phone')], 500);
     tydligt([rad(E3, 10, 500), rad('Installation', 1, 5000, start), rabatt(100, 'Rabatt på installation')], 500);
-    for (const [rader, namn] of [[[rad('Teams Phone', 10, 95)], `Rabatt Teams Phone och ${E3}`], [[rad('Frakt', 1, -50)], 'Rabatt frakt'], [[rad('IT', 1, 50)], 'Rabatt audit'], [[rad(null, 1, 50)], 'Rabatt'], [[], `Rabatt på ${E3}: 3 st`], [[], `Rabatt ${E3} + Copilot`],
+    // Andra blicken på #104 (O-2): ett ord till på den andra raden eller i avdraget räckte för att en rätt besparing skulle försvinna.
+    for (const [namn, avdraget] of [['Microsoft Teams Phone Standard', 'Rabatt 10 % Teams Phone'], ['Supportavtal 2026', 'Rabatt supportavtal'], ['Teams Phone', 'Rabatt Teams Phone mars'], ['Backup Premium', 'Kundrabatt för backup'], ['Backup Premium', 'Kreditering av backup'], ['Support Premium', 'Support credit']])
+      tydligt([rad(E3, 10, 500), rad(namn, 1, 1000), rabatt(100, avdraget)], 500);
+    // En öresavrundning flyttar inget pris per licens. En hel krona räknas som ett avdrag.
+    for (const amount of [-0.5, -1]) tydligt([rad(E3, 25, 500.1), rad('Öresavrundning', 1, -0.5, { amount })], 500.1);   // modellen kan ha avrundat raden till en krona
+    oklart([rad(E3, 25, 500.1), rad('Avrundning', 1, -1)]);
+    for (const [rader, namn] of [[[rad('Teams Phone', 10, 95)], `Rabatt Teams Phone och ${E3}`], [[rad('Frakt', 1, -50)], 'Rabatt frakt'], [[rad('IT', 1, 50)], 'Rabatt audit'], [[rad(null, 1, 50)], 'Rabatt'], [[rad('Licens', 1, 900)], 'Rabatt licenser'], [[rad('Teams Phone', 10, 95)], 'Rabatt avtal Teams'], [[], `Rabatt på ${E3}: 3 st`], [[], `Rabatt ${E3} + Copilot`],
       [[support, rabatt(50)], 'Rabatt'], [[rad('Microsoft 365', 1, 900)], 'Rabatt Microsoft 365']])
       oklart([rad(E3, 10, 500), ...rader, rabatt(100, namn)]);
+
+    // Modellens egna belopp når aldrig kunden, inte heller licensrevisionens kort, som räknar på antalet och priset per licens (O-1, O-3).
+    const modellen = { shouldSwitch: false, recommendationType: 'optimize', savingPerYear: 15000, optimizationSaving: 15000, suggestedAnnualCost: 40000, suggestedSupplier: 'X', overpaymentPercent: 25, healthScore: 85,
+      shelfware: { perSeatMonthly: 516.8 }, overageSavings: 24806, licenseOverage: 4, annualBillingSaving: 9000, savingsBreakdown: { cspDiscount: 1 }, switchSteps: ['Byt'], reasoning: 'Spara 15 000 kr.', confidence: 'high', m365Rightsizing: { a: 1 }, leadFinding: { b: 1 }, forensicFindings: [] };
+    const grinden = (...rader) => { const { lfl } = kor(rader); return avdragsgrind({ categorized: { normalizedSupplier: 'Atea' }, invoice: { likeForLikeTarget: lfl } }, modellen); };
+    const kvar = Object.entries(grinden(rad(E3, 10, 500), rabatt(832, `Kreditering ${E3}`))).filter(([, v]) => v != null && v !== false && v !== 0 && !(Array.isArray(v) && !v.length)).map(([k]) => k);
+    assert.deepEqual(kvar.sort(), ['confidence', 'leadFinding', 'm365Rightsizing', 'oklartAvdrag', 'reasoning', 'recommendationType']);
+    { const g = grinden(rad(E3, 10, 500), rabatt(832, `Kreditering ${E3}`)); assert.equal(g.recommendationType, 'no_action'); assert.match(g.reasoning, /^Vad ni betalar per licens via Atea går inte att läsa/); }
+    assert.equal(grinden(rad(E3, 10, 500)), modellen);   // motprovet: utan ett oklart avdrag är svaret orört
 
     // Modellen får inget antal och inget «marknadspris» som egentligen är kundens egen kostnad.
     const prompt = (rader) => { const { f, lfl } = kor(rader); return formatPrompt({ customer: { industry: 'konsult', employees: 10 }, categorized: { category: 'saas-productivity' },
