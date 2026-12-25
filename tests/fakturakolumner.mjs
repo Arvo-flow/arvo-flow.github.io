@@ -543,6 +543,42 @@ describe('FK · Koden läser antalet ur fakturans egen kolumn', () => {
     assert.deepEqual((await antalen([[5000, 10], [-600, 7], [0, 7], [0, 8]], [[E3, '10', '500,00', '5 000,00'], ['Kreditering', '2', '300,00', '-600,00'], ['Gratis', '4', '0,00', '0,00']])).nu, [10, 2, 7, 8]);
   });
 
+  test('FK-18 · en licens för en del av perioden får sitt eget antal, fast beloppet är licensens à-pris', async () => {
+    const tio = [E3, '10', '440,00', '4 400,00'], del = (q, kr = '440,00', x = '15 av 30 dagar') => [`${E3} (tillagda ${x})`, q, '440,00', kr];
+    const poster = async (rader, lista) => lasta(lista.map(([amount, quantity, is_prorata]) => ({ amount, quantity, is_prorata })), await tryckt(rader)).map(([q]) => q);
+    // Två i en halv månad, tre i tio dagar, och de tillagda tryckta först.
+    assert.deepEqual(await poster([tio, del('2')], [[4400, 10], [440, 2, true]]), [10, 2]);
+    assert.deepEqual(await poster([tio, del('3', '440,00', '10 av 30 dagar')], [[4400, 10], [440, 3, true]]), [10, 3]);
+    assert.deepEqual(await poster([del('2'), tio], [[440, 2, true], [4400, 10]]), [2, 10]);
+    // Två tillägg för samma belopp har varsin rad, och en hel licens till à-priset har sin.
+    assert.deepEqual(await poster([tio, del('2'), del('3')], [[4400, 10], [440, 2, true], [440, 3, true]]), [10, 2, 3]);
+    assert.deepEqual(await poster([tio, [`${E3} (ny)`, '1', '440,00', '440,00'], del('2')], [[4400, 10], [440, 1], [440, 2, true]]), [10, 1, 2]);
+    // Motproven: står modellens antal inte på en rad med beloppet, eller säger modellen inte att det är en del av perioden, läses som förut.
+    assert.deepEqual(await poster([tio, del('2')], [[4400, 10], [440, 4, true]]), [10, 10]);
+    assert.deepEqual(await poster([tio, del('2')], [[4400, 10], [440, 2]]), [10, 10]);
+    // Läste modellen inget antal alls är en rad utan antal inget svar.
+    assert.deepEqual(await poster([tio, del('2'), ['Rabatt', '', '', '-440,00']], [[4400, 10], [440, null, true], [-440, null]]), [10, 10, 10]);
+    assert.deepEqual(await poster([tio, del('3'), ['Frakt', '2', '95,00', '190,00']], [[4400, 10], [440, 2, true], [190, 2]]), [10, 10, 2]);
+    // En avgift på samma belopp utan tryckt antal hindrar inte delperioden, och läses själv som förut.
+    assert.deepEqual(await poster([tio, del('2'), ['Startavgift', '', '', '440,00']], [[4400, 10], [440, 2, true], [440, null]]), [10, 2, 10]);
+    // Hela vägen till platserna: 12 licenser, inte 20.
+    const { aggregateLineItems } = await import('../agents/test-invoice/extract.js');
+    const rad = (description, quantity, amount, x) => ({ description, quantity, unitPrice: 440, amount, type: 'recurring_subscription', ...x });
+    assert.equal(aggregateLineItems({ supplier: 'Microsoft', billingPeriod: 'monthly', seatCount: 12, lineItems: [rad(E3, 10, 4400), rad(`${E3} (tillagda)`, 2, 440, { is_prorata: true, type: 'one_time_fee' })] },
+      await tryckt([tio, del('2')])).annualCost, 12 * 440 * 12);
+  });
+
+  test('FK-19 · en rad med antalet −1 läses som förut: en rabatt med −1 är ingen licens mindre', async () => {
+    const tio = [E3, '10', '463,08', '4 630,80'], minus = (namn) => [namn, '-1', '463,08', '-463,08'];
+    // Rabatten är 10 % och priset efter den listpriset. Nio licenser à 463,08 hade varit en påhittad besparing på 4 004 kr om året (D-1, andra blicken på #103).
+    for (const namn of [`Introduktionsrabatt ${E3}`, `${E3} (borttagen)`]) {
+      const { nu, forsta } = await antalen([[4631, 10], [-463, -1]], [tio, minus(namn)]);
+      assert.deepEqual([nu, forsta], [[10, 10], [10, 10]], namn);
+    }
+    // Inte heller när pappret säger 1 och modellen −1.
+    assert.deepEqual((await antalen([[4631, 10], [-463, -1]], [tio, [`Rabatt ${E3}`, '1', '463,08', '-463,08']])).nu, [10, 10]);
+  });
+
   test('FK-17 · läser modellen antalen rätt blir ingen faktura fel som var rätt på första raden', () => {
     let fro = 7;
     const slump = () => { fro = (fro + 0x6D2B79F5) >>> 0; let t = Math.imul(fro ^ (fro >>> 15), fro | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -554,10 +590,12 @@ describe('FK · Koden läser antalet ur fakturans egen kolumn', () => {
     for (let i = 0; i < 6000; i++) {
       const layout = LAYOUTER[i % 6], rabatt = i % 6 === 4 ? val([0.2, 0.25, 0.5]) : 0, pris = val([416.77, 133.82, 500, 299]), tokens = [];
       const rader = Array.from({ length: val([2, 3, 4, 6]) }, () => { const st = val([1, 1, 2, 3, 4, 5, 8, 9, 10, 12, 15, 20, 40]); return { antal: st, lista: pris, netto: ore(st * pris * (1 - rabatt)) }; });
+      // Var tredje faktura har också en licens för en del av perioden till ett à-pris (FK-18).
+      if (i % 3 === 0) { const st = val([2, 3, 5]); rader.push({ antal: st, lista: pris, netto: pris, del: true }); }
       const skriv = (celler, y) => celler.forEach((c, n) => tokens.push({ sida: 1, x: n === 0 ? 35 : 190 + n * 60, y, text: c }));
       skriv(['Beskrivning', 'Antal', ...layout(rader[0]).map(() => 'Belopp')], 700);
       rader.forEach((r, n) => skriv([E3, String(r.antal), ...layout(r).map((tal) => ore(tal).toFixed(2).replace('.', ','))], 684 - n * 16));
-      const poster = rader.map((r) => ({ amount: Math.round(r.netto), quantity: r.antal }));
+      const poster = rader.map((r) => ({ amount: Math.round(r.netto), quantity: r.antal, is_prorata: r.del === true }));
       const fel = (lasta) => lasta.filter((q, n) => q !== rader[n].antal).length;
       const forut = fel(poster.map(({ amount }) => antalForRad(tokens, { amount }).antal));
       korrigeraAntalUrKolumn(poster, tokens);
