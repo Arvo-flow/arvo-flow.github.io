@@ -3,15 +3,19 @@
 // Funnet 24 dec 2026: tio E3 à 500 kr och «Rabatt −832» är exakt listpris, men svaret blev «+7 990 kr första året». Rabatten låg som en tjänst bredvid,
 // alltså lika stor på båda sidor av jämförelsen. Namngav raden nivån räknades den i stället som en elfte licens.
 //
-// FÅNGAR: en rabatt vi vet gäller licenserna räknas inte in, räknas som en licens, eller nämns vid ett pris som inte bär den.
-// BLIND: en rabatt vi inte vet vad den gäller ligger bredvid som förut, så besparingen kan vara för hög. Det gäller också en onämnd rabatt på två
-// nivåer och en rabatt för en del av perioden. En rabatt som inte heter rabatt i sitt första ord, och en som modellen kallat engångs. Den riktiga modellen kallade tre av tre rabatter på abonnemangsfakturor löpande (teach-loop/results.json,
-// test-snapshots/bredband-3.json).
+// FÅNGAR: en rabatt vi vet gäller licenserna räknas inte in, räknas som en licens, eller nämns vid ett pris som inte bär den. En besparing eller ett pris
+// per licens när fakturan bär ett avdrag vi inte kan placera (RL-03).
+// BLIND: ett avdrag som modellen kallat engångs, och ett vars belopp periodbeloppet inte räknar in (RB-02). Den riktiga modellen kallade tre av tre
+// rabatter på abonnemangsfakturor löpande (teach-loop/results.json, test-snapshots/bredband-3.json).
 import { test, describe } from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { aggregateLineItems } from '../agents/test-invoice/extract.js';
-import { computeLikeForLikeSaasTarget, lflPrisgap, buildLikeForLikeReasoning } from '../agents/recommender/recommend.js';
+import { computeLikeForLikeSaasTarget, lflPrisgap, buildLikeForLikeReasoning, formatPrompt } from '../agents/recommender/recommend.js';
 import { BRANCHINDEX } from '../agents/recommender/branchindex.js';
+import { fakturaLage, UTAN_JAMFORELSE } from '../lib/lagesregister.js';
+import { ANALYSRUBRIKER, diagnosMening } from '../src/lib/diagnos.js';
+import { berikaRader } from '../api/invoice-history.mjs';
 
 const NIVAER = BRANCHINDEX['saas-productivity'].licenseTierBenchmarks;
 const E3 = 'Microsoft 365 E3', BS = 'Microsoft 365 Business Standard', LIST = NIVAER.e3.msrpAnnual;
@@ -96,15 +100,14 @@ describe('RB · En rabatt hör till licensernas pris', () => {
       assert.ok(u.lfl.tierLines.every((t) => !t.rabatt)); assert.doesNotMatch(u.text, /efter rabatt/);
       return u;
     };
-    assert.equal(lika([rad(E3, 10, 600), rad('Supportavtal', 1, 1000)]).e3.billedUnitMonthly, 600);
+    lika([rad(E3, 10, 600), rad('Supportavtal', 1, 1000)]);
     lika([rad(E3, 10, 500), rad('Teams Phone', 1, 1000)], 'Rabatt Teams Phone');
     lika([rad(E3, 10, 600), rad('iPhone 16', 1, 8000, { type: 'one_time_fee' })]);   // den kan gälla telefonen, fast den betalas en gång
     for (const fler of [[], [rad('Supportavtal', 1, 1000)]]) lika([rad(E3, 10, 600), ...fler], 'Rabatt Microsoft 365 E5');   // namnger en nivå som inte står på fakturan
     // Två nivåer: fakturan säger inte vilken av dem rabatten gäller, så inget omdöme om en nivå får bygga på den (granskningens RB3-1).
     const tva = lika([rad(E3, 10, 600), rad(BS, 10, 138)]);
-    assert.deepEqual([tva.e3.billedUnitMonthly, tva.bs.billedUnitMonthly], [600, 138]);
-    assert.doesNotMatch(tva.text, /på eller under/);
-    assert.match(lika([rad(E3, 10, 430), rad(BS, 10, 133.82)]).text, /^Ni betalar 430 kr .* Business Standard: 10 licenser à 133,82 kr mot årsavtalspriset 133,82 kr\. Gapet bärs av era E3-licenser/);
+    assert.deepEqual([tva.e3.billedUnitMonthly, tva.bs.billedUnitMonthly], [null, null]);
+    lika([rad(E3, 10, 430), rad(BS, 10, 133.82)]);
     // En rabatt för en del av perioden, med och utan minus på à-priset (RB3-3).
     for (const unitPrice of [416, -416]) for (const namn of ['Rabatt', `Rabatt ${E3}`]) {
       const u = lika([rad(E3, 10, LIST)], namn, 208, { unitPrice, unit_price_ore: unitPrice * 100, is_prorata: true, type: 'one_time_fee' });
@@ -129,10 +132,62 @@ describe('RB · En rabatt hör till licensernas pris', () => {
       kor([rad(E3, 10, 600), rad('Kreditering', 1, -900, { type: 'one_time_fee' }), rabatt(500)]).e3.billedUnitMonthly], [550, 550]);
   });
 
+  test('RL-03 · går ett avdrag inte att placera finns inget pris per licens och ingen besparing, och alla ytor säger varför', () => {
+    const support = rad('Supportavtal', 1, 1000), start = { type: 'one_time_fee' };
+    const oklart = (rader) => {
+      const { f, lfl, sparat, gap, text } = kor(rader), namn = rader.map((l) => `${l.quantity} ${l.description}`).join(' | ');
+      assert.deepEqual([lfl.oklartAvdrag, lfl.suggestedAnnualCost, lfl.savingPerYear, sparat, gap], [true, f.annualCost, 0, 0, null], namn);
+      assert.ok(lfl.tierLines.every((t) => t.billedUnitMonthly === null), namn);
+      assert.match(text, /^Vad ni betalar per licens via Atea går inte att läsa ur fakturan\. Den bär ett avdrag, och vi kan inte säkert säga vad det gäller\. Microsofts publika årsavtalspris för (E3|E5|Business Standard) är [\d,]+ kr per användare och månad\. Vi säger inte om ni ligger över eller under det, och rekommenderar därför inget byte\.$/, namn);
+    };
+    const tydligt = (rader, pris) => { const u = kor(rader); assert.deepEqual([u.lfl.oklartAvdrag, u.lfl.tierLines[0].billedUnitMonthly], [false, pris], rader.at(-1).description); return u; };
+    // Andra blicken på #103: tio E3 till listpris efter «Introduktionsrabatt» −1 fick +4 004 kr. Avdraget kan vara en rabatt, en licens eller en rättelse.
+    for (const namn of [`Introduktionsrabatt ${E3}`, `Fri licens ${E3}`, `Volume discount ${E3}`, `Kreditering ${E3}`, `${E3} (borttagen)`]) for (const antal of [-1, 1]) oklart([rad(E3, 10, 463.08), rad(namn, antal, antal * -463.08)]);
+    oklart([rad(E3, 10, LIST), rad('Microsoft 365 E5', -1, LIST)]);   // en nivå som annars inte står på fakturan (D-3)
+    oklart([rad(E3, 10, LIST), rabatt(100, `Kreditering ${E3}`)]);    // namnger licensen: antalet är osäkert också till listpris
+    // Avdraget kan ta hela skillnaden mot listpriset, vad det än står bredvid.
+    for (const bredvid of [support, rad('iPhone 16', 1, 8000, start), rad(BS, 10, 133.82)]) for (const namn of ['Rabatt', 'Kreditering', 'Avgår']) oklart([rad(E3, 10, 500), bredvid, rabatt(832, namn)]);
+    // En delperiod utan à-pris: då vet vi inte ens om licensen ligger över listpris.
+    oklart([rad(E3, 10, 400), rad(E3, 5, 200, { is_prorata: true, unitPrice: null, unit_price_ore: null }), support, rabatt(100)]);
+    // Motproven. Ligger det tryckta priset på eller under listpris ändrar avdraget inget svar.
+    tydligt([rad(E3, 10, LIST), support, rabatt(100)], LIST); tydligt([rad(E3, 10, 400), support, rabatt(100, 'Kreditering')], 400);
+    // Licensradens eget namn till dess à-pris är licenser mindre, också när kronorna är avrundade. Till ett annat pris är det oklart.
+    assert.equal(tydligt([rad(E3, 10, 500), rad(E3, -2, 500)], 500).e3.quantity, 8);
+    const hel = { amount_ore: null, unit_price_ore: null };
+    assert.equal(kor([rad(E3, 7, 500.4, hel), rad(E3, -1, 500.4, hel)]).lfl.oklartAvdrag, false);
+    oklart([rad(E3, 10, 500), rad(E3, -1, 400)]); oklart([rad(E3, 10, 500), rad(E3, 1, -500)]);
+    // Avdraget namnger en annan rad på fakturan: då är det den radens, och licensen har sitt pris.
+    tydligt([rad(E3, 10, 500), rad('Teams Phone', 10, 95), rabatt(100, 'Rabatt Teams Phone')], 500);
+    tydligt([rad(E3, 10, 500), rad('Installation', 1, 5000, start), rabatt(100, 'Rabatt på installation')], 500);
+    for (const [rader, namn] of [[[rad('Teams Phone', 10, 95)], `Rabatt Teams Phone och ${E3}`], [[rad('Frakt', 1, -50)], 'Rabatt frakt'], [[rad('IT', 1, 50)], 'Rabatt audit'], [[rad(null, 1, 50)], 'Rabatt'], [[], `Rabatt på ${E3}: 3 st`], [[], `Rabatt ${E3} + Copilot`],
+      [[support, rabatt(50)], 'Rabatt'], [[rad('Microsoft 365', 1, 900)], 'Rabatt Microsoft 365']])
+      oklart([rad(E3, 10, 500), ...rader, rabatt(100, namn)]);
+
+    // Modellen får inget antal och inget «marknadspris» som egentligen är kundens egen kostnad.
+    const prompt = (rader) => { const { f, lfl } = kor(rader); return formatPrompt({ customer: { industry: 'konsult', employees: 10 }, categorized: { category: 'saas-productivity' },
+      benchmark: { median: 5001, p25: 5001, source: 'real-public', note: 'per användare', unit: 'kr/år', alternatives: [] }, invoice: { ...f, supplier: 'Atea', likeForLikeTarget: lfl } }).split('LIKE-FOR-LIKE PRISSÄTTNING')[1]; };
+    assert.match(prompt([rad(E3, 10, 500)]), /E3: 10 licenser · [\s\S]*Marknadspris SAMMA licensmix/);
+    { const p = prompt([rad(E3, 10, 500), rabatt(832, `Kreditering ${E3}`)]); assert.match(p, /E3: 416\.77 kr\/mån/); assert.doesNotMatch(p, /\d licenser|SAMMA licensmix/); }
+
+    // Ytorna: samma skäl i fakturavyn, mejlen och rummet, och aldrig att ett jämförelsepris saknas.
+    const lage = fakturaLage({ extracted: { annualCost: 60000 }, categorized: { category: 'saas-productivity' }, recommendation: { shouldSwitch: false, oklartAvdrag: true, m365Rightsizing: {} } }, { rattstorlekFalt: ['m365Rightsizing'] });
+    assert.deepEqual([lage.rubrik, lage.matt, lage.skal], ['oklart_avdrag', false, UTAN_JAMFORELSE.oklart_avdrag.skal]);
+    assert.equal(fakturaLage({ extracted: { annualCost: 60000 }, categorized: { category: 'saas-productivity' }, recommendation: { shouldSwitch: true, suggestedAnnualCost: 50000, netSaving: 8000, oklartAvdrag: true } }).rubrik, 'inget_byte');
+    for (const falt of ['rubrik', 'text']) assert.equal(ANALYSRUBRIKER.oklart_avdrag[falt], UTAN_JAMFORELSE.oklart_avdrag[falt], 'fakturavyn och mejlen säger olika');
+    assert.equal(diagnosMening(lage), 'Vi har läst er faktura, men den bär ett avdrag, och vi kan inte säkert säga vad det gäller. Därför jämför vi inte ert pris mot listpriset.');
+    assert.match(readFileSync(new URL('../src/pages/TestaFaktura/index.js', import.meta.url), 'utf8'), /_lage\?\.rubrik === 'oklart_avdrag' \? \(\s*<>\s*<strong>\{ANALYSRUBRIKER\.oklart_avdrag\.rubrik\}/);
+    // Rummet: tio E3 och en Introduktionsrabatt gav «8 % över listpris». Motprovet utan avdraget döms som förut.
+    const rummet = (rader) => berikaRader([{ id: 1, category: 'saas-productivity', route: 'auto', supplier: 'Atea', annual_cost: kor(rader).f.annualCost, seat_count: 10, billing_period: 'monthly', should_switch: false, _rader: rader }],
+      { 'saas-productivity': null })[0];
+    const tyst = rummet([rad(E3, 10, 500), rabatt(400, `Introduktionsrabatt ${E3}`)]), motprov = rummet([rad(E3, 10, 500)]);
+    assert.deepEqual([tyst.lage.kod, tyst.arvoScore, tyst.prisunderlag], ['omatt', null, null]);
+    assert.deepEqual([motprov.lage.kod, motprov.prisunderlag?.avstandPct], ['over_golvet', 20]);
+  });
+
   test('RB-04 · en rabatt på en av två nivåer sänker bara den, och en kreditering eller en licens mindre är ingen rabatt', () => {
     const en = kor([rad(E3, 10, 500), rad(BS, 20, 160), rabatt(500, `Rabatt ${E3}`)]);
     assert.deepEqual([en.e3.billedUnitMonthly, en.bs.billedUnitMonthly, en.e3.rabatt, en.bs.rabatt], [450, 160, true, undefined]);
-    for (const minus of [rad(E3, -1, 500), rad(`Kreditering ${E3}`, -1, 500)]) { const { e3, lfl } = kor([rad(E3, 10, 500), minus]); assert.deepEqual([e3.quantity, e3.billedUnitMonthly, lfl.rabatt], [9, 500, false]); }
+    { const { e3, lfl } = kor([rad(E3, 10, 500), rad(E3, -1, 500)]); assert.deepEqual([e3.quantity, e3.billedUnitMonthly, lfl.rabatt, lfl.oklartAvdrag], [9, 500, false, false]); }
     for (const plus of [rad(`${E3} (rabatterat från 500)`, 10, 450), rad(E3, 10, 450)]) assert.deepEqual([kor([plus]).e3.quantity, kor([plus]).lfl.rabatt], [10, false]);
     const tva = kor([rad(E3, 10, 500), rad(`${E3} (rabatterat från 500)`, 5, 440)]);
     assert.deepEqual([tva.e3.quantity, tva.e3.billedUnitMonthly, tva.lfl.rabatt], [15, 480, false]);
@@ -146,7 +201,7 @@ describe('RB · En rabatt hör till licensernas pris', () => {
     for (const namn of ['Rabatt', ' rabatt:', 'RABATT 10 %', 'Rabatt -2,5%', 'Rabatt (10 %)', '10 % rabatt', 'Partnerrabatt', 'Partner-rabatt', 'Volymrabatt – 5 %', 'Kampanjrabatt', 'Avtalsrabatt', 'Kundrabatt', 'Discount',
       'Rabatt Microsoft 365', `Rabatt på ${E3}`, 'Rabatt för M365 E3', `Rabatt 10 % ${E3}`]) assert.equal(pris(namn), 450, namn);
     for (const namn of ['Kreditering rabatt november', 'Rabatt november', 'Rabatt föregående period', 'Rabatt, korrigerad', 'Rabatt (justering)', 'Discount adjustment November', 'Discount correction October', 'Kreditrabatt',
-      'Kampanjrabatt mån 3 av 12', 'Volume discount', 'Rabatt 3 licenser', 'Rabatt Backup', 'Rabatt E3', 'Rabatt Business Standard', 'Rabatt Office 365 E3', 'Rabatt Microsoft 365 E1', 'Rabatter', null]) assert.equal(pris(namn), 500, String(namn));
+      'Kampanjrabatt mån 3 av 12', 'Volume discount', 'Rabatt 3 licenser', 'Rabatt Backup', 'Rabatt E3', 'Rabatt Business Standard', 'Rabatt Office 365 E3', 'Rabatt Microsoft 365 E1', 'Rabatter', null]) assert.equal(pris(namn), null, String(namn));
     for (const namn of ['Business Basic', 'Business Standard', 'Business Premium', 'E5'].map((n) => `Microsoft 365 ${n}`)) assert.equal(kor([rad(namn, 10, 700), rabatt(500, `Rabatt ${namn}`)]).lfl.tierLines[0].billedUnitMonthly, 650, namn);
     somMain([rad(E3, 10, 500), rad(BS, 5, 160), rabatt(832, `Rabatt ${E3} och Business Standard`)]);   // två nivåer i ett namn (RB3-5)
     assert.equal(kor([rad(E3, 10, 500), rad('Kreditering', 1, -500)]).lfl.rabatt, false);

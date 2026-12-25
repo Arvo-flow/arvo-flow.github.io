@@ -375,9 +375,10 @@ export function formatPrompt({ customer, invoice, categorized, benchmark, elCont
       for (const t of (lfl.tierLines ?? [])) {
         const tLabel = LFL_TIER_LABELS[t.key] ?? t.key;
         const billed = t.billedUnitMonthly != null ? `fakturerat à-pris ${t.billedUnitMonthly} kr/mån → ` : '';
-        lines.push(`    ${tLabel}: ${t.quantity} licenser · ${billed}${t.benchmarkMonthly} kr/mån (Microsoft årsavtal) = ${t.tierAnnual.toLocaleString('sv-SE')} kr/år`);
+        lines.push(lfl.oklartAvdrag ? `    ${tLabel}: ${t.benchmarkMonthly} kr/mån (Microsoft årsavtal)`
+          : `    ${tLabel}: ${t.quantity} licenser · ${billed}${t.benchmarkMonthly} kr/mån (Microsoft årsavtal) = ${t.tierAnnual.toLocaleString('sv-SE')} kr/år`);
       }
-      lines.push(`    Marknadspris SAMMA licensmix (inkl. licenser tillagda under perioden): ${lfl.suggestedAnnualCost.toLocaleString('sv-SE')} kr/år`);
+      if (!lfl.oklartAvdrag) lines.push(`    Marknadspris SAMMA licensmix (inkl. licenser tillagda under perioden): ${lfl.suggestedAnnualCost.toLocaleString('sv-SE')} kr/år`);
       // ⚠️ PREMISSEN FÅR BARA STÅ I DEN GREN DÄR RADERNAS EGNA TAL BÄR DEN (2026-09-05, Atea-kortet).
       // Raderna nedan slog tidigare fast «kunden överprisas» för VARJE faktura med LFL-underlag och
       // bad modellen förklara VARFÖR — även när kunden låg under Microsofts eget listpris. Modellen
@@ -878,11 +879,26 @@ export function computeLikeForLikeSaasTarget(lineItems, tierBenchmarks, annualCo
     null
   );
 
+  // ── ETT AVDRAG VI INTE KAN PLACERA (RL-03) ───────────────────────────────────────────────
+  // Det kan vara en rabatt på licensen, färre licenser eller en rättelse. Namnger det licensen vet vi inte antalet eller priset, och ligger någon nivå
+  // över listpris kan det ta hela skillnaden. Då finns inget pris per licens och ingen besparing. Två sorters avdrag stör inte: licensradens eget namn
+  // till dess à-pris är licenser mindre, och «Rabatt Teams Phone» gäller raden Teams Phone.
+  const styck = (l) => runRate(l) / l.quantity;
+  const farreLicenser = (l) => rader.some((p) => p.amount > 0 && p.description === l.description
+    && Math.abs(styck(p) - styck(l)) <= felBudget(p) / p.quantity - felBudget(l) / l.quantity + 0.01);
+  const text = (l) => (l.description ?? '').trim().toLowerCase();
+  // «Rabatt Microsoft 365» kan gälla licensen, fast en annan rad heter «Microsoft 365»: står texten också på en licensrad är avdraget oklart.
+  const gallerAnnat = (l) => lineItems.some((p) => Number(p.amount) > 0 && text(p).length > 3 && text(l).includes(text(p))
+    && !rader.some((r) => nivaAv(r) && text(r).includes(text(p))));
+  const losa = avdrag.filter((l) => rader.includes(l) && !rabattensNiva(l) && !farreLicenser(l) && !gallerAnnat(l));
+  const oklartAvdrag = losa.some(nivaAv) || (losa.length > 0 && tierLines.some((t) => t.billedUnitMonthly == null || riktningFor(t) === 'over'));
+
   return {
-    suggestedAnnualCost,
-    savingPerYear: Math.max(0, annualCost - suggestedAnnualCost),
+    suggestedAnnualCost: oklartAvdrag ? annualCost : suggestedAnnualCost,
+    savingPerYear: oklartAvdrag ? 0 : Math.max(0, annualCost - suggestedAnnualCost),
+    oklartAvdrag,
     dominantTierKey: dominantEntry?.key ?? null,
-    tierLines,
+    tierLines: oklartAvdrag ? tierLines.map((t) => ({ ...t, billedUnitMonthly: null })) : tierLines,
     addonLines,
     rabatt: avdrag.some((l) => /(?:rabatt|discount)(?!\p{L})/iu.test(l.description ?? '')),   // fakturan nämner en rabatt, inräknad i ett pris eller inte
   };
@@ -1146,6 +1162,11 @@ function buildOfaststalltPrisReasoning({ supplier, lfl, tiers }) {
   if (!t) return null;                         // inget underlag alls → LFL-grinden äger fallet
   const label = LFL_TIER_LABELS[t.key] ?? t.key;
   const namn = supplier || 'er nuvarande leverantör';
+  if (lfl.oklartAvdrag) {   // inget antal: avdraget kan vara licenser (RL-03)
+    return `Vad ni betalar per licens via ${namn} går inte att läsa ur fakturan. Den bär ett avdrag, och vi kan inte säkert säga vad det gäller. `
+      + `Microsofts publika årsavtalspris för ${label} är ${fmtKrUnit(t.benchmarkMonthly)} kr per användare och månad. `
+      + 'Vi säger inte om ni ligger över eller under det, och rekommenderar därför inget byte.';
+  }
   return `Era ${t.quantity} ${label}-licenser via ${namn} går inte att prissätta per licens: `
     + `fakturan bär en delperiodsrad utan à-pris, och ett delperiodsbelopp är inte en prislapp. `
     + `Microsofts publika årsavtalspris för samma licens är ${fmtKrUnit(t.benchmarkMonthly)} kr `
@@ -2595,6 +2616,7 @@ async function recommendUtanValutagrind(input, opts = {}) {
       console.log('[attribueringslås] AI-reasoning ersatt — inget prisgap, kodskriven text');
       result.reasoning = _inteGap;
     }
+    if (input.invoice.likeForLikeTarget.oklartAvdrag) result.oklartAvdrag = true;   // mejlen och fakturavyn säger varför (RL-03)
   }
 
   // Bytesmålet för saas-productivity LÅSES till M365-golvet som besparingen räknas mot — aldrig en

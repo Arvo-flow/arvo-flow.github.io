@@ -2385,6 +2385,7 @@ export default async function handler(req, res) {
         m365Rightsizing:      recommendation.m365Rightsizing      ?? null,
         adobeRightsizing:     recommendation.adobeRightsizing     ?? null,
         loneadminRightsizing: recommendation.loneadminRightsizing ?? null,
+        oklartAvdrag: recommendation.oklartAvdrag ?? null,
         annualBillingSaving: recommendation.annualBillingSaving ?? null,
         nonPrimaryAnnual:    recommendation.nonPrimaryAnnual ?? 0,
         tierOptimizationSaving:   recommendation.tierOptimizationSaving   ?? null,

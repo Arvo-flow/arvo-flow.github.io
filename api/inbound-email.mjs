@@ -29,7 +29,7 @@ import { fmtNumber } from '../lib/format.js';
 import { enqueueJobs, bokforAvvisade, DAGSGRANS_SKAL } from '../lib/ingest-queue.js';
 import { mottagarnyckel, slaUppAdress, intagsIdentitet, gmailKod, sparaGmailKod, markeraMottagen } from '../lib/inkorgsadress.js';
 import { isTestRecipient, resetTestSurfaceIfStale, TEST_EMAIL, TEST_FINGERPRINT } from '../lib/test-surface.js';
-import { PLANVAL_BESKED } from '../lib/lagesregister.js';
+import { UTAN_JAMFORELSE } from '../lib/lagesregister.js';
 import { skicka } from '../lib/utskick.js';
 
 export const config = { maxDuration: 60 };
@@ -276,8 +276,8 @@ export function svarsKort(a, filename) {
       suggestedAnnualCost: a.recommendation?.suggestedAnnualCost ?? null,
       netSaving:           a.recommendation?.netSaving ?? 0,
       requiresQuote:       a.recommendation?.requiresQuote ?? false,
-      // Planvalskategorin (mobil): priset finns, produkten är okänd. Kortet säger det, aldrig «inget pris».
-      planval:             a.lage?.rubrik === 'planval',
+      // Listpriset finns, men kundens pris kan inte ställas mot det (mobil, ett oklart avdrag). Kortet säger det, aldrig «inget pris».
+      utanJamforelse:      UTAN_JAMFORELSE[a.lage?.rubrik] ?? null,
     };
   }
   if (a?.ok) {
@@ -336,8 +336,8 @@ export function replyHtml({ results, portalLink }) {
           </table>`
         : `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:14px;">
             <tr><td align="center" bgcolor="${M.band}" style="background:${M.band};border-radius:10px;padding:14px 18px;">
-              <p style="margin:0;font-family:${M.sans};font-size:13px;font-weight:600;color:rgba(255,255,255,0.85);">${r.planval
-                ? `${PLANVAL_BESKED.rubrik.replace(/\.$/, '')} — vi vet inte vilken produkt ni har`
+              <p style="margin:0;font-family:${M.sans};font-size:13px;font-weight:600;color:rgba(255,255,255,0.85);">${r.utanJamforelse
+                ? `${r.utanJamforelse.rubrik.replace(/\.$/, '')} — ${r.utanJamforelse.kort}`
                 : 'Inget byte att rekommendera — vi hittar inget verifierat pris att byta ned till'}</p>
             </td></tr>
           </table>`;

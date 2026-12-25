@@ -561,6 +561,11 @@ describe('FK · Koden läser antalet ur fakturans egen kolumn', () => {
     assert.deepEqual(await poster([tio, del('3'), ['Frakt', '2', '95,00', '190,00']], [[4400, 10], [440, 2, true], [190, 2]]), [10, 10, 2]);
     // En avgift på samma belopp utan tryckt antal hindrar inte delperioden, och läses själv som förut.
     assert.deepEqual(await poster([tio, del('2'), ['Startavgift', '', '', '440,00']], [[4400, 10], [440, 2, true], [440, null]]), [10, 2, 10]);
+    // Tredje blicken på #103 (V-1, V-2): en falsk flagga på en hel licens, en delperiod som står först, och en rabatt på samma belopp som licensen.
+    const en = (q, namn = E3) => [namn, q, '440,00', '440,00'];
+    assert.deepEqual(await poster([tio, en('1')], [[4400, 10], [440, 1, true]]), [10, 1]);
+    assert.deepEqual(await poster([en('1', `${E3} halv månad`), tio, del('2')], [[440, 1, true], [4400, 10], [440, 2, true]]), [1, 10, 2]);
+    assert.deepEqual(await poster([tio, en('1'), ['Rabatt', '1', '440,00', '-440,00']], [[4400, 10], [440, 1], [-440, 1]]), [10, 1, 1]);
     // Hela vägen till platserna: 12 licenser, inte 20.
     const { aggregateLineItems } = await import('../agents/test-invoice/extract.js');
     const rad = (description, quantity, amount, x) => ({ description, quantity, unitPrice: 440, amount, type: 'recurring_subscription', ...x });

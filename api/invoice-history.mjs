@@ -31,6 +31,7 @@ import { refineFinding } from '../lib/forensics.js';
 import { byggUppdelning } from '../lib/fakturarader.js';
 import { byggPrisunderlag, scoreUrUnderlag } from '../lib/prisunderlag.js';
 import { lasLicensniva, kostnadenBarMer, nivaGolv } from '../lib/licensniva.js';
+import { computeLikeForLikeSaasTarget } from '../agents/recommender/recommend.js';
 import { TEST_EMAIL } from '../lib/test-surface.js';
 import { getPublicListBenchmark, kohortTackning } from '../lib/benchmark.js';
 import { getDb } from '../lib/db.js';
@@ -363,8 +364,11 @@ export function berikaRader(analyses = [], branchAnchors = {}) {
     let rader = a._rader;
     if (typeof rader === 'string') { try { rader = JSON.parse(rader); } catch { rader = null; } }
     const niva = lasLicensniva(rader);
-    const golv = niva ? nivaGolv(niva, BRANCHINDEX[a.category]?.licenseTierBenchmarks) : null;
-    a.kostnadenBarMer = golv != null && kostnadenBarMer(rader, niva.nyckel, a.annual_cost, a.billing_period);
+    const nivaer = BRANCHINDEX[a.category]?.licenseTierBenchmarks;
+    const golv = niva ? nivaGolv(niva, nivaer) : null;
+    // Säger fakturavyn att priset per licens inte går att läsa säger rummet inget tal heller (RL-03).
+    a.kostnadenBarMer = golv != null && (kostnadenBarMer(rader, niva.nyckel, a.annual_cost, a.billing_period)
+      || computeLikeForLikeSaasTarget(rader, nivaer, Number(a.annual_cost))?.oklartAvdrag === true);
     a.prisunderlag = underlagForRad(a, branchAnchors[a.category] ?? null, golv, niva);
     a._rader = undefined;
     // En rad i en planvalskategori (mobil) har ingen dom, och ett lagrat byte på den visas inte (C1-1, D1-1,

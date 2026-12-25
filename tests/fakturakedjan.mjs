@@ -29,7 +29,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MOBILFALL, MOTPROV, FYNDFALL, FYNDRADER, KOMBIFALL, RESTFALL, HARDVARUFALL, it8821, BREDBANDSRAD } from './fakturakedjan/fall.mjs';
 import { computeInvoiceMetrics } from '../lib/invoice-metrics.js';
-import { PLANVAL_BESKED } from '../lib/lagesregister.js';
+import { PLANVAL_BESKED, UTAN_JAMFORELSE } from '../lib/lagesregister.js';
 import { PLANVALS_MENING, BREDBAND_EJ_PRISSATT } from '../agents/recommender/recommend.js';
 import { BRANCHINDEX } from '../agents/recommender/branchindex.js';
 
@@ -370,18 +370,19 @@ describe('FV · fakturakedjan, hela handlern med stubbat nätverk (S1)', () => {
     const i = vy.indexOf(NOTIS, underlag);
     assert.ok(i > underlag, 'notisen under «Hur vi räknar» hittades inte');
     const villkor = vy.slice(vy.lastIndexOf('{result.route', i), i);
-    assert.match(villkor, /result\.lage\?\.rubrik !== 'planval'/, `notisens villkor: «${villkor.slice(0, 200)}»`);
+    assert.match(villkor, /!\['planval', 'oklart_avdrag'\]\.includes\(result\.lage\?\.rubrik\)/, `notisens villkor: «${villkor.slice(0, 200)}»`);
     assert.match(villkor, /<PriceNote>/, 'utsnittet nådde inte notisens villkor');
     for (const f of FYNDFALL.slice(0, 2)) assert.equal(UT.get(f.id).lage?.rubrik, 'planval', 'premissen: rubriken är planval');
   });
 
-  test('FV-A15 · «jämfört mot listpris» och «jämför inte» står bara i planvalsgrindens konstanter (Fables beslut 13 nov)', () => {
+  test('FV-A15 · «jämfört mot listpris» och «jämför inte» står bara i registrets konstanter (Fables beslut 13 nov)', () => {
     // En mening om vad koden gjort med en fakturadel får bara visas av ett villkor som läser ett fält skrivet av just
     // den kodvägen. O-1 skrev «har vi inte jämfört mot listpris» i en gren som också nås där koden jämfört.
     // BLIND (P-2, den elfte linsen): låset läser ORD, inte påståendet. «har inte jämförts med listpris», versalt
     // «Jämför inte», en mallrad som börjar med `*` och «säger alltså inget om» passerar. Ett läge per fakturadel,
     // skrivet av kodvägen, är beviset; det byggs i S6.
-    const TILLATNA = { 'src/lib/rumstext.js': 2, 'src/lib/diagnos.js': 2, 'lib/lagesregister.js': 1, 'agents/recommender/recommend.js': 2 };
+    // Två av dem hör till beskedet om ett oklart avdrag, som bara skrivs när `oklartAvdrag` är satt (RL-03).
+    const TILLATNA = { 'src/lib/rumstext.js': 2, 'src/lib/diagnos.js': 3, 'lib/lagesregister.js': 2, 'agents/recommender/recommend.js': 2 };
     const FORM = /jämfört mot listpris|jämför inte|jämför vi inte/g;
     const filer = [];
     const gå = (dir) => {
@@ -581,6 +582,14 @@ describe('FV · fakturakedjan, hela handlern med stubbat nätverk (S1)', () => {
     const rabatt = ut.get('motprov·rabatt');
     assert.deepEqual([rabatt.rek.shouldSwitch, rabatt.rad?.should_switch, rabatt.rum?.rum?.hasSwitchAction], [false, false, false], `rabatt: ${JSON.stringify(rabatt.rek)}`);
     assert.match(JSON.stringify(rabatt), /Ni betalar 416,77 kr per användare och månad för era 10 E3-licenser .{0,140}Ert pris är efter rabatt\. /);
+    // Ett avdrag vi inte kan placera: inget byte, och svaret, rummet och mejlen säger samma sak (RL-03).
+    const oklart = ut.get('motprov·oklart'), besked = UTAN_JAMFORELSE.oklart_avdrag;
+    assert.deepEqual([oklart.rek.shouldSwitch, oklart.rad?.should_switch, oklart.rum?.rum?.hasSwitchAction, oklart.lage?.rubrik, oklart.lage?.skal, oklart.rum?.rader?.[0]?.lage?.kod],
+      [false, false, false, 'oklart_avdrag', besked.skal, 'omatt'], `oklart: ${JSON.stringify(oklart.rek)}`);
+    assert.ok(oklart.mejl.analys.includes(besked.text), 'analysmejlet saknar skälet');
+    assert.ok(oklart.mejl.svar.includes(besked.kort), 'svarsmejlet saknar skälet');
+    assert.ok(oklart.mejl.aktivering.includes(besked.skal), 'aktiveringsmejlet saknar skälet');
+    assert.doesNotMatch(JSON.stringify(oklart.mejl), /inget verifierat (jämförelse)?pris/);
   });
 });
 

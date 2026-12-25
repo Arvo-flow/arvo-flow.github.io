@@ -2026,6 +2026,11 @@ const TestaFaktura = () => {
                       <strong>{ANALYSRUBRIKER.planval.rubrik}</strong>{' '}
                       {ANALYSRUBRIKER.planval.text}
                     </>
+                  ) : _lage?.rubrik === 'oklart_avdrag' ? (
+                    <>
+                      <strong>{ANALYSRUBRIKER.oklart_avdrag.rubrik}</strong>{' '}
+                      {ANALYSRUBRIKER.oklart_avdrag.text}
+                    </>
                   ) : _lage?.rubrik === 'lonejamforelse' ? (
                     <>
                       <strong>{ANALYSRUBRIKER.lonejamforelse.rubrik}</strong>{' '}
@@ -2098,8 +2103,8 @@ const TestaFaktura = () => {
 
             {detailsOpen && <>
 
-            {/* Inte på en planvalsfaktura: där baseras inget pris på något, och inget byte finns (K-3). */}
-            {result.route === 'auto' && !result.categorized?.licensePending && result.lage?.rubrik !== 'planval' && !(result.recommendation?.shouldSwitch && result.recommendation?.netSaving > 0 && !isOptimize) && (
+            {/* Inte när vi inte jämför mot listpris: där baseras inget pris på något, och inget byte finns (K-3). */}
+            {result.route === 'auto' && !result.categorized?.licensePending && !['planval', 'oklart_avdrag'].includes(result.lage?.rubrik) && !(result.recommendation?.shouldSwitch && result.recommendation?.netSaving > 0 && !isOptimize) && (
               <PriceNote>
                 {_effectiveMeta.benchmarkType === 'list-verified'
                   ? 'Priset baseras på verifierade offentliga listpriser hos ledande leverantörer. Vid genomfört byte bekräftas slutpriset i offert innan ni godkänner.'
