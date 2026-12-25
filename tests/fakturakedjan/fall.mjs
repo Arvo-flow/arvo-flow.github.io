@@ -235,6 +235,12 @@ Object.assign(MOTPROV[2].extraktion, { seatCount: 11, projectedRecurringAmount: 
   lineItems: [[10, 'Microsoft 365 E3'], [1, 'Microsoft 365 E3 (ny användare)']].map(([quantity, description]) => ({ description, quantity,
     unitPrice: 500, unit_price_ore: 50000, amount: 500 * quantity, amount_ore: 50000 * quantity, type: 'recurring_subscription', is_prorata: false, is_addon: false })) });
 
+// Tio licenser till listpris efter rabatt. Rabatten låg som en tjänst bredvid, och svaret blev «+7 990 kr första året» (RB-01).
+MOTPROV.push({ ...structuredClone(MOTPROV[1]), id: 'motprov·rabatt', oraklet: '10' });
+Object.assign(MOTPROV[3].extraktion, { seatCount: 10, projectedRecurringAmount: 4168, invoiceTotal: 4168,
+  lineItems: [[10, 'Microsoft 365 E3', 500], [1, 'Rabatt', -832.3]].map(([quantity, description, kr]) => ({ description, quantity,
+    unitPrice: Math.round(kr), unit_price_ore: Math.round(kr * 100), amount: Math.round(kr * quantity), amount_ore: Math.round(kr * quantity * 100), type: 'recurring_subscription', is_prorata: false, is_addon: false })) });
+
 // Hårdvaru-PR:en (Å-1): en avbetalning kallas aldrig engångsbelopp, vilken typ extraktionen än gett den. Motprovet typar
 // avbetalningen som abonnemang; då är den löpande och fyndet bär ett årstal (FV-A21).
 export const HARDVARUFALL = [];

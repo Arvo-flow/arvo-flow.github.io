@@ -496,6 +496,8 @@ describe('FK · Koden läser antalet ur fakturans egen kolumn', () => {
       assert.deepEqual(nu, facit, JSON.stringify(poster));
       assert.notDeepEqual(forsta, facit, 'motprovet: första raden ger fel antal');
     }
+    // En tredje post som kostar en krona mer är en egen post: läste modellen den fel får den tillagda licensen ändå sitt antal (femte granskningens R-3).
+    assert.deepEqual((await antalen([[5000, 10], [500, 1], [501, 4]], [tio, en, ['Drift', '3', '167,00', '501,00']])).nu, [10, 1, 3]);
     // Hela vägen till platserna: 11 licenser à 500 kr, inte 20 à 275.
     const { aggregateLineItems } = await import('../agents/test-invoice/extract.js');
     const rad = (description, quantity, amount) => ({ description, quantity, unitPrice: 500, amount, type: 'recurring_subscription' });
@@ -534,6 +536,9 @@ describe('FK · Koden läser antalet ur fakturans egen kolumn', () => {
       ['Support', '1', '500,00', '500,00', '125,00', '625,00']], FULL)).nu, [5, 1, 1]);
     // Tio licenser och en avgift lika stor som deras à-pris, utan tryckt antal: som förut.
     assert.deepEqual((await antalen([[5000, 10], [500, 1]], [[E3, '10', '500,00', '5 000,00'], ['Startavgift', '', '', '500,00']])).nu, [10, 10]);
+    // Under en krona går en rad utan antal inte ihop: noll gånger priset är inte beloppet (R-4).
+    const ore = ['Avgift', '', '0,40', '0,40'];
+    assert.deepEqual((await antalen([[0.4, null], [0.4, null]], [['SMS', '4', '0,10', '0,40'], ore, ore])).nu, [4, 4]);
     // En post utan belopp får ingen rad, och en kreditering söks på sin storlek.
     assert.deepEqual((await antalen([[5000, 10], [-600, 7], [0, 7], [0, 8]], [[E3, '10', '500,00', '5 000,00'], ['Kreditering', '2', '300,00', '-600,00'], ['Gratis', '4', '0,00', '0,00']])).nu, [10, 2, 7, 8]);
   });

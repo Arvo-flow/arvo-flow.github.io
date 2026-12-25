@@ -173,6 +173,7 @@ import './fakturabalans.mjs';
 import './korpus.mjs';
 import './halsokontroll.mjs';
 import './fakturakolumner.mjs';
+import './rabattrad.mjs';
 import './antalsdoktrinen.mjs';
 import './valutakrav.mjs';
 import './skrapdom.mjs';
