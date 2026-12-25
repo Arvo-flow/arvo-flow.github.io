@@ -628,10 +628,11 @@ export const LFL_TIER_RE = [
   { key: 'business-basic',   re: /business[\s-]basic/i },
 ];
 
-// Raden ska heta rabatt i sitt första ord. «Microsoft 365 E3 (rabatterat pris)» −3 st är tre licenser mindre, och en kreditering eller rättelse av en
-// rabatt gäller något äldre (RB-04). En rabatt för en del av perioden räknas som förut: fullt pris för den raden går inte att läsa säkert.
-const arRabattrad = (rad) => Number(rad.amount) < 0 && rad.is_prorata !== true && /^\s*[\p{L}-]*(?:rabatt|discount)(?!\p{L})/iu.test(rad.description ?? '')
-  && !/kredit|credit|korrig|juster|rättelse|retro/i.test(rad.description);
+// Raden ska säga att den är en rabatt och inget mer: ordet, en procentsats och licensen den gäller. Listan säger vad som ÄR en rabatt, för listor över
+// vad som inte är det missade en form i varje granskning (RB-04). En rabatt för en del av perioden går inte att räkna om till fullt pris.
+const RABATTRAD = /^(?:(?:partner|volym|kampanj|avtals|kund)-?)?(?:rabatt|discount)(?: (?:på|för))?(?: (?:microsoft 365|m365)(?: (?:e[35]|business (?:basic|standard|premium)))?)?$/i;
+const arRabattrad = (rad) => Number(rad.amount) < 0 && rad.is_prorata !== true
+  && RABATTRAD.test(String(rad.description ?? '').replace(/\d+(?:[.,]\d+)?\s*%|-(?!\p{L})|[\s:(),.–]+/gu, ' ').replace(/ +/g, ' ').trim());
 
 /**
  * Like-for-like SaaS cost calculation: mirrors the customer's actual license mix.
@@ -758,8 +759,8 @@ export function computeLikeForLikeSaasTarget(lineItems, tierBenchmarks, annualCo
   const kronor = (rader) => rader.reduce((s, l) => s + ((l.is_prorata === true
     && l.quantity != null && anvandbartApris(l)) ? l.quantity * l.unitPrice : (l.amount ?? 0)), 0);
   const nivaAv = (l) => { const k = radensNiva(l.description ?? ''); return tierBenchmarks[k] ? k : null; };
-  // Minusraderna som inte är färre licenser. Är någon av dem något annat än en rabatt räknas alla som förut (RB-03).
-  const avdrag = lines.filter((l) => Number(l.amount) < 0 && (arRabattrad(l) || !(l.quantity < 0 && nivaAv(l))));
+  // Är någon minusrad något annat än en rabatt räknas alla som förut, också när den är färre licenser (RB-03).
+  const avdrag = lines.filter((l) => Number(l.amount) < 0);
   // Årskostnaden kan vara modellens belopp för nästa period. Räknar den inte in rabatten gäller de tryckta priserna, och raden lämnas utanför (RB-02).
   const utanRabatt = lines.filter((l) => !arRabattrad(l));
   const franArskostnaden = (rader) => Math.min(...[12, 4, 1].map((perAr) => Math.abs(annualCost - perAr * kronor(rader))));
@@ -767,11 +768,12 @@ export function computeLikeForLikeSaasTarget(lineItems, tierBenchmarks, annualCo
   const kronorPeriodicTotal = kronor(rader);
   const billMult = kronorPeriodicTotal > 0 ? annualCost / kronorPeriodicTotal : 12;
 
-  // Vilken nivå gäller rabatten? Den raden namnger, om den står på fakturan. Annars fakturans enda nivå, om den inte bär något annat. Vet vi inte det
-  // om varje avdrag räknas alla som förut: en rabatt som räknas in bredvid en som inte gör det ger en besparing som inte finns (RB-03).
+  // Vilken nivå gäller rabatten? Den raden namnger, om den står på fakturan. Namnger den ingen: fakturans enda nivå, om den inte bär något annat.
+  // Vet vi inte det om varje avdrag räknas alla som förut: en rabatt som räknas in bredvid en som inte gör det ger en besparing som inte finns (RB-03).
   const paFakturan = new Set(utanRabatt.map(nivaAv));
   const barAnnat = paFakturan.delete(null) || lineItems.some((l) => !lines.includes(l) && Number(l.amount) > 0);
-  const nivaFor = (l) => (!arRabattrad(l) ? null : paFakturan.has(nivaAv(l)) ? nivaAv(l) : barAnnat || paFakturan.size !== 1 ? null : [...paFakturan][0]);
+  const ensam = barAnnat || paFakturan.size !== 1 ? null : [...paFakturan][0];
+  const nivaFor = (l) => (!arRabattrad(l) ? null : !nivaAv(l) ? ensam : paFakturan.has(nivaAv(l)) ? nivaAv(l) : null);
   const rabattensNiva = (l) => (avdrag.every(nivaFor) ? nivaFor(l) : null);
 
   // Summera quantity per tier (ordinarie + prorata på samma tier slås ihop),
@@ -882,7 +884,7 @@ export function computeLikeForLikeSaasTarget(lineItems, tierBenchmarks, annualCo
     dominantTierKey: dominantEntry?.key ?? null,
     tierLines,
     addonLines,
-    rabatt: utanRabatt.length < lines.length,   // fakturan bär en löpande rabatt, inräknad i ett pris eller inte
+    rabatt: avdrag.some((l) => /(?:rabatt|discount)(?!\p{L})/iu.test(l.description ?? '')),   // fakturan nämner en rabatt, inräknad i ett pris eller inte
   };
 }
 

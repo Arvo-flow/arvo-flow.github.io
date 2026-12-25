@@ -14,10 +14,10 @@
 Byggaren skriver om det här blocket vid varje kontrollpunkt (rutinen, avsnitt 5). En session som
 startar om läser blocket först.
 
-- **Underlag till Fable, avgjort av byggaren 24 dec (Fable: 429, inga krediter, prövat igen samma kväll).** *Problemet:* PR #102 fälldes av tre
-  granskningar i rad (`ops/GRANSKNING-rabattrad.md`, `-andra.md` och `-tredje.md`), varje gång på en form där vi bara visste en del om vad en rabatt gäller. *Alternativen:*
+- **Underlag till Fable, avgjort av byggaren 24 dec (Fable: 429, inga krediter, prövat igen samma kväll).** *Problemet:* PR #102 fälldes av fyra
+  granskningar i rad (`ops/GRANSKNING-rabattrad.md`, `-andra.md`, `-tredje.md` och `-fjarde.md`), varje gång på en form där vi bara visste en del om vad en rabatt gäller. *Alternativen:*
   A stryk, rabatten räknas in bara på en namngiven nivå eller fakturans enda, allt annat som på main; B som A, men två nivåer får rätt summa och en
-  text utan pris per nivå. *Beslutet:* A, och efter den tredje också: alla avdrag räknas in eller inget. *Skälen:* B är en ny text, och en fälld granskning lagas genom strykning. A har inget nytt påstående. B
+  text utan pris per nivå. *Beslutet:* A, och efter den tredje också: alla avdrag räknas in eller inget. Efter den fjärde utan undantag, och en kort lista säger vad som är en rabatt. *Skälen:* B är en ny text, och en fälld granskning lagas genom strykning. A har inget nytt påstående. B
   tas i den PR som också tystar besparingen vid en oklar rabatt.
 - **Underlag till Fable, avgjort av byggaren 24 dec (Fable: 429, inga krediter).** *Problemet:* PR #101 fälldes av fyra granskningar. Varje gång hade
   byggaren en regel som bestämde vems en tryckt fakturarad är (à-pris, ordlista, tryckt ordning, redan tagen rad), och varje gång fanns en riktig faktura
