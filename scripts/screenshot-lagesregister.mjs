@@ -10,6 +10,7 @@
 //   rummet fynd    → aldrig «står sig»
 //   raden 12 %     → «12 % över listpris», aldrig «Rätt prissatt» / «på eller under»
 //   raden bevakad  → aldrig «konkurrenskraftigt»
+//   oklart avdrag  → fakturavyn säger att avdraget är oklart, aldrig att ett pris saknas (RL-03)
 //   fakturavyn     → klockans sista dag, «Inte mätt» i stället för «Kritisk», roaming utan löfte
 //   motprov        → rummet i ett mätt, bra läge SKA säga «står sig»
 // BLIND: nätverket är stubbat — att servern skickar fälten bevisar SVK-01/04 och diag-live.
@@ -27,6 +28,10 @@ import { fakturaLage } from '../lib/lagesregister.js';
 import { RATTSTORLEK_FALT } from '../lib/rattstorleksfynd.js';
 import { contractClockFinding, avtalsklocka } from '../lib/contract-clock.js';
 import { planeradePaminnelser } from '../lib/paminnelse.js';
+import { aggregateLineItems } from '../agents/test-invoice/extract.js';
+import { computeLikeForLikeSaasTarget, buildLikeForLikeReasoning } from '../agents/recommender/recommend.js';
+import { BRANCHINDEX } from '../agents/recommender/branchindex.js';
+import { m365Rightsizing } from '../lib/m365-rightsizing.js';
 
 const ROT = new URL('..', import.meta.url).pathname;
 const BUILD = join(ROT, 'build');
@@ -78,6 +83,23 @@ const fakturaSvar = () => {
     categorized: { category: 'mobil', normalizedSupplier: 'Telia', confidence: 0.95, reasoning: 'Mobilabonnemang' },
     recommendation: { recommendationType: 'no_action', shouldSwitch: false, suggestedAnnualCost: null, netSaving: null,
       grossSaving: null, reasoning: 'Vi har inget verifierat jämförelsepris.', switchSteps: [] },
+  };
+  return { ...svar, lage: fakturaLage(svar, { rattstorlekFalt: RATTSTORLEK_FALT }) };
+};
+
+// 25 E5 och en «Introduktionsrabatt» vi inte kan placera, med nedväxlingskortet under.
+const oklartSvar = () => {
+  const l = (description, quantity, kr) => ({ description, quantity, unitPrice: Math.round(kr), unit_price_ore: Math.round(kr * 100), amount: Math.round(quantity * kr),
+    amount_ore: Math.round(quantity * kr * 100), type: 'recurring_subscription', is_prorata: false, is_addon: false });
+  const f = aggregateLineItems({ supplier: 'Atea', billingPeriod: 'monthly', seatCount: 25, projectedRecurringAmount: null,
+    lineItems: [l('Microsoft 365 E5', 25, 769.42), l('Introduktionsrabatt Microsoft 365 E5', -1, 1923.55)] }, null);
+  const lfl = computeLikeForLikeSaasTarget(f.lineItems, BRANCHINDEX['saas-productivity'].licenseTierBenchmarks, f.annualCost);
+  const svar = {
+    ok: true, route: 'auto', extracted: { ...f, amount: f.recurringAmount, recurring: true, confidenceScore: 0.95, notes: [] },
+    categorized: { category: 'saas-productivity', normalizedSupplier: 'Microsoft', confidence: 0.95, reasoning: 'Microsoft 365' },
+    recommendation: { recommendationType: 'no_action', shouldSwitch: false, suggestedAnnualCost: lfl.suggestedAnnualCost, netSaving: 0, grossSaving: 0, switchSteps: [],
+      oklartAvdrag: lfl.oklartAvdrag, m365Rightsizing: m365Rightsizing('e5', 25),
+      reasoning: buildLikeForLikeReasoning({ supplier: 'Atea', lfl, annualCost: f.annualCost, suggestedAnnualCost: lfl.suggestedAnnualCost, savingPerYear: 0, billingCycleType: 'monthly' }) },
   };
   return { ...svar, lage: fakturaLage(svar, { rattstorlekFalt: RATTSTORLEK_FALT }) };
 };
@@ -169,6 +191,18 @@ for (const [bredd, namn] of [[390, 'mobil'], [1600, 'desktop']]) {
   if (/bättre EU-datapaket/.test(t)) fel(`roaming med okänd zon lovar ett operatörsbyte (${namn})`);
   if (!/Zonen framgår inte av fakturan/.test(t)) fel(`roaming med okänd zon säger inte att zonen är okänd (${namn})`);
   await p.screenshot({ path: `${UT}/fakturavyn-${namn}.png`, fullPage: true }); await p.close();
+
+  // ── Fakturavyn, ett avdrag vi inte kan placera ──
+  p = await sida(bredd, null, oklartSvar());
+  await p.goto(`${bas}/testa-faktura`, { waitUntil: 'networkidle' });
+  await p.setInputFiles('input[type="file"]', join(ROT, 'test-pdfs/telia.pdf'));
+  await p.getByRole('button', { name: /Analysera fakturan/i }).first().click();
+  await p.waitForSelector('text=/Ingen jämförelse mot listpris/', { timeout: 45000 });
+  try { await p.getByRole('button', { name: /Hur vi räknar/i }).first().click({ timeout: 5000 }); } catch { /* inget underlag */ }
+  t = await text(p);
+  if ((t.match(/vi kan inte säkert säga vad det gäller/g) ?? []).length !== 2) fel(`avdragets skäl står inte i både rubriken och bedömningen (${namn})`);
+  for (const re of [/hittar inget publikt pris/, /inget verifierat (jämförelse)?pris/, /Vid genomfört byte/, /Kritisk/, /% (över|mer)/]) if (re.test(t)) fel(`fakturavyn med ett oklart avdrag säger ${re} (${namn})`);
+  await p.screenshot({ path: `${UT}/oklart-avdrag-${namn}.png`, fullPage: true }); await p.close();
 
   // ── Fakturavyn, bevakningsläget: här ritas poängmätaren — en omätt poäng ska heta «Inte mätt» ──
   p = await sida(bredd, null, bevakningsSvar());

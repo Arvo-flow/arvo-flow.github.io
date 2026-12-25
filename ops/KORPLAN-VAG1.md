@@ -25,9 +25,9 @@ startar om läser blocket först.
   står på en rad som går ihop till beloppet (`paraRader`, `lib/fakturakolumner.js`). Tjänsterna är strukna och får en egen PR. Rabatten får en egen PR
   direkt efter #101.
 - **Läget 25 dec.** Mergade 23–25 dec: #96 (utskicken), #97 (ingen koppling lovas, menyn ryms), #98 (Skärmen, Grindens femte
-  kontroll), #99 (formulären och E2E-larmet), #100 (spärren), #101 (antalet licenser från rätt rad) och #102 (rabattraden). Kön, en PR i taget:
-  en licens tillagd under perioden får rätt antal (RB6-1, nu), en tjänst som namnger licensen är ingen licens (byggd; den gör RB6-1 synligare),
-  småfelen i rummet (byggd: `vantar-mobil`), berömmet över listpris (byggd: `vantar-berom`), rummets egen licensrad (byggd), en oklar rabatt i fakturavyn (byggd), bredbandet och modellens tal och text (tillsammans, byggd: `vantar-bredband`), dygnstaket (byggd: `vantar-tak`), fakturans period, Tele2 mobil och bredbandspriserna, löftessaneringen del 2, ekonomisystemens kategori,
+  kontroll), #99 (formulären och E2E-larmet), #100 (spärren), #101 (antalet licenser från rätt rad), #102 (rabattraden) och #103 (en licens tillagd under
+  perioden). Kön, en PR i taget: ett avdrag vi inte kan placera ger inget pris (RL-03, nu), en tjänst som namnger licensen är ingen licens (byggd), en delperiod som modellen
+  kallar löpande (F-1), småfelen i rummet (byggd: `vantar-mobil`), berömmet över listpris (byggd: `vantar-berom`), rummets egen licensrad (byggd), bredbandet och modellens tal och text (tillsammans, byggd: `vantar-bredband`), dygnstaket (byggd: `vantar-tak`), fakturans period, Tele2 mobil och bredbandspriserna, löftessaneringen del 2, ekonomisystemens kategori,
   borttagning av en kund (byggd: `vantar-juridik`), avtals- och integritetstexten (byggd: `vantar-texter`). Sedan CTO-beslutets punkt 2–4. Privatspåret utreds i en egen chatt (`ops/PRIVATSPARET.md`).
 - **Bredbandspriserna i boken är privatpriser (avläst 23 dec, probe-bredband-direct 51381411640).** Tele2:s katalog har två
   värden, `REGULAR` och `STUDENT`, och privatsidan läser `REGULAR`. Priset är dessutom en kampanj: «249 kr/mån i 12 mån,

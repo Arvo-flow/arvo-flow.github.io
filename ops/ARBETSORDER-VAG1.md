@@ -1032,9 +1032,30 @@ Var och en byggs i en egen PR, med egen granskning.
   De 7 är supportavtalet som räknas som en licens (nästa PR). De 754 utan delperiod får exakt samma svar som på main. 6 hamnar längre från det rätta: där
   försvann en för hög besparing, och den rätta ligger under femprocentsgränsen. De 75 riktiga fakturorna i `test-pdfs` läses som förut.
   *Kvar, som förut:* säger modellen inte att raden är en del av perioden, eller läser den antalet fel, får raden licensradens antal.
-  *Loggat, [KUND], förexisterande, egen PR:* «−1 st» är en licens mindre, men svaret blir «225 kr för era 20 E3-licenser». Kallar modellen raden
+  *Loggat, [KUND], förexisterande, egen PR:* «−1 st» är en licens mindre, men svaret blir «225 kr för era 20 E3-licenser» (sedan RL-03: inget pris alls). Kallar modellen raden
   engångspost blir det «era 10» och +7 990 kr, där 7 191 är rätt. Rättas i läsaren och `recommend.js` tillsammans: ett negativt antal får bara
   minska licenserna när raden bevisat är samma licens, och en rabatt ska förbli en rabatt också bredvid en borttagen licens.
+  *Tredje blicken (a21feeeb): MERGAS (`ops/GRANSKNING-delperiod-andra.md`).* V-1 och V-2 (tre sabotage som sviten missade) är lagade i FK-18. V-3: en delperiod går ihop
+  när à-priset är tryckt för delperioden; då läses den som förut.
+  *Loggat, [KUND], förexisterande, egen PR (F-1):* kallar modellen delperioden löpande räknas alla licenser men bara delperiodens belopp. Fem E3 à 500 kr och fem tillagda
+  för 500 kr blir «300 kr för era 10 … under Microsofts eget listpris», och kunden betalar över listpris. `aggregateLineItems` räknar bara upp en delperiod till fullt pris när
+  den är en engångspost. Hur ofta modellen gör så är inte mätt.
+- **Ett avdrag vi inte kan placera ger inget pris och ingen besparing (RL-03, förexisterande [KUND], egen PR).** Tio E3 till listpris efter «Introduktionsrabatt E3» −1 fick
+  +4 004 kr: avdraget räknades som en licens mindre. Med ett supportavtal på samma faktura gav «Rabatt» −832 kr +7 994 kr.
+  *Regeln* (`oklartAvdrag`, `computeLikeForLikeSaasTarget`): ett avdrag är placerat när det är en rabatt vi vet gäller licensen (RB), licensradens eget namn till dess à-pris
+  (licenser mindre) eller namnger en annan rad på fakturan. En öresavrundning räknas inte. Annars vet vi inte. Namnger det licensen, eller ligger någon nivå över listpris, visar vi
+  inget pris per licens, inget antal och ingen besparing. Fakturavyn, rummet och tre mejl säger samma skäl, ur registret (`UTAN_JAMFORELSE`, `lib/lagesregister.js`).
+  *Andra blicken: BLOCKERAR (`ops/GRANSKNING-oklart-avdrag.md`, 39842a4e).* O-1: svarade modellen med egna belopp utan att be om ett byte nådde de kunden («12 000 kr i möjlig
+  nettobesparing»). O-2: «Rabatt supportavtal» bredvid «Supportavtal 2026», och en öresavrundning, tystade en rätt besparing. O-3: licensrevisionens kort räknade på ett pris per
+  licens som texten sa inte gick att läsa. *Lagat:* `avdragsgrind` ligger runt hela `recommend()` och bygger svaret på nytt av det som inte rör priset. Avdraget placeras på ord, åt
+  båda håll, i stället för på hela radens text. Granskarens 65 fall är omkörda: alla fynden är rätta.
+  *Mätt genom hela kedjan (`okl2/g.mjs`, 2 550 fakturor med facit, omkört efter lagningen med samma tal):* 334 hade en för hög besparing förut och 23 nu. De 23 är supportavtalet som räknas som en
+  licens (nästa PR). 1 449 fakturor tystnar. Ingen av dem i rutnätet hade rätt besparing förut: 311 hade en för hög, och 1 013 fick «ni ligger under listpris», falskt för 261.
+  På alla 1 449 säger ytorna samma sak.
+  *Kostnaden:* 385 av de tystade har rätt till en besparing på minst 500 kr och får ingen. 158 av dem hade en för hög förut, och 227 hade ingen. Fyndet kan byggas när vi kan fråga
+  kunden vad avdraget gäller. En tjänst som modellen kallar överflödig (`optimize`) visas inte heller på en sådan faktura.
+  *Loggat, [KUND], förexisterande (O-4), tas med F-1:* ett avdrag utan antal som namnger licensen går förbi regeln, och rummet säger «på eller under listpriset».
+  *Kvar, som förut:* ett avdrag som modellen kallat engångs. Nedväxlingskortet räknar licenserna på raderna, också när antalet är oklart (V-5). En lagrad analys behåller sitt byte i rummet.
 - **Avläst 22 dec: GitHubs regel `main-2` kräver fortfarande en godkänd review.** PR #95 gick igenom för att kontot får gå
   förbi regeln. Grundarordern 11 nov säger att kravet är borttaget. Agenten ändrar inte inställningen; den står under
   grundarens åtgärder i `ops/KORPLAN-VAG1.md` (punkt 7).

@@ -192,7 +192,7 @@ describe('FX · en osäker kurs river hela påståendet, inte halva', () => {
   test('FX-13 · grinden ligger i recommend.js och täcker varje returväg', async () => {
     const REC = readFileSync(join(ROT, 'agents/recommender/recommend.js'), 'utf8');
     // Planvalsgrinden (11 nov) ligger i samma hölje, innanför valutagrinden: varje väg passerar båda.
-    assert.match(REC, /export async function recommend\(input, opts = \{\}\) \{\s*\n\s*const svar = planvalsgrind\(input, await recommendUtanValutagrind\(input, opts\)\);/,
+    assert.match(REC, /export async function recommend\(input, opts = \{\}\) \{\s*\n\s*const svar = avdragsgrind\(input, planvalsgrind\(input, await recommendUtanValutagrind\(input, opts\)\)\);/,
       'höljet måste vara det exporterade `recommend` — annars finns en väg förbi det');
     assert.match(REC, /async function recommendUtanValutagrind/);
   });

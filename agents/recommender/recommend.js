@@ -375,9 +375,10 @@ export function formatPrompt({ customer, invoice, categorized, benchmark, elCont
       for (const t of (lfl.tierLines ?? [])) {
         const tLabel = LFL_TIER_LABELS[t.key] ?? t.key;
         const billed = t.billedUnitMonthly != null ? `fakturerat à-pris ${t.billedUnitMonthly} kr/mån → ` : '';
-        lines.push(`    ${tLabel}: ${t.quantity} licenser · ${billed}${t.benchmarkMonthly} kr/mån (Microsoft årsavtal) = ${t.tierAnnual.toLocaleString('sv-SE')} kr/år`);
+        lines.push(lfl.oklartAvdrag ? `    ${tLabel}: ${t.benchmarkMonthly} kr/mån (Microsoft årsavtal)`
+          : `    ${tLabel}: ${t.quantity} licenser · ${billed}${t.benchmarkMonthly} kr/mån (Microsoft årsavtal) = ${t.tierAnnual.toLocaleString('sv-SE')} kr/år`);
       }
-      lines.push(`    Marknadspris SAMMA licensmix (inkl. licenser tillagda under perioden): ${lfl.suggestedAnnualCost.toLocaleString('sv-SE')} kr/år`);
+      if (!lfl.oklartAvdrag) lines.push(`    Marknadspris SAMMA licensmix (inkl. licenser tillagda under perioden): ${lfl.suggestedAnnualCost.toLocaleString('sv-SE')} kr/år`);
       // ⚠️ PREMISSEN FÅR BARA STÅ I DEN GREN DÄR RADERNAS EGNA TAL BÄR DEN (2026-09-05, Atea-kortet).
       // Raderna nedan slog tidigare fast «kunden överprisas» för VARJE faktura med LFL-underlag och
       // bad modellen förklara VARFÖR — även när kunden låg under Microsofts eget listpris. Modellen
@@ -634,6 +635,9 @@ const RABATTRAD = /^(?:(?:partner|volym|kampanj|avtals|kund)-?)?(?:rabatt|discou
 const arRabattrad = (rad) => Number(rad.amount) < 0 && rad.is_prorata !== true
   && RABATTRAD.test(String(rad.description ?? '').replace(/\d+(?:[.,]\d+)?\s*%|-(?!\p{L})|[\s:(),.–]+/gu, ' ').replace(/ +/g, ' ').trim());
 
+/** Ord som säger att raden är ett avdrag, inte vad det gäller, och småord mellan dem. Saknas ett ord här blir avdraget oklart, aldrig fel placerat. */
+const AVDRAGSORD = /rabatt|discount|avdrag|kredit|credit|^(?:på|av|för|till|for|on|off)$/u;
+
 /**
  * Like-for-like SaaS cost calculation: mirrors the customer's actual license mix.
  * Each tier is benchmarked at its own price (no downgrade). Non-tier add-ons
@@ -878,11 +882,27 @@ export function computeLikeForLikeSaasTarget(lineItems, tierBenchmarks, annualCo
     null
   );
 
+  // ── ETT AVDRAG VI INTE KAN PLACERA (RL-03) ───────────────────────────────────────────────
+  // Det kan vara en rabatt på licensen, färre licenser eller en rättelse. Namnger det licensen vet vi inte antalet eller priset, och ligger någon nivå
+  // över listpris kan det ta hela skillnaden. Då finns inget pris per licens och ingen besparing. Tre sorters avdrag stör inte: licensradens eget namn
+  // till dess à-pris är licenser mindre, «Rabatt Teams Phone» gäller raden «Microsoft Teams Phone Standard», och en öresavrundning flyttar inget pris.
+  const styck = (l) => runRate(l) / l.quantity;
+  const farreLicenser = (l) => rader.some((p) => p.amount > 0 && p.description === l.description
+    && Math.abs(styck(p) - styck(l)) <= felBudget(p) / p.quantity - felBudget(l) / l.quantity + 0.01);
+  // Avdraget gäller en annan rad när varje ord i det, utan rabattorden, står på den raden, eller när hela den radens namn står i avdraget. Orden får inte
+  // stå på en licensrad: «Rabatt Microsoft 365» kan gälla licensen, fast en annan rad heter «Microsoft 365».
+  const ord = (l) => ((l.description ?? '').toLowerCase().match(/[\p{L}\d]+/gu) ?? []).filter((o) => /\p{L}/u.test(o) && !AVDRAGSORD.test(o));
+  const ryms = (a, b) => a.every((o) => b.includes(o));
+  const gallerAnnat = (l) => lineItems.some((p) => Number(p.amount) > 0 && [[l, p], [p, l]].some(([a, b]) => ryms(ord(a), ord(b)) && !rader.some((r) => nivaAv(r) && ryms(ord(a), ord(r)))));
+  const losa = avdrag.filter((l) => rader.includes(l) && Math.abs(runRate(l)) >= 1 && !rabattensNiva(l) && !farreLicenser(l) && !gallerAnnat(l));
+  const oklartAvdrag = losa.some(nivaAv) || (losa.length > 0 && tierLines.some((t) => t.billedUnitMonthly == null || riktningFor(t) === 'over'));
+
   return {
-    suggestedAnnualCost,
-    savingPerYear: Math.max(0, annualCost - suggestedAnnualCost),
+    suggestedAnnualCost: oklartAvdrag ? annualCost : suggestedAnnualCost,
+    savingPerYear: oklartAvdrag ? 0 : Math.max(0, annualCost - suggestedAnnualCost),
+    oklartAvdrag,
     dominantTierKey: dominantEntry?.key ?? null,
-    tierLines,
+    tierLines: oklartAvdrag ? tierLines.map((t) => ({ ...t, billedUnitMonthly: null })) : tierLines,
     addonLines,
     rabatt: avdrag.some((l) => /(?:rabatt|discount)(?!\p{L})/iu.test(l.description ?? '')),   // fakturan nämner en rabatt, inräknad i ett pris eller inte
   };
@@ -1146,6 +1166,11 @@ function buildOfaststalltPrisReasoning({ supplier, lfl, tiers }) {
   if (!t) return null;                         // inget underlag alls → LFL-grinden äger fallet
   const label = LFL_TIER_LABELS[t.key] ?? t.key;
   const namn = supplier || 'er nuvarande leverantör';
+  if (lfl.oklartAvdrag) {   // inget antal: avdraget kan vara licenser (RL-03)
+    return `Vad ni betalar per licens via ${namn} går inte att läsa ur fakturan. Den bär ett avdrag, och vi kan inte säkert säga vad det gäller. `
+      + `Microsofts publika årsavtalspris för ${label} är ${fmtKrUnit(t.benchmarkMonthly)} kr per användare och månad. `
+      + 'Vi säger inte om ni ligger över eller under det, och rekommenderar därför inget byte.';
+  }
   return `Era ${t.quantity} ${label}-licenser via ${namn} går inte att prissätta per licens: `
     + `fakturan bär en delperiodsrad utan à-pris, och ett delperiodsbelopp är inte en prislapp. `
     + `Microsofts publika årsavtalspris för samma licens är ${fmtKrUnit(t.benchmarkMonthly)} kr `
@@ -1614,7 +1639,7 @@ function storageSubstitutionResponse(sub) {
 // besparingen var 3 414 kr av 97 531 = 3,5 %, alltså i samma storleksordning som ett kursfel på
 // några procent. Fail-closed på PÅSTÅENDET, fail-open på pipelinen (FX-15, motprov i samma test).
 export async function recommend(input, opts = {}) {
-  const svar = planvalsgrind(input, await recommendUtanValutagrind(input, opts));
+  const svar = avdragsgrind(input, planvalsgrind(input, await recommendUtanValutagrind(input, opts)));
   if (!input?.fxSparr || !svar || typeof svar !== 'object') return svar;
   console.warn(`[guard:fx] ${input.fxSparr} — besparingspåståendet rivs: en kurs vi inte kan datera `
     + 'får inte bära kundens pengar');
@@ -1678,6 +1703,24 @@ export function planvalsgrind(input, svar) {
     },
     // Modellens egen prosa får inte erbjuda bytet grinden just stoppat: texten skrivs av koden (FV-A4).
     reasoning: bredband ? `${PLANVALS_MENING} ${BREDBAND_EJ_PRISSATT}` : PLANVALS_MENING,
+  };
+}
+
+/**
+ * AVDRAGSGRINDEN (RL-03). Bär fakturan ett avdrag vi inte kan placera finns varken pris per licens eller säkert antal, så inget tal som bygger på dem får
+ * nå kunden. Modellen kan svara med egna belopp utan att be om ett byte, och då kördes inget av kodens steg: «12 000 kr i möjlig nettobesparing» (O-1).
+ * Svaret byggs därför på nytt av det som inte rör priset. Ett nytt fält i modellens svar följer inte med förrän det skrivs in här.
+ */
+export function avdragsgrind(input, svar) {
+  const lfl = input?.invoice?.likeForLikeTarget;
+  if (!svar || typeof svar !== 'object' || lfl?.oklartAvdrag !== true) return svar;
+  const { forensicFindings, leadFinding, m365Rightsizing, nonPrimaryAnnual, confidence, benchmark, usage } = svar;
+  return {
+    forensicFindings, leadFinding, m365Rightsizing, nonPrimaryAnnual, confidence, benchmark, usage,
+    shouldSwitch: false, recommendationType: 'no_action', requiresQuote: false,
+    suggestedSupplier: null, suggestedAnnualCost: null, savingPerYear: 0, switchSteps: [],
+    oklartAvdrag: true,
+    reasoning: buildLikeForLikeReasoning({ supplier: input.categorized?.normalizedSupplier, lfl, savingPerYear: 0 }),
   };
 }
 

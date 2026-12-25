@@ -76,6 +76,12 @@ export const ANALYSRUBRIKER = {
     text: 'Produkterna i kategorin har olika listpris, och vi vet inte vilken produkt ni har. Därför jämför vi inte '
         + 'ert pris mot listpriset.',
   },
+  // Ett avdrag vi inte kan placera: listpriset finns, kundens pris per licens gör det inte. Speglar OKLART_AVDRAG_BESKED, låst lika i RL-03.
+  oklart_avdrag: {
+    positivtPastaende: false,
+    rubrik: 'Ingen jämförelse mot listpris.',
+    text: 'Fakturan bär ett avdrag, och vi kan inte säkert säga vad det gäller. Därför jämför vi inte ert pris mot listpriset.',
+  },
   // Ingen kategori: en kreditnota, en tjänst utanför räckvidden eller en faktura vi inte kunde klassa. Meningen ska vara
   // sann om alla tre. Ingen analyserar vidare, och ingen koppling finns att be kunden om.
   kategori_omatt: {
@@ -125,7 +131,7 @@ export function diagnosMening(lage, { harByte = false } = {}) {
   // Planvalsläget bär bara skälet och att vi inte jämför mot listpris. Den allmänna ramen nedan sa «Vi hävdar därför
   // inget om er prisnivå i dag, och lägger aldrig fram en besparing vi inte kan räkna hem», som ett fynd på samma
   // faktura gör falskt (Fables beslut 12 nov, FV-A13).
-  if (lage?.rubrik === 'planval' && !lage?.matt) {
+  if (['planval', 'oklart_avdrag'].includes(lage?.rubrik) && !lage?.matt) {
     return `Vi har läst er faktura, men ${lage.skal}. Därför jämför vi inte ert pris mot listpriset.`;
   }
   if (!lage?.matt) {
