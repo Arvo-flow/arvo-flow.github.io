@@ -1012,22 +1012,29 @@ Var och en byggs i en egen PR, med egen granskning.
   *Loggat ur tredje blicken:* «Rabatt Microsoft 365 E3 och Business Standard» läggs helt på Business Standard (RB3-5, [KUND], förexisterande).
   *Blind, som på main:* en rabatt modellen kallar engångs räknas inte in, en rabatt som inte kallar sig rabatt inte heller, och en kreditering med
   positivt antal som namnger nivån räknas som en licens till.
-  *Loggat här, lagat nedan:* tio E3 à 500 kr och en rad med «−1 st» är nio licenser, men svaret blev «225 kr för era 20 E3-licenser».
+  *Loggat, egen PR (se nedan):* tio E3 à 500 kr och en rad med «−1 st» är nio licenser, men svaret blir «225 kr för era 20 E3-licenser».
   *Loggat, [KUND], förexisterande, egen PR:* E3 till exakt listpris och ett supportavtal ger «Skillnaden ligger helt i fakturerat à-pris …
   62 016 kr i dag mot 62 012 kr». Fyra kronor om året är vår egen avrundning, inte en skillnad.
-- **En licens tillagd under perioden, eller en licens mindre, fick licensradens antal (RB6-1 och «−1 st», förexisterande [KUND], egen PR 25 dec).** Tio E3
-  à 440 kr och två tillagda i en halv månad: beloppet 440 kr är också licensens à-pris, så kolumnläsaren slog upp fel rad. Kunden fick «för era 20
-  E3-licenser» och +4 460 kr. Nu tolv licenser och +2 676 kr. «−1 st» blev likadant «era 20», nu nio.
-  *Regeln* (`egetAntal`, `lib/fakturakolumner.js`) är samma som i #101: delar två poster en tryckt rad gäller modellens antal, om det står på en rad som kan
-  vara postens. #101 krävde att raden gick ihop (antal gånger pris är beloppet), och en delperiod gör aldrig det. Där räcker nu modellens antal på en rad
-  med beloppet (FK-18). För en licens mindre bär pappret minustecknet, både i antalet och i beloppet (FK-19). Allt annat läses som förut.
-  *Minustecknet:* svenska fakturor skriver «−500,00» med ett riktigt minus, och det läste kolumnläsaren inte som ett tal. Det läses nu bara när en
-  minuspost söker sin egen rad. Att läsa det överallt gav minusraderna konkurrens om de andras rader, och det var sämre än förut i svepet.
-  *Mätt på läsaren (`las1/svep.mjs`, tre frön, 57 273 fakturor):* minst ett fel antal i 17 091 förut och 5 136 nu. Läser modellen rätt blir ingen sämre. Läser
-  den fel blev 2 sämre av 11 806: modellen läste de tillagda sex som en, och en annan rad med samma belopp hade en.
-  *Mätt genom hela kedjan (`las1/kedja.mjs`, 300 fakturor):* påhittad besparing i 40 förut och 0 nu. De 75 riktiga fakturorna i `test-pdfs` läses som förut.
-  *Kvar, som förut:* säger modellen inte att raden är en del av perioden, eller läser den antalet fel, får raden licensradens antal. Läser den «−1 st» som
-  1 också.
+- **En licens tillagd under perioden fick licensradens antal (RB6-1, förexisterande [KUND], PR #103).** Tio E3 à 440 kr och två tillagda i en halv
+  månad: beloppet 440 kr är också licensens à-pris, så kolumnläsaren slog upp fel rad. Kunden fick «för era 20 E3-licenser» och +4 460 kr. Nu tolv
+  licenser och +2 676 kr.
+  *Regeln* (`kanVaraPostens`, `lib/fakturakolumner.js`) är samma som i #101: delar två poster en tryckt rad gäller modellens antal, om det står på en rad som
+  kan vara postens. #101 krävde att raden gick ihop (antal gånger pris är beloppet), och en delperiod gör aldrig det. Där räcker nu modellens antal på en
+  rad med beloppet (FK-18). Allt annat läses som förut.
+  *Andra blicken (46696076): BLOCKERAR (`ops/GRANSKNING-delperiod.md`).* Delperioden höll. PR:en läste också ett tryckt «−1 st», och då räknades en
+  rabatt med antalet −1 som en licens mindre: 10 E3 till listpris efter «Introduktionsrabatt» fick +4 004 kr (D-1), och «Rabatt E3» −1 bredvid en borttagen
+  licens +4 002 kr (D-2). På main skyddade läsarens fel mot det. *Lagat genom att stryka minusregeln.* Raden läses som på main (FK-19). Granskarens
+  prövning av en ordlista (fixB) lämnade 26 av 54 kvar.
+  *Läxan:* ett läsfel kan skydda mot nästa fel i kedjan. Mät hela vägen till kunden, och ge avdragen varje antal svepet kan ge dem, också −1.
+  *Mätt på läsaren (`las1/svep-fix.mjs`, tre frön, 57 273 fakturor):* minst ett fel antal i 17 091 förut och 11 765 nu. Läser modellen rätt blir ingen av
+  22 744 sämre. Läser den fel antal blev 4 av 11 806 sämre.
+  *Mätt genom hela kedjan på granskarens fakturor (`las1/slut.mjs`, 1 450 med facit):* av de 696 med en delperiod hade 161 en påhittad besparing förut och 7 nu.
+  De 7 är supportavtalet som räknas som en licens (nästa PR). De 754 utan delperiod får exakt samma svar som på main. 6 hamnar längre från det rätta: där
+  försvann en för hög besparing, och den rätta ligger under femprocentsgränsen. De 75 riktiga fakturorna i `test-pdfs` läses som förut.
+  *Kvar, som förut:* säger modellen inte att raden är en del av perioden, eller läser den antalet fel, får raden licensradens antal.
+  *Loggat, [KUND], förexisterande, egen PR:* «−1 st» är en licens mindre, men svaret blir «225 kr för era 20 E3-licenser». Kallar modellen raden
+  engångspost blir det «era 10» och +7 990 kr, där 7 191 är rätt. Rättas i läsaren och `recommend.js` tillsammans: ett negativt antal får bara
+  minska licenserna när raden bevisat är samma licens, och en rabatt ska förbli en rabatt också bredvid en borttagen licens.
 - **Avläst 22 dec: GitHubs regel `main-2` kräver fortfarande en godkänd review.** PR #95 gick igenom för att kontot får gå
   förbi regeln. Grundarordern 11 nov säger att kravet är borttaget. Agenten ändrar inte inställningen; den står under
   grundarens åtgärder i `ops/KORPLAN-VAG1.md` (punkt 7).

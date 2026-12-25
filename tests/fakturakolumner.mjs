@@ -568,23 +568,15 @@ describe('FK · Koden läser antalet ur fakturans egen kolumn', () => {
       await tryckt([tio, del('2')])).annualCost, 12 * 440 * 12);
   });
 
-  test('FK-19 · «−1 st» är en licens mindre, inte licensradens tio', async () => {
-    const tio = [E3, '10', '500,00', '5 000,00'], bort = (q, kr) => [`${E3} (borttagen)`, q, '500,00', kr];
-    const poster = async (rader, lista) => (await antalen(lista, rader)).nu;
-    for (const [q, tryckt_] of [[-1, '-1'], [-1, '–1 st'], [-1, '- 1']]) assert.deepEqual(await poster([tio, bort(tryckt_, '-500,00')], [[5000, 10], [-500, q]]), [10, -1], tryckt_);
-    // Det riktiga minustecknet finns inte i pdfkits teckensnitt, så den raden byggs av celler.
-    const celler = (rad, y) => rad.map((text, n) => ({ sida: 1, x: [35, 280, 330, 390][n], y, text })), post = [{ amount: 5000, quantity: 10 }, { amount: -500, quantity: -1 }];
-    assert.deepEqual(lasta(post, [RUBRIK, tio, bort('−1', '−500,00')].flatMap((rad, n) => celler(rad, 700 - n * 16))).map(([q]) => q), [10, -1]);
-    // Papper och modell är överens om antalet: då behöver raden inte gå ihop, för à-priset kan saknas.
-    assert.deepEqual(await poster([['Rabatt', '1', '', '-1 000,00'], tio, bort('-2', '-1 000,00')], [[-1000, 1], [5000, 10], [-1000, -2]]), [1, 10, -2]);
-    // Minuset står på en rad med ett annat belopp: rabatten får inte dess antal.
-    assert.deepEqual(await poster([tio, bort('-1', '-300,00'), ['Rabatt', '', '', '-500,00']], [[5000, 10], [-300, -1], [-500, -1]]), [10, -1, 10]);
-    // Motproven: står inget minus i kolumnen, är beloppet inte ett avdrag, eller är de inte överens, läses som förut.
-    assert.deepEqual(await poster([tio, bort('-1', '500,00')], [[5000, 10], [500, 1]]), [10, 10]);
-    assert.deepEqual(await poster([tio, bort('-1', '-500,00')], [[5000, 10], [-500, -2]]), [10, 10]);
-    assert.deepEqual(await poster([tio, ['Rabatt', '', '', '-500,00']], [[5000, 10], [-500, null]]), [10, 10]);
-    // Delar posten ingen rad med en annan är antalet modellens, som förut.
-    assert.deepEqual(await poster([tio, bort('-2', '-1 000,00')], [[5000, 10], [-1000, -2]]), [10, -2]);
+  test('FK-19 · en rad med antalet −1 läses som förut: en rabatt med −1 är ingen licens mindre', async () => {
+    const tio = [E3, '10', '463,08', '4 630,80'], minus = (namn) => [namn, '-1', '463,08', '-463,08'];
+    // Rabatten är 10 % och priset efter den listpriset. Nio licenser à 463,08 hade varit en påhittad besparing på 4 004 kr om året (D-1, andra blicken på #103).
+    for (const namn of [`Introduktionsrabatt ${E3}`, `${E3} (borttagen)`]) {
+      const { nu, forsta } = await antalen([[4631, 10], [-463, -1]], [tio, minus(namn)]);
+      assert.deepEqual([nu, forsta], [[10, 10], [10, 10]], namn);
+    }
+    // Inte heller när pappret säger 1 och modellen −1.
+    assert.deepEqual((await antalen([[4631, 10], [-463, -1]], [tio, [`Rabatt ${E3}`, '1', '463,08', '-463,08']])).nu, [10, 10]);
   });
 
   test('FK-17 · läser modellen antalen rätt blir ingen faktura fel som var rätt på första raden', () => {
@@ -598,8 +590,8 @@ describe('FK · Koden läser antalet ur fakturans egen kolumn', () => {
     for (let i = 0; i < 6000; i++) {
       const layout = LAYOUTER[i % 6], rabatt = i % 6 === 4 ? val([0.2, 0.25, 0.5]) : 0, pris = val([416.77, 133.82, 500, 299]), tokens = [];
       const rader = Array.from({ length: val([2, 3, 4, 6]) }, () => { const st = val([1, 1, 2, 3, 4, 5, 8, 9, 10, 12, 15, 20, 40]); return { antal: st, lista: pris, netto: ore(st * pris * (1 - rabatt)) }; });
-      // Var tredje faktura har också en licens för en del av perioden till ett à-pris, och en licens mindre (FK-18, FK-19).
-      if (i % 3 === 0) { const st = val([2, 3, 5]); rader.push({ antal: st, lista: pris, netto: pris, del: true }, { antal: -1, lista: pris, netto: -pris }); }
+      // Var tredje faktura har också en licens för en del av perioden till ett à-pris (FK-18).
+      if (i % 3 === 0) { const st = val([2, 3, 5]); rader.push({ antal: st, lista: pris, netto: pris, del: true }); }
       const skriv = (celler, y) => celler.forEach((c, n) => tokens.push({ sida: 1, x: n === 0 ? 35 : 190 + n * 60, y, text: c }));
       skriv(['Beskrivning', 'Antal', ...layout(rader[0]).map(() => 'Belopp')], 700);
       rader.forEach((r, n) => skriv([E3, String(r.antal), ...layout(r).map((tal) => ore(tal).toFixed(2).replace('.', ','))], 684 - n * 16));
